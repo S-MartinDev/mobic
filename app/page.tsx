@@ -10,18 +10,15 @@ import {
   type ChatMessage,
   type GradedEntry,
   type GradedHistory,
-  type Mode,
   type Subject,
 } from "@/types/mobic";
 
-type Style = "solver" | "grader" | "tutor";
 type Year = 12 | 13;
 type UIMsg = ChatMessage & { images?: string[] };
 type SavedChat = {
   id: string;
   title: string;
   subject: Subject;
-  mode: Style;
   messages: UIMsg[];
   createdAt: number;
   updatedAt: number;
@@ -37,28 +34,116 @@ const SPEC: Record<Subject, string> = {
   "aqa-chemistry": "AQA Specification",
   "edexcel-maths": "Edexcel Specification",
 };
-const STYLES: { id: Style; label: string; desc: string }[] = [
-  { id: "solver", label: "Mark-Scheme Solver", desc: "Exact mark scheme first, brief working" },
-  { id: "grader", label: "Strict Grader", desc: "Mark your attempt like an examiner" },
-  { id: "tutor", label: "Tutor Breakdown", desc: "Calm, step-by-step teaching of the idea" },
-];
-const STARTERS: Record<Subject, string[]> = {
+/** 30 starter prompts per subject (Year 12 and Year 13); four are sampled at a time. */
+const PROMPT_BANK: Record<Subject, string[]> = {
   "aqa-biology": [
     "Explain how the structure of a mitochondrion relates to ATP production",
-    "Give me a 6 mark question on the light-dependent reaction",
     "Compare competitive and non-competitive inhibition",
+    "Describe the induced-fit model of enzyme action [4 marks]",
+    "Why do phospholipids form bilayers but triglycerides do not?",
+    "Describe how a protein's primary structure determines its tertiary structure [5 marks]",
+    "Teach me semi-conservative replication and the evidence from Meselson and Stahl",
+    "Explain what happens to plant and animal cells in solutions of different water potential",
+    "Describe how glucose is absorbed by co-transport in the ileum [5 marks]",
+    "Catalase released 12 cm³ of oxygen in the first 30 s and 18 cm³ in total by 60 s. Calculate the mean rate for each 30 s interval and explain the change",
+    "A root tip sample has 18 cells in mitosis out of 120. Calculate the mitotic index and explain why root tips are used",
+    "Explain the roles of T cells and B cells in the immune response [6 marks]",
+    "How do monoclonal antibodies work in a pregnancy test?",
+    "Explain how the structure of the alveoli increases the rate of gas exchange",
+    "Teach me the oxyhaemoglobin dissociation curve and the Bohr effect",
+    "Explain the cohesion-tension theory of water transport in the xylem [5 marks]",
+    "Why might a base substitution mutation leave a protein unchanged?",
+    "Explain how PCR amplifies DNA and why each temperature is used",
+    "Explain how antibiotic resistance spreads through natural selection [4 marks]",
+    "A habitat has three species with 10, 20 and 30 individuals. Calculate the index of diversity and explain what it shows",
+    "Give me a 6 mark question on the light-dependent reaction",
+    "Explain how the Calvin cycle uses ATP and reduced NADP",
+    "Compare oxidative phosphorylation and substrate-level phosphorylation",
+    "Why is net primary production lower than gross primary production?",
+    "Describe transmission across a cholinergic synapse [6 marks]",
+    "Explain how an action potential travels along a myelinated axon",
+    "Teach me the sliding filament theory of muscle contraction",
+    "Explain how insulin, glucagon and adrenaline control blood glucose concentration",
+    "Explain the role of ADH in osmoregulation [5 marks]",
+    "In a population, 16% show a recessive phenotype. Use Hardy-Weinberg to find the frequency of heterozygotes",
+    "Explain how transcription factors and epigenetics control gene expression",
   ],
   "aqa-chemistry": [
     "Explain the mechanism for nucleophilic substitution of bromoethane with hydroxide ions",
     "Give me a 6 mark question on Le Chatelier's principle",
     "How would I convert propan-1-ol into propylamine?",
+    "Explain the trend in first ionisation energy across Period 3, including the exceptions",
+    "Magnesium is 79% ²⁴Mg, 10% ²⁵Mg and 11% ²⁶Mg. Calculate its relative atomic mass and explain how TOF mass spectrometry measures abundance",
+    "Predict and explain the shapes and bond angles of NH₃, BF₃ and SF₆",
+    "Explain why water has a higher boiling point than hydrogen sulfide [3 marks]",
+    "25.0 cm³ of NaOH is neutralised by 21.40 cm³ of 0.100 mol dm⁻³ HCl. Calculate the NaOH concentration",
+    "Teach me Hess's law using an enthalpy cycle",
+    "Burning 0.40 g of ethanol raised the temperature of 100 g of water by 21.0 °C. Calculate the enthalpy of combustion and explain why it differs from the data book value",
+    "Explain how a catalyst increases reaction rate using a Maxwell-Boltzmann distribution [4 marks]",
+    "Explain the trend in reducing power of halide ions with concentrated sulfuric acid",
+    "How do I test for sulfate, halide and ammonium ions?",
+    "Explain the free-radical substitution of methane with chlorine",
+    "Explain why 2-bromopropane is the major product when HBr reacts with propene [5 marks]",
+    "How can I distinguish primary, secondary and tertiary alcohols in the lab?",
+    "Teach me E/Z isomerism using but-2-ene",
+    "Compare substitution and elimination when halogenoalkanes react with potassium hydroxide",
+    "Explain how a Born-Haber cycle is used to find lattice enthalpy",
+    "Why does Gibbs free energy decide whether a reaction is feasible?",
+    "Doubling [A] doubles the rate and doubling [B] quadruples it. Deduce the rate equation and the units of k",
+    "Explain how to find activation energy from an Arrhenius plot",
+    "Give me a 5 mark Kp calculation",
+    "Calculate the pH of 0.100 mol dm⁻³ ethanoic acid (Ka = 1.74 × 10⁻⁵ mol dm⁻³) and state your assumptions",
+    "Explain how a buffer solution resists changes in pH [4 marks]",
+    "How do standard electrode potentials predict whether a redox reaction is feasible?",
+    "Why are transition metal complexes coloured?",
+    "Plan a synthesis of phenylamine from benzene, giving reagents and conditions",
+    "Explain why KCN and dilute acid react with ethanal to give a racemic product [5 marks]",
+    "An ester C₄H₈O₂ has ¹H NMR peaks at δ 1.3 (triplet, 3H), δ 2.0 (singlet, 3H) and δ 4.1 (quartet, 2H). Identify it and explain why",
   ],
   "edexcel-maths": [
-    "Find the stationary points of y = x^2 ln x",
+    "Find the stationary point of y = x² ln x and determine its nature",
+    "Prove by contradiction that √2 is irrational",
+    "Solve 2x² − 5x − 3 > 0, giving your answer in set notation",
+    "Find the values of k for which x² + kx + 9 = 0 has two distinct real roots [3 marks]",
+    "Teach me how to complete the square and use it to sketch a quadratic",
+    "Use the factor theorem to fully factorise x³ − 4x² + x + 6",
+    "Find the tangent to the circle x² + y² = 25 at the point (3, 4) [4 marks]",
+    "Expand (2 + 3x)⁵ in ascending powers of x up to the x³ term",
+    "Solve 2sin²x + cos x − 1 = 0 for 0° ≤ x < 360°",
+    "Solve 3²ˣ − 10(3ˣ) + 9 = 0",
+    "Differentiate x³ − 2x from first principles [4 marks]",
+    "Find the area enclosed between the curve y = 4x − x² and the x-axis",
+    "How do logarithms turn y = abˣ into a straight-line graph?",
+    "Given a = 3i − 4j and b = i + 5j, find the magnitude and direction of a + 2b",
+    "A ball is thrown vertically upwards at 14.7 m s⁻¹. Find its maximum height and the time taken to return",
+    "Masses of 3 kg and 5 kg hang over a smooth pulley. Find the acceleration and the tension [5 marks]",
+    "Given X ~ B(20, 0.3), find P(X ≤ 4) and explain the method",
+    "Teach me how to carry out a binomial hypothesis test with an example",
+    "Heights are modelled by N(170, 8²) in cm. Find P(X > 182) and explain how to standardise",
     "Give me a 5 mark integration by parts question",
-    "Prove by contradiction that root 2 is irrational",
+    "Use the substitution u = 1 + x² to find ∫ x√(1 + x²) dx",
+    "Write (5x + 1) / ((x − 1)(x + 2)) in partial fractions and integrate it",
+    "Solve dy/dx = xy given that y = 2 when x = 0 [5 marks]",
+    "A curve has parametric equations x = t², y = 2t. Find the equation of the normal at t = 2",
+    "Find dy/dx for x² + xy + y² = 7 at the point (1, 2)",
+    "Explain the Newton-Raphson method and when it can fail",
+    "Write 3 sin θ + 4 cos θ in the form R sin(θ + α) and state its maximum value [4 marks]",
+    "A geometric series has first term 12 and common ratio 2/3. Find the sum to infinity and explain why it converges",
+    "Use the first three terms of the expansion of √(1 + 4x) to estimate √1.04",
+    "P(A) = 0.4, P(B) = 0.5 and P(A ∪ B) = 0.7. Find P(A | B) and test whether A and B are independent",
   ],
 };
+const PROMPTS_SHOWN = 4;
+/** Random sample (Fisher-Yates), avoiding the prompts currently on screen. Client-side only. */
+const samplePrompts = (bank: string[], avoid: string[]): string[] => {
+  const pool = bank.filter((p) => !avoid.includes(p));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, PROMPTS_SHOWN);
+};
+const IMAGE_ONLY_PROMPT = "Here is my image. Answer the question in it, or mark my work if it shows my own attempt.";
 const KEY = "mobic.history.v1";
 const CHATS_KEY = "mobic.chats.v1";
 const SETTINGS_KEY = "mobic.settings.v1";
@@ -262,12 +347,11 @@ const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick:
 export default function Page() {
   const [subject, setSubject] = useState<Subject>("aqa-biology");
   const [year, setYear] = useState<Year>(13);
-  const [style, setStyle] = useState<Style>("tutor");
   const [marks, setMarks] = useState(0);
+  const [starters, setStarters] = useState<string[]>([]);
+  const [shuffle, setShuffle] = useState(0);
   const [msgs, setMsgs] = useState<UIMsg[]>([]);
   const [input, setInput] = useState("");
-  const [attempt, setAttempt] = useState("");
-  const [attemptOpen, setAttemptOpen] = useState(true);
   const [imgs, setImgs] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -279,7 +363,6 @@ export default function Page() {
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<string | null>(null);
-  const grader = style === "grader";
 
   const setActive = (id: string | null) => {
     activeRef.current = id;
@@ -306,7 +389,6 @@ export default function Page() {
       if (s) {
         if (SUBJECTS.some((x) => x.id === s.subject)) setSubject(s.subject);
         if (s.year === 12 || s.year === 13) setYear(s.year);
-        if (STYLES.some((x) => x.id === s.style)) setStyle(s.style);
         if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 20) setMarks(s.marks);
       }
     } catch {}
@@ -324,9 +406,13 @@ export default function Page() {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, year, style, marks }));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, year, marks }));
     } catch {}
-  }, [subject, year, style, marks, ready]);
+  }, [subject, year, marks, ready]);
+  // Sampled after mount only, so server and client render the same HTML (no hydration mismatch).
+  useEffect(() => {
+    if (ready) setStarters((prev) => samplePrompts(PROMPT_BANK[subject], prev));
+  }, [subject, shuffle, ready]);
   useEffect(() => {
     const last = msgs[msgs.length - 1];
     if (!last) return;
@@ -350,14 +436,13 @@ export default function Page() {
     [history],
   );
 
-  const saveChat = (id: string, messages: UIMsg[], subj: Subject, mode: Style) =>
+  const saveChat = (id: string, messages: UIMsg[], subj: Subject) =>
     setChats((prev) => {
       const old = prev.find((c) => c.id === id);
       const chat: SavedChat = {
         id,
         title: old?.title ?? titleFrom(messages),
         subject: subj,
-        mode,
         messages: stripImages(messages),
         createdAt: old?.createdAt ?? Date.now(),
         updatedAt: Date.now(),
@@ -389,14 +474,13 @@ export default function Page() {
   const reset = () => {
     setMsgs([]);
     setInput("");
-    setAttempt("");
     setImgs([]);
     setError(null);
     setActive(null);
+    setShuffle((n) => n + 1);
   };
 
   const goHome = () => {
-    setStyle("tutor");
     reset();
     setNav(false);
   };
@@ -409,10 +493,8 @@ export default function Page() {
 
   const openChat = (c: SavedChat) => {
     setSubject(c.subject);
-    setStyle(c.mode);
     setMsgs(c.messages);
     setInput("");
-    setAttempt("");
     setImgs([]);
     setError(null);
     setActive(c.id);
@@ -426,14 +508,19 @@ export default function Page() {
 
   const openEntry = (e: GradedEntry) => {
     setSubject(e.subject);
-    setStyle("grader");
-    setAttemptOpen(true);
-    setAttempt(e.studentAnswer);
+    setInput("");
+    setImgs([]);
     setNav(false);
     setError(null);
     setActive(null);
     setMsgs([
-      { id: uid(), role: "user", content: e.question, createdAt: e.timestamp },
+      {
+        id: uid(),
+        role: "user",
+        // entries saved by the old grader mode kept the attempt separately
+        content: e.studentAnswer ? `${e.question}\n\nMy answer:\n${e.studentAnswer}` : e.question,
+        createdAt: e.timestamp,
+      },
       {
         id: uid(),
         role: "assistant",
@@ -460,28 +547,18 @@ export default function Page() {
     const im = chip ? [] : imgs;
     const q = (override ?? input).trim();
     if (loading || (!q && !im.length)) return;
-    const g = grader && !chip;
-    const st: Style = g ? "grader" : style === "grader" ? "tutor" : style;
-    const att = g ? attempt.trim() || (im.length ? "(Student's attempt is in the attached image.)" : "") : "";
-    if (g && !att) {
-      setError("Add your attempt in the Your Attempt box (or attach a photo of it) so it can be marked.");
-      setAttemptOpen(true);
-      return;
-    }
-    const text = q || "Please answer the question in the attached image.";
+    const text = q || IMAGE_ONLY_PROMPT;
     const user: UIMsg = { id: uid(), role: "user", content: text, images: im, createdAt: Date.now() };
     const next = [...msgs, user];
     const chatId = activeRef.current ?? uid();
     const subj = subject;
-    const mode = style;
     setActive(chatId);
     setMsgs(next);
-    saveChat(chatId, next, subj, mode);
+    saveChat(chatId, next, subj);
     if (!chip) {
       setInput("");
       setImgs([]);
     }
-    if (g) setAttempt("");
     setError(null);
     setLoading(true);
 
@@ -495,10 +572,7 @@ export default function Page() {
         body: JSON.stringify({
           messages: payload,
           subject,
-          mode: (g ? "grader" : "tutor") as Mode,
-          style: st,
           marks,
-          studentAnswer: att,
           images: im.map(toInline).filter(Boolean),
         }),
       });
@@ -512,17 +586,18 @@ export default function Page() {
       const reply: UIMsg = {
         id: uid(),
         role: "assistant",
-        content: `${d.specTag}\n${d.summary ?? d.explanation}`.slice(0, 1500),
+        // sent back as history, so follow-ups can see the question, mark scheme and working
+        content: [d.specTag, d.summary, d.explanation, ...d.markScheme, d.working].filter(Boolean).join("\n").slice(0, 6000),
         data: d,
         model: r.model,
         createdAt: Date.now(),
       };
       const final = [...next, reply];
-      saveChat(chatId, final, subj, mode);
+      saveChat(chatId, final, subj);
       if (activeRef.current === chatId) setMsgs(final);
-      if (g && d.specTag !== "OFF_TOPIC" && score !== null && maxMarks) {
+      if (d.specTag !== "OFF_TOPIC" && score !== null && maxMarks) {
         setHistory((h) => [
-          { id: uid(), timestamp: Date.now(), subject, question: text, studentAnswer: att, score, maxMarks, summary: d.summary ?? "", specTag: d.specTag, model: r.model },
+          { id: uid(), timestamp: Date.now(), subject, question: text, studentAnswer: "", score, maxMarks, summary: d.summary ?? "", specTag: d.specTag, model: r.model },
           ...h,
         ]);
       }
@@ -572,27 +647,6 @@ export default function Page() {
               <Pill key={y} on={year === y} onClick={() => setYear(y)} className="px-2 text-center text-xs leading-tight">
                 {y === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
               </Pill>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <Label>Mode</Label>
-          <div className="space-y-2">
-            {STYLES.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => {
-                  setStyle(s.id);
-                  if (s.id === "grader") setAttemptOpen(true);
-                }}
-                className={`w-full rounded-lg border px-3 py-2 text-left transition ${
-                  style === s.id ? "border-ice/50 bg-ice/10" : "border-white/10 hover:border-white/25"
-                }`}
-              >
-                <div className={`text-[13px] ${style === s.id ? "text-ink" : "text-muted"}`}>{s.label}</div>
-                <div className="text-[11px] text-faint">{s.desc}</div>
-              </button>
             ))}
           </div>
         </div>
@@ -670,7 +724,7 @@ export default function Page() {
             )}
           </div>
           {history.length === 0 ? (
-            <div className="text-xs text-faint">Questions you grade will appear here.</div>
+            <div className="text-xs text-faint">Answers you get marked will appear here.</div>
           ) : (
             <ul className="space-y-2">
               {history.slice(0, 30).map((h) => {
@@ -715,7 +769,7 @@ export default function Page() {
           </button>
           <div className="min-w-0 truncate text-sm">{SUBJECT_LABEL[subject]}</div>
           <span className="hidden text-xs text-faint sm:inline">
-            {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"} · {STYLES.find((s) => s.id === style)!.label}
+            {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
           </span>
           <button onClick={reset} className="ml-auto rounded-lg border border-white/10 px-3 py-1 text-xs text-muted transition hover:text-ink">
             New chat
@@ -733,13 +787,22 @@ export default function Page() {
                 <p className="mt-1 text-sm text-muted">
                   {SUBJECT_LABEL[subject]} · {SPEC[subject]}
                 </p>
+                <p className="mx-auto mt-3 max-w-md text-sm text-faint">
+                  Ask anything, paste an exam question, or send your answer to have it marked.
+                </p>
                 <div className="mx-auto mt-6 grid max-w-xl gap-2">
-                  {STARTERS[subject].map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-white/10 bg-[#2F2F2F] px-4 py-3 text-left text-[15px] leading-relaxed text-muted transition hover:border-ice/50 hover:text-ink">
+                  {starters.map((s) => (
+                    <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-white/10 bg-[#2F2F2F] px-4 py-3 text-left text-[15px] leading-relaxed text-muted transition hover:border-ice/50 hover:text-ink disabled:opacity-40">
                       {s}
                     </button>
                   ))}
                 </div>
+                <button onClick={() => setShuffle((n) => n + 1)} className="mt-4 inline-flex items-center gap-1.5 text-xs text-faint transition hover:text-ink">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
+                  </svg>
+                  Shuffle prompts
+                </button>
               </div>
             )}
 
@@ -772,7 +835,7 @@ export default function Page() {
                   <span className="h-2 w-2 animate-bounce rounded-full bg-white/60 [animation-delay:-0.15s]" />
                   <span className="h-2 w-2 animate-bounce rounded-full bg-white/60 [animation-delay:0s]" />
                 </span>
-                {grader ? "Marking..." : "Thinking..."}
+                Thinking...
               </div>
             )}
             <div ref={endRef} />
@@ -797,26 +860,6 @@ export default function Page() {
                 </button>
               ))}
             </div>
-
-            {grader && (
-              <div className="rounded-xl border border-white/10 bg-[#2F2F2F]">
-                <button onClick={() => setAttemptOpen((o) => !o)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm">
-                  <span>Your Attempt</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`text-muted transition ${attemptOpen ? "rotate-180" : ""}`} aria-hidden>
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </button>
-                {attemptOpen && (
-                  <textarea
-                    value={attempt}
-                    onChange={(e) => setAttempt(e.target.value)}
-                    rows={4}
-                    placeholder="Type or paste your answer here. A photo of handwritten work also works."
-                    className="w-full resize-y rounded-b-xl border-t border-white/[0.08] bg-transparent px-3 py-2 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint"
-                  />
-                )}
-              </div>
-            )}
 
             {!!imgs.length && (
               <div className="flex flex-wrap gap-2">
@@ -855,7 +898,7 @@ export default function Page() {
                   }
                 }}
                 rows={2}
-                placeholder={grader ? "Paste or type the exam question being marked..." : "Ask a question, or paste an exam question..."}
+                placeholder="Ask a question, paste an exam question, or add your answer to get it marked..."
                 className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint"
               />
               <button
@@ -863,7 +906,7 @@ export default function Page() {
                 disabled={loading || (!input.trim() && !imgs.length)}
                 className="rounded-lg border border-white/10 bg-ink px-4 py-2 text-sm font-medium text-[#212121] transition hover:bg-white disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-faint"
               >
-                {grader ? "Mark" : "Send"}
+                Send
               </button>
             </div>
           </div>
