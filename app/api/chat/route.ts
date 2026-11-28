@@ -161,7 +161,8 @@ export async function POST(req: Request) {
       },
     ],
   }));
-
+const imgs = Array.isArray((body as any).images) ? (body as any).images.slice(0, 4) : [];
+for (const i of imgs) (contents[contents.length - 1].parts as unknown[]).push({ inlineData: { mimeType: String(i.mimeType), data: String(i.data) } });
   try {
     const ai = new GoogleGenAI({ apiKey });
     const res = await ai.models.generateContent({
