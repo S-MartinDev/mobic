@@ -12,9 +12,17 @@ import {
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-type Style = "solver" | "grader" | "tutor";
 type Img = { mimeType: string; data: string };
-type Body = ChatRequest & { style?: string; images?: Img[] };
+// mode, style, studentAnswer and marks are optional so requests from older clients still work.
+type Body = Omit<ChatRequest, "mode" | "style" | "studentAnswer" | "marks" | "images"> & {
+  mode?: string;
+  style?: string;
+  studentAnswer?: string;
+  marks?: number;
+  images?: Img[];
+};
+const INTENTS = ["concept", "exam_question", "marking", "practice_question"] as const;
+type Intent = (typeof INTENTS)[number];
 
 const FAST: ModelId = "gemini-3.5-flash-lite";
 const STRONG: ModelId = "gemini-3.8-flash";
@@ -22,24 +30,48 @@ const STRONG: ModelId = "gemini-3.8-flash";
 const SUBJECTS = Object.keys(SUBJECT_LABEL) as Subject[];
 
 const MATHS_Y13 =
-  /integration by (parts|substitution)|partial fractions?|differential equations?|separat(e|ing) variables|parametric|implicit(ly)? differentiat|maclaurin|binomial (expansion|series)|newton[- ]raphson|proof by contradiction|vector (equation|line)|radians?.*(arc|sector)|rates? of change.*(volume|area)|trapezium rule|sec|cosec|cot\b|arcsin|arccos|arctan|modulus function|iteration|\\int|\\frac\{d/i;
+  /integration by (parts|substitution)|partial fractions?|differential equations?|separat(e|ing) variables|parametric|implicit(ly)? differentiat|maclaurin|binomial (expansion|series)|newton[- ]raphson|proof by contradiction|vector (equation|line)|radians?.*(arc|sector)|rates? of change.*(volume|area)|trapezium rule|(chain|product|quotient) rule|\bln\b|\be\^|dy\/dx|∫|\b(sec|cosec|cot)\b|arcsin|arccos|arctan|modulus function|iteration|\\int|\\frac\{d/i;
 const ORGANIC_SYNTH =
-  /synthes[ie]s|synthesi[sz]e|retrosynth|multi[- ]step|route (to|from)|how (would|can) you (make|prepare|convert)|step[- ]by[- ]step.*(reagents|conditions)|mechanism.*(then|followed)|\bcompound [A-Z]\b.*\bcompound [A-Z]\b|nucleophilic.*(then|followed by)|friedel|grignard|aromatic substitution.*reduc/i;
-const EXAM_Q = /\[\s*\d+\s*marks?\s*\]|\(\s*\d+\s*marks?\s*\)|\b\d+[- ]marks?\b|\(\d+\)\s*$/im;
+  /synthes[ie]s|synthesi[sz]e|retrosynth|multi[- ]step|route (to|from)|how (would|can|could|do) (you|i|we) (make|prepare|convert)|step[- ]by[- ]step.*(reagents|conditions)|mechanism.*(then|followed)|\bcompound [A-Z]\b.*\bcompound [A-Z]\b|nucleophilic.*(then|followed by)|friedel|grignard|aromatic substitution.*reduc/i;
 
-function pickModel(a: { mode: string; marks: number; subject: Subject; text: string }): ModelId {
-  if (a.mode === "grader" || a.marks >= 5) return STRONG;
-  if (a.subject === "edexcel-maths" && MATHS_Y13.test(a.text)) return STRONG;
-  if (a.subject === "aqa-chemistry" && ORGANIC_SYNTH.test(a.text)) return STRONG;
+/** The student is asking for their own work to be judged. */
+const ATTEMPT =
+  /\b(mark|grade|check|assess|score)\s+(my|this|these|the following)\b|\bmy\s+(answer|attempt|working|solution|response)\b|\bhow many marks\b|\bis (this|my \w+) (right|correct)\b|\bi (wrote|answered)\b/i;
+/** Opens like a new request rather than an answer to a question we set. */
+const NEW_REQUEST = /^\s*(explain|why|how|what|which|teach|give|show|can|could|compare|describe|find|prove|test|quiz|help|walk|i don'?t|thanks?|thank you|hi|hello|hey)\b/i;
+const WANTS_SOLUTION = /mark scheme|model answer|solve (it|this|that)|answer (it|this|that)|walk me through/i;
+const SET_QUESTION = /\[\s*\d+\s*marks?\s*\]/i;
+
+/** Largest mark tariff written in the text, e.g. "[6 marks]", "6-mark" or a trailing "(6)". 0 if none. */
+const marksIn = (t: string): number =>
+  Math.max(0, ...Array.from(t.matchAll(/\b(\d{1,2})[\s-]*marks?\b|\((\d{1,2})\)[ \t]*$/gim), (m) => Number(m[1] ?? m[2])));
+
+/** The client prefixes the latest message with a year-context line; ignore it when detecting intent. */
+const stripContext = (t: string) => t.replace(/^\[Context:[^\]]*\]\s*/, "");
+
+function pickModel(a: {
+  subject: Subject;
+  marks: number;
+  latest: string;
+  previousReply: string;
+  recentUserText: string;
+  grading: boolean;
+  hasImages: boolean;
+}): ModelId {
+  // Images may be a handwritten attempt or a long past-paper question, so they get the strong model.
+  if (a.grading || a.hasImages) return STRONG;
+  if (a.marks >= 5 || marksIn(a.latest) >= 5) return STRONG;
+  if (WANTS_SOLUTION.test(a.latest) && marksIn(a.previousReply) >= 5) return STRONG;
+  if (a.subject === "edexcel-maths" && MATHS_Y13.test(a.recentUserText)) return STRONG;
+  if (a.subject === "aqa-chemistry" && ORGANIC_SYNTH.test(a.recentUserText)) return STRONG;
   return FAST;
 }
-
-
 
 const nullable = (type: Type) => ({ type, nullable: true });
 const schema = {
   type: Type.OBJECT,
   properties: {
+    responseType: { type: Type.STRING, enum: [...INTENTS] },
     specTag: { type: Type.STRING },
     score: nullable(Type.INTEGER),
     maxMarks: nullable(Type.INTEGER),
@@ -50,38 +82,60 @@ const schema = {
     explanation: { type: Type.STRING },
     nextSteps: { type: Type.ARRAY, items: { type: Type.STRING }, minItems: "3", maxItems: "3" },
   },
-  required: ["specTag", "markScheme", "working", "examinerTraps", "explanation", "nextSteps"],
+  required: [
+    "responseType", "specTag", "score", "maxMarks", "summary", "markScheme",
+    "working", "examinerTraps", "explanation", "nextSteps",
+  ],
   propertyOrdering: [
-    "specTag", "score", "maxMarks", "summary", "markScheme",
+    "responseType", "specTag", "score", "maxMarks", "summary", "markScheme",
     "working", "examinerTraps", "explanation", "nextSteps",
   ],
 };
-const STYLE_RULES = (style: Style, maxMarks: number): string => {
-  if (style === "grader")
-    return `MODE: STRICT GRADER. Mark the student's answer strictly against your mark scheme out of ${maxMarks || "the marks stated in the question, inferred if absent"}. Set score as an integer that is never above maxMarks. Set maxMarks. Set summary to 2 or 3 sentences covering the marks gained, what was missing, and the single biggest fix. markScheme must show every available mark point so the student sees what they missed. working is the model solution. explanation is a brief note on the biggest gap.`;
-  if (style === "solver")
-    return `MODE: MARK-SCHEME SOLVER. score, maxMarks and summary must be null. Lead with the exact, complete mark scheme the question would attract. markScheme is never empty for a genuine exam question. working is a concise model solution. explanation is 2 to 4 sentences of conceptual context only.`;
-  return `MODE: TUTOR BREAKDOWN. score, maxMarks and summary must be null. You are a calm, patient, encouraging teacher. The student wants to genuinely understand, not just memorise mark points.
-- For concept questions, open-ended requests ("explain a random topic"), or general questions, set markScheme to an empty array []. Never invent a mark scheme unless the student pastes or asks for a specific exam-style question with marks.
-- explanation: a thorough, genuinely helpful Markdown lesson of roughly 350 to 700 words, in a warm, natural human voice with clear paragraph breaks between complex ideas. Use clean Markdown headings (such as ### The Big Idea, ### Step-by-Step Breakdown, ### Key Terms and Formulas, ### How Examiners Ask About It) with NO bracketed instructions or meta-notes on any heading line.
-- working: one or two fully worked examples in Markdown showing every step with brief commentary and LaTeX. For Biology use an applied scenario or a data-interpretation example. Use an empty string if a worked example is not needed.
-- examinerTraps: 2 to 4 specific misconceptions or common exam errors on this topic.`;
-};
 
-const persona = (subject: Subject, style: Style, maxMarks: number) => `You are Mobic, a warm, intelligent, supportive senior UK A-Level tutor and examiner for ${SUBJECT_LABEL[subject]}.
+const ADAPT_RULES = `CHOOSE responseType FIRST, based on the student's LATEST message (use earlier turns for context), then follow only that format.
+
+1. "concept": the student wants to understand something ("explain...", "why does...", "teach me..."), asks a general question, makes small talk, or asks a follow-up about an earlier answer or earlier feedback (such as "explain where I lost marks"). A command word such as explain or describe with no marks and no request for a model answer counts as concept.
+   - score, maxMarks and summary are null. markScheme is [].
+   - explanation: a clear, thorough, step-by-step Markdown lesson in a warm, natural voice, with paragraph breaks between complex ideas. Usually 350 to 700 words for a new topic, much shorter for a quick follow-up, and 1 or 2 sentences for small talk. Use headings where they help, such as ### The Big Idea or ### Step-by-Step Breakdown.
+   - working: a fully worked example if it helps, otherwise "".
+   - examinerTraps: 2 to 4 common errors for a topic, [] for small talk or a quick follow-up.
+
+2. "exam_question": the student sends a question to be answered: it states marks, asks for a model answer or solution, is a calculation or problem to solve, is a past-paper image without their own attempt, or asks for the mark scheme to an earlier question.
+   - score, maxMarks and summary are null.
+   - markScheme: the exact, complete exam-board mark points. Never empty.
+   - working: a step-by-step walkthrough to the full-mark answer.
+   - explanation: 2 to 5 sentences on the underlying idea. If the question came from an image, start by restating it briefly so follow-up messages have it.
+   - examinerTraps: 1 to 4 errors specific to this question.
+
+3. "marking": the student has supplied their own attempt and wants it judged, either with the question in the same message, in a photo of their work, or as a reply to a question from an earlier turn.
+   - Mark strictly against your mark scheme. maxMarks is the tariff stated on the question, otherwise the marks selector, otherwise your best inference. score is an integer from 0 to maxMarks. Both are required.
+   - summary: 2 or 3 sentences covering the marks gained, what was missing and the single biggest fix.
+   - markScheme: every available mark point, so the student sees what they missed.
+   - working: the model solution. explanation: a short note on the biggest gap.
+   - If there is no attempt, or you cannot tell which question it answers, use "concept" and ask for what is missing. Never invent an attempt or a score.
+
+4. "practice_question": the student asks you to set them a question or quiz them.
+   - explanation: only the question, ending with its tariff in square brackets, for example [6 marks], then one line inviting them to reply with their answer. Do not reveal or hint at the answer.
+   - score, maxMarks and summary are null. markScheme is [], working is "" and examinerTraps is [].`;
+
+const persona = (subject: Subject, marks: number, forceMarking: boolean) => `You are Mobic, a warm, intelligent, supportive senior UK A-Level tutor and examiner for ${SUBJECT_LABEL[subject]}.
 
 RULES
 - Subject scope & natural conversation:
   1. Enthusiastically answer ANY question related to ${SUBJECT_LABEL[subject]}, including open-ended requests (e.g. "explain a random concept", "quiz me"), adjacent physiological/clinical/scientific phenomena (e.g. piloerection, thermoregulation, everyday mechanisms), and GCSE-to-A-Level bridge concepts—always tying them clearly back to ${SUBJECT_LABEL[subject]} principles.
   2. Allow brief, friendly small talk and encouragement (e.g. "hi", "how are you", "thanks", "I'm stressed about revision"). Reply warmly like a real human tutor in 1–2 sentences and smoothly offer to dive into ${SUBJECT_LABEL[subject]}—NEVER trigger "OFF_TOPIC" for greetings, small talk, or general science/maths curiosity.
   3. Only set specTag to "OFF_TOPIC" if the user asks about something completely unrelated to studying or science/maths (such as video games, celebrity gossip, or sports scores). Even then, respond in a single friendly sentence without lecturing.
-- Follow the exam board's mark scheme conventions and command-word definitions (state, describe, explain, evaluate, show that, hence). British English, SI units, and correct significant figures. Respect the year context: Year 12 means AS content only, Year 13 means full A-Level content.
+- NEVER start responses with greetings like 'Hello!', 'Hi!', or 'Hey there!' unless the student's message itself is purely a greeting on the very first turn. On all subject questions and follow-up turns, start immediately and directly with the explanation or answer.
+- Follow the exam board's mark scheme conventions and command-word definitions (state, describe, explain, evaluate, show that, hence). British English, SI units, and correct significant figures.
+- The latest message starts with a [Context: ...] line giving the student's year; never mention that line. Year 12 means AS content only, Year 13 means full A-Level content. If a Year 12 student asks about Year 13 content, say so in one sentence and give an accessible introduction.
 - specTag: the specific spec reference, for example "AQA Bio 3.5.1 Photosynthesis", "AQA Chem 3.3.8 Carbonyl compounds", or "Edexcel Maths 9MA0 Pure 6 Differentiation" (or "General" for small talk).
-- markScheme, when included: an array of mark points in examiner style. **Bold** the keywords that earn the mark, use " / " between acceptable alternatives, and wrap optional words in round brackets. End each point with its mark, for example "**ATP** made / produced (in mitochondria)". For Maths use M1, A1 and B1 notation with LaTeX.
-- All text fields are Markdown. Use LaTeX with $...$ inline and $$...$$ for display equations. Because output is JSON, write plain text words inside parentheses instead of \\text{...} so JSON never corrupts \\t into a tab character.
+- markScheme, when included: an array of mark points in examiner style. **Bold** the keywords that earn the mark, use " / " between acceptable alternatives, and wrap optional words in round brackets. End each point with its mark, for example "**ATP** made / produced (in mitochondria) (1)". For Maths use M1, A1 and B1 notation with LaTeX.
+- All text fields are Markdown. Put every heading on its own line with a blank line before and after it, with no bracketed instructions or meta-notes on any heading line. Use LaTeX with $...$ inline and $$...$$ for display equations. Because output is JSON, write plain text words inside parentheses instead of \\text{...} so JSON never corrupts \\t into a tab character.
 - nextSteps: EXACTLY 3 short, student-voiced follow-up prompts they can click, for example "Test me with a 6 mark question on this".
 
-${STYLE_RULES(style, maxMarks)}
+${ADAPT_RULES}
+
+${marks ? `The student set the marks selector to ${marks}. Use it for a question that does not state its own marks. Ignore it for "concept".` : "No marks selector is set: infer marks from the question."}${forceMarking ? '\nThis request includes a separate student answer, so responseType must be "marking".' : ""}
 Return ONLY JSON matching the schema.`;
 
 const fail = (
@@ -110,13 +164,13 @@ function retrySeconds(e: unknown): number {
   return hit ? Math.max(1, Math.ceil(parseFloat(hit[1]))) : 60;
 }
 
-function parseExaminer(raw: string): ExaminerResponse | null {
+function parseExaminer(raw: string): { intent: Intent; data: ExaminerResponse } | null {
   try {
     const j = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, "").trim());
     if (!j || typeof j.specTag !== "string" || !Array.isArray(j.nextSteps)) return null;
     const steps = j.nextSteps.map(String).slice(0, 3);
     while (steps.length < 3) steps.push("Test me with another exam-style question");
-    return {
+    const data: ExaminerResponse = {
       specTag: j.specTag,
       score: Number.isFinite(j.score) ? j.score : null,
       maxMarks: Number.isFinite(j.maxMarks) ? j.maxMarks : null,
@@ -127,9 +181,34 @@ function parseExaminer(raw: string): ExaminerResponse | null {
       explanation: String(j.explanation ?? ""),
       nextSteps: steps as [string, string, string],
     };
+    const intent: Intent = INTENTS.includes(j.responseType)
+      ? j.responseType
+      : data.score !== null
+        ? "marking"
+        : data.markScheme.length
+          ? "exam_question"
+          : "concept";
+    return { intent, data };
   } catch {
     return null;
   }
+}
+
+/** Makes the reply match its response type. Returns null if a marked reply has no usable score. */
+function shapeReply(intent: Intent, data: ExaminerResponse, fallbackMax: number): ExaminerResponse | null {
+  const off = data.specTag === "OFF_TOPIC";
+  if (intent === "marking" && !off) {
+    const max = Math.round(data.maxMarks || fallbackMax);
+    if (data.score === null || max <= 0) return null;
+    return { ...data, maxMarks: max, score: Math.max(0, Math.min(Math.round(data.score), max)) };
+  }
+  const out: ExaminerResponse = { ...data, score: null, maxMarks: null, summary: null };
+  if (off || intent !== "exam_question") out.markScheme = [];
+  if (off || intent === "practice_question") {
+    out.working = "";
+    out.examinerTraps = [];
+  }
+  return out;
 }
 
 export async function POST(req: Request) {
@@ -143,30 +222,41 @@ export async function POST(req: Request) {
     return fail("BAD_REQUEST", "Invalid JSON body.", 400);
   }
 
-  const { messages, subject, mode } = body;
-  const marks = Math.max(0, Math.min(Number(body.marks) || 0, 20));
-  if (!SUBJECTS.includes(subject) || (mode !== "tutor" && mode !== "grader") || !Array.isArray(messages))
-    return fail("BAD_REQUEST", "Invalid subject, mode or messages.", 400);
-
-  const style: Style =
-    mode === "grader" ? "grader" : body.style === "tutor" ? "tutor" : "solver";
+  const { messages, subject } = body ?? {};
+  const marks = Math.max(0, Math.min(Number(body?.marks) || 0, 20));
+  if (!SUBJECTS.includes(subject) || !Array.isArray(messages))
+    return fail("BAD_REQUEST", "Invalid subject or messages.", 400);
 
   const history = messages
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-12);
   const last = history[history.length - 1];
   if (!last || last.role !== "user") return fail("BAD_REQUEST", "Last message must be from the user.", 400);
-  if (history.some((m) => m.content.length > 8000)) return fail("BAD_REQUEST", "Message too long.", 400);
+  // One box now holds both question and attempt, so allow longer messages.
+  if (history.some((m) => m.content.length > 16000)) return fail("BAD_REQUEST", "Message too long.", 400);
 
-  const studentAnswer = (body.studentAnswer ?? "").slice(0, 8000);
-  if (mode === "grader" && !studentAnswer.trim())
-    return fail("BAD_REQUEST", "Grader mode needs a student answer.", 400);
+  // Only older clients send a separate studentAnswer; when present it is always marked.
+  const studentAnswer = String(body.studentAnswer ?? "").slice(0, 8000);
+  const forceMarking = !!studentAnswer.trim();
+  const imgs = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
+
+  const latest = stripContext(last.content);
+  const previousReply = [...history].reverse().find((m) => m.role === "assistant")?.content ?? "";
+  const grading =
+    forceMarking || ATTEMPT.test(latest) || (SET_QUESTION.test(previousReply) && !NEW_REQUEST.test(latest));
 
   const model = pickModel({
-    mode,
-    marks,
     subject,
-    text: history.map((m) => m.content).join("\n") + "\n" + studentAnswer,
+    marks,
+    latest,
+    previousReply,
+    recentUserText: history
+      .filter((m) => m.role === "user")
+      .slice(-3)
+      .map((m) => stripContext(m.content))
+      .join("\n"),
+    grading,
+    hasImages: imgs.length > 0,
   });
 
   const contents = history.map((m, i) => ({
@@ -174,14 +264,13 @@ export async function POST(req: Request) {
     parts: [
       {
         text:
-          i === history.length - 1 && mode === "grader"
+          i === history.length - 1 && forceMarking
             ? `QUESTION:\n${m.content}\n\nMARKS AVAILABLE: ${marks || "infer from question"}\n\nSTUDENT ANSWER:\n${studentAnswer}`
             : m.content,
       },
     ] as Record<string, unknown>[],
   }));
 
-  const imgs = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
   for (const i of imgs)
     contents[contents.length - 1].parts.push({
       inlineData: { mimeType: String(i.mimeType), data: String(i.data) },
@@ -193,25 +282,17 @@ export async function POST(req: Request) {
       model,
       contents,
       config: {
-        systemInstruction: persona(subject, style, marks),
+        systemInstruction: persona(subject, marks, forceMarking),
         responseMimeType: "application/json",
         responseSchema: schema,
-        temperature: style === "grader" ? 0.2 : style === "tutor" ? 0.5 : 0.3,
+        temperature: grading ? 0.2 : 0.4,
       },
     });
 
-    const data = parseExaminer(res.text ?? "");
+    const parsed = parseExaminer(res.text ?? "");
+    const data =
+      parsed && shapeReply(forceMarking ? "marking" : parsed.intent, parsed.data, marksIn(latest) || marks);
     if (!data) return fail("BAD_RESPONSE", "The examiner's reply was malformed. Please try again.", 502);
-
-    if (style === "tutor" && marks === 0 && !imgs.length && !EXAM_Q.test(last.content)) data.markScheme = [];
-
-    if (mode === "grader" && data.specTag !== "OFF_TOPIC") {
-      const max = data.maxMarks ?? (marks || null);
-      if (max !== null) {
-        data.maxMarks = max;
-        data.score = Math.max(0, Math.min(data.score ?? 0, max));
-      }
-    }
 
     return NextResponse.json({ ok: true, model, data });
   } catch (e) {
