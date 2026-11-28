@@ -8,7 +8,6 @@ import "katex/contrib/mhchem";
 import {
   SUBJECT_LABEL,
   type ChatMessage,
-  type ChatResult,
   type GradedEntry,
   type GradedHistory,
   type Mode,
@@ -58,6 +57,25 @@ const toInline = (u: string) => {
   return m ? { mimeType: m[1], data: m[2] } : null;
 };
 
+/** Restores LaTeX commands whose leading backslash was eaten as a JSON escape (\t, \f, \b, \r, \a, \n). */
+const fixTex = (s: string): string =>
+  s
+    // control characters left behind by JSON escapes
+    .replace(/\t(?=ext\{|imes|heta|ilde|riangle|au(?![a-z])|an(?![a-z])|o(?![a-z]))/g, "\\")
+    .replace(/\f(?=rac|orall|lat)/g, "\\")
+    .replace(/\x08(?=eta|ar\b|ar\{|inom|egin|ullet|oldsymbol|ig(?![a-z])|ot(?![a-z]))/g, "\\")
+    .replace(/\r(?=ightarrow|ightleftharpoons|ho(?![a-z])|ight|ceil|m\{)/g, "\\")
+    .replace(/\x07(?=lpha|pprox|ngle|rrow)/g, "\\")
+    .replace(/\n(?=eq(?![a-z])|abla)/g, "\\")
+    // backslash dropped entirely
+    .replace(/(^|[^a-zA-Z\\])ext\{/g, "$1\\text{")
+    .replace(/(^|[^a-zA-Z\\])rac\{/g, "$1\\frac{")
+    .replace(/(^|[^a-zA-Z\\])ce\{/g, "$1\\ce{")
+    // double carets
+    .replace(/\^\^/g, "^");
+
+const katexOpts = { strict: false, throwOnError: false };
+
 const Logo = () => (
   <svg width="44" height="32" viewBox="0 0 48 34" fill="none" aria-hidden>
     <defs>
@@ -98,8 +116,12 @@ const mdComponents: Components = {
 
 const Md = ({ children, className = "" }: { children: string; className?: string }) => (
   <div className={`md !text-[15px] !leading-relaxed ${className}`}>
-    <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} components={mdComponents}>
-      {children}
+    <ReactMarkdown
+      remarkPlugins={[remarkMath]}
+      rehypePlugins={[[rehypeKatex, katexOpts]]}
+      components={mdComponents}
+    >
+      {fixTex(children)}
     </ReactMarkdown>
   </div>
 );
