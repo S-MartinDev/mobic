@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type CSSProperties,
+  type DragEvent,
+  type ReactNode,
+} from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -15,6 +24,7 @@ import {
 
 type Year = 12 | 13;
 type UIMsg = ChatMessage & { images?: string[] };
+type Theme = "dark" | "light";
 type SavedChat = {
   id: string;
   title: string;
@@ -148,6 +158,130 @@ const KEY = "mobic.history.v1";
 const CHATS_KEY = "mobic.chats.v1";
 const SETTINGS_KEY = "mobic.settings.v1";
 const MAX_CHATS = 50;
+const MAX_IMAGES = 4;
+const MAX_IMAGE_SIDE = 1600;
+
+const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
+  { id: "aqa-biology", name: "Biology", code: "AQA 7402" },
+  { id: "aqa-chemistry", name: "Chemistry", code: "AQA 7405" },
+  { id: "edexcel-maths", name: "Maths", code: "Edexcel 9MA0" },
+];
+
+/** Public contact details shown in Settings. Delete a line to stop showing it. */
+const CONTACTS = [
+  { label: "Email", value: "omarhawamda009@gmail.com", href: "mailto:omarhawamda009@gmail.com" },
+  { label: "Phone", value: "+44 7448 495324", href: "tel:+447448495324" },
+];
+
+/** Every neutral colour in the app comes from these variables. */
+const THEMES: Record<Theme, Record<string, string>> = {
+  dark: {
+    colorScheme: "dark",
+    "--m-canvas": "#212121",
+    "--m-sidebar": "#171717",
+    "--m-surface": "#2F2F2F",
+    "--m-text": "#ECECEC",
+    "--m-heading": "#FFFFFF",
+    "--m-muted": "#BDBDBD",
+    "--m-faint": "#9E9E9E",
+    "--m-border": "rgba(255,255,255,0.10)",
+    "--m-border-strong": "rgba(255,255,255,0.25)",
+    "--m-divider": "rgba(255,255,255,0.08)",
+    "--m-box": "rgba(255,255,255,0.03)",
+    "--m-track": "rgba(255,255,255,0.10)",
+    "--m-code-bg": "#171717",
+    "--m-btn": "#ECECEC",
+    "--m-btn-text": "#212121",
+    "--m-error-bg": "#2A1414",
+    "--m-error-border": "#5B2626",
+    "--m-error-text": "#FCA5A5",
+  },
+  light: {
+    colorScheme: "light",
+    "--m-canvas": "#FFFFFF",
+    "--m-sidebar": "#F9FAFB",
+    "--m-surface": "#F3F4F6",
+    "--m-text": "#111827",
+    "--m-heading": "#111827",
+    "--m-muted": "#374151",
+    "--m-faint": "#5F6673",
+    "--m-border": "rgba(17,24,39,0.14)",
+    "--m-border-strong": "rgba(17,24,39,0.35)",
+    "--m-divider": "rgba(17,24,39,0.10)",
+    "--m-box": "#F9FAFB",
+    "--m-track": "rgba(17,24,39,0.10)",
+    "--m-code-bg": "#F3F4F6",
+    "--m-btn": "#111827",
+    "--m-btn-text": "#FFFFFF",
+    "--m-error-bg": "#FEF2F2",
+    "--m-error-border": "#FECACA",
+    "--m-error-text": "#991B1B",
+  },
+};
+
+/** Keeps Markdown, code and KaTeX readable in both themes, whatever globals.css sets. */
+const THEME_CSS = `
+[data-mobic] .md :is(p, li, strong, em, del, blockquote, th, td, a, .katex) { color: var(--m-text) !important; }
+[data-mobic] .md :is(h4, h5, h6) { color: var(--m-heading) !important; }
+[data-mobic] .md li::marker { color: var(--m-muted); }
+[data-mobic] .md a { text-decoration: underline; }
+[data-mobic] .md blockquote { border-left: 3px solid var(--m-border-strong); padding-left: 14px; }
+[data-mobic] .md code { background: var(--m-code-bg) !important; color: var(--m-text) !important; border: 1px solid var(--m-divider); border-radius: 6px; padding: 0.1em 0.35em; font-size: 0.88em; }
+[data-mobic] .md pre { background: var(--m-code-bg) !important; border: 1px solid var(--m-divider); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
+[data-mobic] .md pre code { background: transparent !important; border: 0; padding: 0; }
+[data-mobic] .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+`;
+
+/** Resizes to at most 1600px on the longest side and re-encodes as JPEG, so uploads stay small. */
+const compressImage = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Canvas unavailable"));
+      // JPEG has no transparency: paint white first so transparent screenshots do not turn black.
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      let out = "";
+      // 0.82 normally; step down only for unusually detailed photos, so four always fit in one request.
+      for (const quality of [0.82, 0.7, 0.55]) {
+        out = canvas.toDataURL("image/jpeg", quality);
+        if (out.length <= 1_000_000) break;
+      }
+      if (out.startsWith("data:image/jpeg")) resolve(out);
+      else reject(new Error("Could not encode image"));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Could not read image"));
+    };
+    img.src = url;
+  });
+
+const copyText = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {}
+  // fallback for browsers that block the Clipboard API
+  const box = document.createElement("textarea");
+  box.value = text;
+  box.style.position = "fixed";
+  box.style.opacity = "0";
+  document.body.appendChild(box);
+  box.select();
+  const ok = document.execCommand("copy");
+  box.remove();
+  return ok;
+};
 const uid = () => crypto.randomUUID();
 const toInline = (u: string) => {
   const m = /^data:(.+?);base64,(.*)$/.exec(u);
@@ -214,17 +348,17 @@ const Logo = () => (
 );
 
 const Bar = ({ pct }: { pct: number }) => (
-  <div className="h-[3px] w-full rounded-full bg-white/10">
+  <div className="h-[3px] w-full rounded-full bg-[color:var(--m-track)]">
     <div className="h-full rounded-full bg-ok" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
   </div>
 );
 
 const Label = ({ children }: { children: ReactNode }) => (
-  <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">{children}</div>
+  <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">{children}</div>
 );
 
 const Heading = ({ children }: { children?: ReactNode }) => (
-  <h4 className="!mb-3 !mt-8 !text-[20px] font-semibold leading-snug !text-white first:!mt-0">{children}</h4>
+  <h4 className="!mb-3 !mt-8 !text-[20px] font-semibold leading-snug !text-[color:var(--m-heading)] first:!mt-0">{children}</h4>
 );
 const mdComponents: Components = {
   h1: ({ children }) => <Heading>{children}</Heading>,
@@ -238,7 +372,7 @@ const mdComponents: Components = {
 };
 
 const Md = ({ children, className = "" }: { children: string; className?: string }) => (
-  <div className={`md space-y-5 font-normal !text-[17px] !leading-[1.8] !text-[#ECECEC] ${className}`}>
+  <div className={`md space-y-5 font-normal !text-[17px] !leading-[1.8] !text-[color:var(--m-text)] ${className}`}>
     <ReactMarkdown
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
@@ -250,8 +384,8 @@ const Md = ({ children, className = "" }: { children: string; className?: string
 );
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="border-t border-white/[0.08] pt-6">
-    <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-faint">{title}</div>
+  <div className="border-t border-[color:var(--m-divider)] pt-6">
+    <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">{title}</div>
     {children}
   </div>
 );
@@ -268,7 +402,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
   return (
     <div className="w-full max-w-3xl space-y-8">
       {showTag && (
-        <span className="inline-block max-w-full truncate rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+        <span className="inline-block max-w-full truncate rounded-full border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)]">
           {d.specTag}
         </span>
       )}
@@ -276,20 +410,20 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
         <div className="space-y-3">
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-semibold">{d.score}</span>
-            <span className="text-[15px] text-muted">/ {d.maxMarks} marks</span>
-            <span className="ml-auto text-[15px] text-muted">{pct}%</span>
+            <span className="text-[15px] text-[color:var(--m-muted)]">/ {d.maxMarks} marks</span>
+            <span className="ml-auto text-[15px] text-[color:var(--m-muted)]">{pct}%</span>
           </div>
           <Bar pct={pct} />
           {d.summary && <Md>{d.summary}</Md>}
         </div>
       )}
       {d.markScheme.length > 0 && (
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-4">
-          <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-faint">Mark scheme</div>
+        <div className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-box)] px-5 py-4">
+          <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Mark scheme</div>
           <ul className="space-y-5">
             {d.markScheme.map((p, i) => (
               <li key={i} className="flex gap-3">
-                <span className="mt-[13px] h-1 w-1 shrink-0 rounded-full bg-faint" />
+                <span className="mt-[13px] h-1 w-1 shrink-0 rounded-full bg-[color:var(--m-faint)]" />
                 <Md className="min-w-0 flex-1">{p}</Md>
               </li>
             ))}
@@ -307,14 +441,14 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
           <ul className="space-y-5">
             {d.examinerTraps.map((t, i) => (
               <li key={i} className="flex gap-3">
-                <span className="mt-[15px] h-px w-2 shrink-0 bg-faint" />
+                <span className="mt-[15px] h-px w-2 shrink-0 bg-[color:var(--m-faint)]" />
                 <Md className="min-w-0 flex-1">{t}</Md>
               </li>
             ))}
           </ul>
         </Section>
       )}
-      {!exFirst && explanation && <div className="border-t border-white/[0.08] pt-6">{explanation}</div>}
+      {!exFirst && explanation && <div className="border-t border-[color:var(--m-divider)] pt-6">{explanation}</div>}
       {d.nextSteps.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {d.nextSteps.map((s, i) => (
@@ -322,7 +456,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
               key={i}
               disabled={busy}
               onClick={() => onStep(s)}
-              className="rounded-full border border-white/10 px-3.5 py-2 text-left text-[13px] leading-snug text-muted transition hover:border-ice/50 hover:text-ink disabled:opacity-40"
+              className="rounded-full border border-[color:var(--m-border)] px-3.5 py-2 text-left text-[13px] leading-snug text-[color:var(--m-muted)] transition hover:border-ice/50 hover:text-[color:var(--m-text)] disabled:opacity-40"
             >
               {s}
             </button>
@@ -337,12 +471,155 @@ const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick:
   <button
     onClick={onClick}
     className={`rounded-lg border px-3 py-1.5 text-[13px] transition ${
-      on ? "border-ice/50 bg-ice/10 text-ink" : "border-white/10 text-muted hover:border-white/25 hover:text-ink"
+      on ? "border-ice/50 bg-ice/10 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
     } ${className}`}
   >
     {children}
   </button>
 );
+
+const SettingsIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+    <circle cx="12" cy="12" r="6.5" />
+    <circle cx="12" cy="12" r="2.2" />
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" />
+  </svg>
+);
+
+function ContactRow({ label, value, href }: { label: string; value: string; href: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-3 py-2.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] uppercase tracking-wider text-[color:var(--m-faint)]">{label}</div>
+        <a href={href} className="block break-all text-sm text-[color:var(--m-text)] underline-offset-4 hover:underline">
+          {value}
+        </a>
+      </div>
+      <button
+        onClick={async () => setCopied(await copyText(value))}
+        aria-label={`Copy ${label.toLowerCase()}`}
+        className="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] px-2.5 py-1.5 text-xs text-[color:var(--m-muted)] transition hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
+      >
+        {copied && (
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="m5 12 5 5 9-10" />
+          </svg>
+        )}
+        <span aria-live="polite">{copied ? "Copied!" : "Copy"}</span>
+      </button>
+    </div>
+  );
+}
+
+function SettingsModal({ theme, onTheme, onClose }: { theme: Theme; onTheme: (t: Theme) => void; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      before?.focus();
+    };
+  }, []);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3.5">
+          <h2 id="settings-title" className="text-base font-semibold text-[color:var(--m-heading)]">
+            Settings
+          </h2>
+          <button
+            ref={closeRef}
+            onClick={onClose}
+            aria-label="Close settings"
+            className="cursor-pointer rounded-lg p-1.5 text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-surface)] hover:text-[color:var(--m-text)]"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="space-y-6 overflow-y-auto px-5 py-5">
+          <section>
+            <Label>Appearance</Label>
+            <div role="group" aria-label="Colour theme" className="grid grid-cols-2 gap-1 rounded-xl bg-[color:var(--m-surface)] p-1">
+              {(["dark", "light"] as Theme[]).map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={theme === t}
+                  onClick={() => onTheme(t)}
+                  className={`cursor-pointer rounded-lg border px-3 py-2 text-sm transition ${
+                    theme === t
+                      ? "border-[color:var(--m-border)] bg-[color:var(--m-canvas)] font-medium text-[color:var(--m-text)] shadow-sm"
+                      : "border-transparent text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                  }`}
+                >
+                  {t === "dark" ? "Dark mode" : "Light mode"}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <Label>About Mobic AI</Label>
+            <p className="text-sm leading-relaxed text-[color:var(--m-muted)]">
+              Mobic AI is an AI-powered UK A-Level revision assistant built specifically for{" "}
+              <strong className="font-semibold text-[color:var(--m-text)]">AQA Biology (7402)</strong>,{" "}
+              <strong className="font-semibold text-[color:var(--m-text)]">AQA Chemistry (7405)</strong> and{" "}
+              <strong className="font-semibold text-[color:var(--m-text)]">Edexcel Mathematics (9MA0)</strong>. It offers step-by-step concept
+              breakdowns, specification-aligned mark schemes, worked examples and photo marking of handwritten work.
+            </p>
+          </section>
+
+          <section>
+            <Label>Built by &amp; contact</Label>
+            <p className="mb-3 text-sm leading-relaxed text-[color:var(--m-muted)]">
+              Built by <strong className="font-semibold text-[color:var(--m-text)]">Omar Hawamda</strong>, a 17-year-old UK sixth-form student
+              studying A-Level Biology, Chemistry, and Mathematics.
+            </p>
+            <div className="space-y-2">
+              {CONTACTS.map((c) => (
+                <ContactRow key={c.label} {...c} />
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <Label>Disclaimer</Label>
+            <p className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-box)] px-3 py-2.5 text-xs leading-relaxed text-[color:var(--m-muted)]">
+              Mobic AI is an independent student-built revision aid and is not affiliated with, endorsed by, or officially connected to AQA,
+              Pearson Edexcel, or Ofqual. AI-generated explanations and mark estimates may occasionally contain errors—always verify key
+              points against official exam board specifications and mark schemes.
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Page() {
   const [subject, setSubject] = useState<Subject>("aqa-biology");
@@ -350,6 +627,9 @@ export default function Page() {
   const [marks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
   const [shuffle, setShuffle] = useState(0);
+  const [theme, setTheme] = useState<Theme>("dark");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pending, setPending] = useState(0); // photos still being compressed
   const [msgs, setMsgs] = useState<UIMsg[]>([]);
   const [input, setInput] = useState("");
   const [imgs, setImgs] = useState<string[]>([]);
@@ -363,6 +643,8 @@ export default function Page() {
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<string | null>(null);
+  const draftRef = useRef(0); // bumps when the draft is cleared, so late photos are dropped
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const setActive = (id: string | null) => {
     activeRef.current = id;
@@ -389,6 +671,7 @@ export default function Page() {
       if (s) {
         if (SUBJECTS.some((x) => x.id === s.subject)) setSubject(s.subject);
         if (s.year === 12 || s.year === 13) setYear(s.year);
+        if (s.theme === "dark" || s.theme === "light") setTheme(s.theme);
         if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 20) setMarks(s.marks);
       }
     } catch {}
@@ -406,16 +689,24 @@ export default function Page() {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, year, marks }));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, year, marks, theme }));
     } catch {}
-  }, [subject, year, marks, ready]);
+  }, [subject, year, marks, theme, ready]);
+  // Match the page behind the app (visible on mobile overscroll) to the theme.
+  useEffect(() => {
+    document.body.style.backgroundColor = THEMES[theme]["--m-canvas"];
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
   // Sampled after mount only, so server and client render the same HTML (no hydration mismatch).
   useEffect(() => {
     if (ready) setStarters((prev) => samplePrompts(PROMPT_BANK[subject], prev));
   }, [subject, shuffle, ready]);
   useEffect(() => {
     const last = msgs[msgs.length - 1];
-    if (!last) return;
+    if (!last) {
+      scrollRef.current?.scrollTo({ top: 0 });
+      return;
+    }
     if (last.role === "user") {
       // just sent: bring the question and loading dots into view
       endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -450,15 +741,21 @@ export default function Page() {
       return [chat, ...prev.filter((c) => c.id !== id)].slice(0, MAX_CHATS);
     });
 
-  const addFiles = (files: File[]) =>
-    files
-      .filter((f) => f.type.startsWith("image/") && f.size <= 4e6)
-      .slice(0, 4)
-      .forEach((f) => {
-        const r = new FileReader();
-        r.onload = () => setImgs((p) => (p.length < 4 ? [...p, String(r.result)] : p));
-        r.readAsDataURL(f);
-      });
+  const addFiles = (files: File[]) => {
+    const images = files.filter((f) => f.type.startsWith("image/"));
+    if (images.length < files.length) setError("Only image files can be attached.");
+    const batch = images.slice(0, Math.max(0, MAX_IMAGES - imgs.length - pending));
+    if (!batch.length) return;
+    const draft = draftRef.current;
+    setPending((n) => n + batch.length);
+    Promise.allSettled(batch.map(compressImage)).then((results) => {
+      setPending((n) => n - batch.length);
+      if (draft !== draftRef.current) return;
+      const done = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      setImgs((p) => [...p, ...done].slice(0, MAX_IMAGES));
+      if (done.length < batch.length) setError("Couldn't read that image. Try a JPG or PNG, or take a screenshot.");
+    });
+  };
 
   const onPaste = (e: ClipboardEvent) => {
     const f = Array.from(e.clipboardData.items)
@@ -471,7 +768,18 @@ export default function Page() {
     }
   };
 
+  const onDragOver = (e: DragEvent) => {
+    if (Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault();
+  };
+
+  const onDrop = (e: DragEvent) => {
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault();
+    addFiles(Array.from(e.dataTransfer.files));
+  };
+
   const reset = () => {
+    draftRef.current++;
     setMsgs([]);
     setInput("");
     setImgs([]);
@@ -480,9 +788,17 @@ export default function Page() {
     setShuffle((n) => n + 1);
   };
 
-  const goHome = () => {
+  /** Back to the welcome screen. Subject, year and theme are kept. */
+  const newChat = () => {
     reset();
     setNav(false);
+    setSettingsOpen(false);
+  };
+
+  /** Subject cards on the welcome screen: keeps anything already typed or attached. */
+  const chooseSubject = (s: Subject) => {
+    setSubject(s);
+    setError(null);
   };
 
   const pick = (s: Subject) => {
@@ -492,6 +808,7 @@ export default function Page() {
   };
 
   const openChat = (c: SavedChat) => {
+    draftRef.current++;
     setSubject(c.subject);
     setMsgs(c.messages);
     setInput("");
@@ -507,6 +824,7 @@ export default function Page() {
   };
 
   const openEntry = (e: GradedEntry) => {
+    draftRef.current++;
     setSubject(e.subject);
     setInput("");
     setImgs([]);
@@ -546,7 +864,7 @@ export default function Page() {
     const chip = override !== undefined;
     const im = chip ? [] : imgs;
     const q = (override ?? input).trim();
-    if (loading || (!q && !im.length)) return;
+    if (loading || (!chip && pending > 0) || (!q && !im.length)) return;
     const text = q || IMAGE_ONLY_PROMPT;
     const user: UIMsg = { id: uid(), role: "user", content: text, images: im, createdAt: Date.now() };
     const next = [...msgs, user];
@@ -610,14 +928,16 @@ export default function Page() {
 
   const sidebar = (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-white/[0.08] bg-[#171717] transition-transform md:static md:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 ${
         nav ? "translate-x-0" : "-translate-x-full"
       }`}
     >
       <div className="px-5 py-4">
-        <button onClick={goHome} className="flex cursor-pointer items-center gap-2.5 text-left" aria-label="Mobic AI home, start a new chat">
+        <button onClick={newChat} className="group flex cursor-pointer items-center gap-2.5 text-left" aria-label="Mobic AI home, start a new chat">
           <Logo />
-          <span className="text-[17px] font-semibold tracking-tight">Mobic AI</span>
+          <span className="text-[17px] font-semibold tracking-tight decoration-transparent underline-offset-4 transition-colors duration-200 group-hover:underline group-hover:decoration-current">
+            Mobic AI
+          </span>
         </button>
       </div>
 
@@ -631,7 +951,7 @@ export default function Page() {
               </Pill>
             ))}
           </div>
-          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-muted">
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[color:var(--m-muted)]">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <rect x="4" y="11" width="16" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
@@ -653,19 +973,16 @@ export default function Page() {
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-faint">Recent chats</div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Recent chats</div>
             <button
-              onClick={() => {
-                reset();
-                setNav(false);
-              }}
-              className="text-[11px] text-faint hover:text-muted"
+              onClick={newChat}
+              className="text-[11px] text-[color:var(--m-faint)] hover:text-[color:var(--m-muted)]"
             >
               New chat
             </button>
           </div>
           {chats.length === 0 ? (
-            <div className="text-xs text-faint">Your conversations will appear here.</div>
+            <div className="text-xs text-[color:var(--m-faint)]">Your conversations will appear here.</div>
           ) : (
             <ul className="max-h-64 space-y-1.5 overflow-y-auto">
               {chats.map((c) => (
@@ -673,11 +990,11 @@ export default function Page() {
                   <button
                     onClick={() => openChat(c)}
                     className={`w-full rounded-lg border px-3 py-2 pr-8 text-left transition ${
-                      c.id === activeId ? "border-ice/50 bg-ice/10" : "border-white/10 hover:border-white/25"
+                      c.id === activeId ? "border-ice/50 bg-ice/10" : "border-[color:var(--m-border)] hover:border-[color:var(--m-border-strong)]"
                     }`}
                   >
-                    <div className="truncate text-[13px] text-ink">{c.title}</div>
-                    <div className="truncate text-[11px] text-faint">
+                    <div className="truncate text-[13px] text-[color:var(--m-text)]">{c.title}</div>
+                    <div className="truncate text-[11px] text-[color:var(--m-faint)]">
                       {SUBJECTS.find((s) => s.id === c.subject)?.label} ·{" "}
                       {new Date(c.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                     </div>
@@ -685,7 +1002,7 @@ export default function Page() {
                   <button
                     onClick={() => deleteChat(c.id)}
                     aria-label="Delete chat"
-                    className="absolute right-1.5 top-1.5 rounded p-1 text-faint transition hover:text-ink focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                    className="absolute right-1.5 top-1.5 rounded p-1 text-[color:var(--m-faint)] transition hover:text-[color:var(--m-text)] focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                       <path d="M6 6l12 12M18 6 6 18" />
@@ -699,12 +1016,12 @@ export default function Page() {
 
         <div>
           <Label>Live averages</Label>
-          <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#212121] p-3">
+          <div className="space-y-3 rounded-xl border border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] p-3">
             {stats.map((s) => (
               <div key={s.id} className="space-y-1.5">
                 <div className="flex items-baseline justify-between text-xs">
-                  <span className="text-ink">{s.label}</span>
-                  <span className="text-muted">
+                  <span className="text-[color:var(--m-text)]">{s.label}</span>
+                  <span className="text-[color:var(--m-muted)]">
                     {s.n ? `${s.pct}% · ${s.avg.toFixed(1)}/${s.avgMax.toFixed(1)} marks` : "No graded work"}
                   </span>
                 </div>
@@ -716,30 +1033,30 @@ export default function Page() {
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-faint">Graded history</div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Graded history</div>
             {history.length > 0 && (
-              <button onClick={() => confirm("Clear all graded history?") && setHistory([])} className="text-[11px] text-faint hover:text-muted">
+              <button onClick={() => confirm("Clear all graded history?") && setHistory([])} className="text-[11px] text-[color:var(--m-faint)] hover:text-[color:var(--m-muted)]">
                 Clear
               </button>
             )}
           </div>
           {history.length === 0 ? (
-            <div className="text-xs text-faint">Answers you get marked will appear here.</div>
+            <div className="text-xs text-[color:var(--m-faint)]">Answers you get marked will appear here.</div>
           ) : (
             <ul className="space-y-2">
               {history.slice(0, 30).map((h) => {
                 const pct = Math.round((h.score / h.maxMarks) * 100);
                 return (
                   <li key={h.id}>
-                    <button onClick={() => openEntry(h)} className="w-full space-y-1.5 rounded-lg border border-white/10 p-2.5 text-left transition hover:border-white/25">
+                    <button onClick={() => openEntry(h)} className="w-full space-y-1.5 rounded-lg border border-[color:var(--m-border)] p-2.5 text-left transition hover:border-[color:var(--m-border-strong)]">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate text-ink">{h.question.replace(/\s+/g, " ")}</span>
-                        <span className="shrink-0 text-muted">
+                        <span className="truncate text-[color:var(--m-text)]">{h.question.replace(/\s+/g, " ")}</span>
+                        <span className="shrink-0 text-[color:var(--m-muted)]">
                           {h.score}/{h.maxMarks}
                         </span>
                       </div>
-                      <div className="truncate text-[11px] text-faint">{h.summary || h.specTag}</div>
-                      <div className="h-[2px] w-full rounded-full bg-white/10">
+                      <div className="truncate text-[11px] text-[color:var(--m-faint)]">{h.summary || h.specTag}</div>
+                      <div className="h-[2px] w-full rounded-full bg-[color:var(--m-track)]">
                         <div className="h-full rounded-full bg-ok" style={{ width: `${pct}%` }} />
                       </div>
                     </button>
@@ -751,53 +1068,81 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="border-t border-white/[0.08] px-5 py-3 text-[11px] text-faint">Built by Omar Hawamda</div>
+      <div className="border-t border-[color:var(--m-divider)] px-5 py-3 text-[11px] text-[color:var(--m-faint)]">Built by Omar Hawamda</div>
     </aside>
   );
 
   return (
-    <div className="flex h-dvh bg-[#212121]">
+    <div data-mobic data-theme={theme} style={THEMES[theme] as CSSProperties} className="flex h-dvh bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
+      <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
       {sidebar}
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden" onClick={() => setNav(false)} />}
 
-      <main className="flex min-w-0 flex-1 flex-col" onPaste={onPaste}>
-        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-white/[0.08] px-4">
-          <button onClick={() => setNav(true)} className="text-muted md:hidden" aria-label="Open menu">
+      <main className="flex min-w-0 flex-1 flex-col" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
+        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[color:var(--m-divider)] px-4">
+          <button onClick={() => setNav(true)} className="text-[color:var(--m-muted)] md:hidden" aria-label="Open menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
           <div className="min-w-0 truncate text-sm">{SUBJECT_LABEL[subject]}</div>
-          <span className="hidden text-xs text-faint sm:inline">
+          <span className="hidden text-xs text-[color:var(--m-faint)] sm:inline">
             {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
           </span>
-          <button onClick={reset} className="ml-auto rounded-lg border border-white/10 px-3 py-1 text-xs text-muted transition hover:text-ink">
-            New chat
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <button onClick={newChat} className="rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]">
+              New chat
+            </button>
+            <button
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Settings"
+              title="Settings"
+              className="cursor-pointer rounded-lg border border-[color:var(--m-border)] p-1.5 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]"
+            >
+              <SettingsIcon />
+            </button>
+          </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 py-8">
-          <div className="mx-auto flex max-w-3xl flex-col gap-7">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-8">
+          <div className={`mx-auto flex max-w-3xl flex-col gap-7 ${msgs.length === 0 ? "min-h-full justify-center" : ""}`}>
             {msgs.length === 0 && (
-              <div className="pt-[8vh] text-center">
+              <div className="text-center">
                 <div className="mx-auto mb-4 flex justify-center">
                   <Logo />
                 </div>
                 <h1 className="text-xl font-semibold tracking-tight">Mobic AI</h1>
-                <p className="mt-1 text-sm text-muted">
+                <p className="mt-1 text-sm text-[color:var(--m-muted)]">
                   {SUBJECT_LABEL[subject]} · {SPEC[subject]}
                 </p>
-                <p className="mx-auto mt-3 max-w-md text-sm text-faint">
+                <p className="mx-auto mt-3 max-w-md text-sm text-[color:var(--m-faint)]">
                   Ask anything, paste an exam question, or send your answer to have it marked.
                 </p>
-                <div className="mx-auto mt-6 grid max-w-xl gap-2">
+                <div className="mx-auto mt-6 grid max-w-xl grid-cols-1 gap-2 min-[360px]:grid-cols-3 sm:gap-3">
+                  {SUBJECT_CARDS.map((c) => (
+                    <button
+                      key={c.id}
+                      aria-pressed={subject === c.id}
+                      onClick={() => chooseSubject(c.id)}
+                      className={`cursor-pointer rounded-2xl border px-2 py-3 text-center transition sm:py-4 ${
+                        subject === c.id
+                          ? "border-ice bg-ice/10 ring-1 ring-ice"
+                          : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] hover:border-ice/50"
+                      }`}
+                    >
+                      <span className="block text-[15px] font-semibold text-[color:var(--m-text)]">{c.name}</span>
+                      <span className="mt-1 block text-[11px] text-[color:var(--m-muted)]">{c.code}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="mx-auto mt-4 grid max-w-xl gap-2">
                   {starters.map((s) => (
-                    <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-white/10 bg-[#2F2F2F] px-4 py-3 text-left text-[15px] leading-relaxed text-muted transition hover:border-ice/50 hover:text-ink disabled:opacity-40">
+                    <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-ice/50 hover:text-[color:var(--m-text)] disabled:opacity-40">
                       {s}
                     </button>
                   ))}
                 </div>
-                <button onClick={() => setShuffle((n) => n + 1)} className="mt-4 inline-flex items-center gap-1.5 text-xs text-faint transition hover:text-ink">
+                <button onClick={() => setShuffle((n) => n + 1)} className="mt-4 inline-flex items-center gap-1.5 text-xs text-[color:var(--m-faint)] transition hover:text-[color:var(--m-text)]">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
                   </svg>
@@ -810,16 +1155,16 @@ export default function Page() {
               <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
                 {m.role === "user" ? (
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] space-y-2 rounded-2xl border border-white/10 bg-[#2F2F2F] px-4 py-3">
+                    <div className="max-w-[85%] space-y-2 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3">
                       {!!m.images?.length && (
                         <div className="flex flex-wrap gap-2">
                           {m.images.map((u, i) => (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-white/10 object-cover" />
+                            <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-[color:var(--m-border)] object-cover" />
                           ))}
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap text-[17px] font-normal leading-relaxed text-[#ECECEC]">{m.content}</div>
+                      <div className="whitespace-pre-wrap text-[17px] font-normal leading-relaxed text-[color:var(--m-text)]">{m.content}</div>
                     </div>
                   </div>
                 ) : m.data ? (
@@ -829,11 +1174,11 @@ export default function Page() {
             ))}
 
             {loading && (
-              <div role="status" className="flex items-center gap-3 text-[15px] text-muted">
+              <div role="status" className="flex items-center gap-3 text-[15px] text-[color:var(--m-muted)]">
                 <span className="flex gap-1" aria-hidden>
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-white/60 [animation-delay:-0.3s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-white/60 [animation-delay:-0.15s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-white/60 [animation-delay:0s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:-0.3s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:-0.15s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:0s]" />
                 </span>
                 Thinking...
               </div>
@@ -842,18 +1187,18 @@ export default function Page() {
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-white/[0.08] px-4 py-3">
+        <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-3">
           <div className="mx-auto max-w-3xl space-y-2.5">
-            {error && <div className="rounded-lg border border-[#3A1D1D] bg-[#140A0A] px-3 py-2 text-sm text-[#F1A9A9]">{error}</div>}
+            {error && <div className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">{error}</div>}
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] uppercase tracking-wider text-faint">Marks</span>
+              <span className="mr-1 text-[11px] uppercase tracking-wider text-[color:var(--m-faint)]">Marks</span>
               {[0, 1, 2, 3, 4, 5, 6].map((n) => (
                 <button
                   key={n}
                   onClick={() => setMarks(n)}
                   className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                    marks === n ? "border-ice/50 bg-ice/10 text-ink" : "border-white/10 text-muted hover:text-ink"
+                    marks === n ? "border-ice/50 bg-ice/10 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
                   }`}
                 >
                   {n === 0 ? "Auto" : `${n}m`}
@@ -861,27 +1206,32 @@ export default function Page() {
               ))}
             </div>
 
-            {!!imgs.length && (
-              <div className="flex flex-wrap gap-2">
+            {(imgs.length > 0 || pending > 0) && (
+              <div className="flex flex-wrap items-center gap-2">
                 {imgs.map((u, i) => (
                   <div key={i} className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-white/10 object-cover" />
+                    <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-[color:var(--m-border)] object-cover" />
                     <button
                       onClick={() => setImgs((p) => p.filter((_, j) => j !== i))}
-                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/10 bg-[#2F2F2F] text-xs text-muted hover:text-ink"
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[color:var(--m-border)] bg-[color:var(--m-surface)] text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
                       aria-label="Remove image"
                     >
                       ×
                     </button>
                   </div>
                 ))}
+                {pending > 0 && (
+                  <span role="status" className="text-xs text-[color:var(--m-muted)]">
+                    Preparing photo...
+                  </span>
+                )}
               </div>
             )}
 
-            <div className="flex items-end gap-2 rounded-xl border border-white/10 bg-[#2F2F2F] p-2 focus-within:border-white/25">
+            <div className="flex items-end gap-2 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-2 focus-within:border-[color:var(--m-border-strong)]">
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-              <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-muted transition hover:text-ink" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
+              <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <rect x="3" y="3" width="18" height="18" rx="2" />
                   <circle cx="9" cy="9" r="1.5" />
@@ -899,12 +1249,12 @@ export default function Page() {
                 }}
                 rows={2}
                 placeholder="Ask a question, paste an exam question, or add your answer to get it marked..."
-                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint"
+                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
               />
               <button
                 onClick={() => send()}
-                disabled={loading || (!input.trim() && !imgs.length)}
-                className="rounded-lg border border-white/10 bg-ink px-4 py-2 text-sm font-medium text-[#212121] transition hover:bg-white disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-faint"
+                disabled={loading || pending > 0 || (!input.trim() && !imgs.length)}
+                className="rounded-lg border border-[color:var(--m-border)] bg-[color:var(--m-btn)] px-4 py-2 text-sm font-medium text-[color:var(--m-btn-text)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
               >
                 Send
               </button>
@@ -912,6 +1262,7 @@ export default function Page() {
           </div>
         </div>
       </main>
+      {settingsOpen && <SettingsModal theme={theme} onTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }
