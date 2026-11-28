@@ -25,7 +25,7 @@ const MATHS_Y13 =
   /integration by (parts|substitution)|partial fractions?|differential equations?|separat(e|ing) variables|parametric|implicit(ly)? differentiat|maclaurin|binomial (expansion|series)|newton[- ]raphson|proof by contradiction|vector (equation|line)|radians?.*(arc|sector)|rates? of change.*(volume|area)|trapezium rule|sec|cosec|cot\b|arcsin|arccos|arctan|modulus function|iteration|\\int|\\frac\{d/i;
 const ORGANIC_SYNTH =
   /synthes[ie]s|synthesi[sz]e|retrosynth|multi[- ]step|route (to|from)|how (would|can) you (make|prepare|convert)|step[- ]by[- ]step.*(reagents|conditions)|mechanism.*(then|followed)|\bcompound [A-Z]\b.*\bcompound [A-Z]\b|nucleophilic.*(then|followed by)|friedel|grignard|aromatic substitution.*reduc/i;
-const EXAM_Q = /\[\s*\d+\s*marks?\s*\]|\(\s*\d+\s*marks?\s*)|\b\d+[- ]marks?\b|\(\d+\)\s*$/im;
+const EXAM_Q = /\[\s*\d+\s*marks?\s*\]|\(\s*\d+\s*marks?\s*\)|\b\d+[- ]marks?\b|\(\d+\)\s*$/im;
 
 function pickModel(a: { mode: string; marks: number; subject: Subject; text: string }): ModelId {
   if (a.mode === "grader" || a.marks >= 5) return STRONG;
@@ -34,6 +34,28 @@ function pickModel(a: { mode: string; marks: number; subject: Subject; text: str
   return FAST;
 }
 
+
+
+const nullable = (type: Type) => ({ type, nullable: true });
+const schema = {
+  type: Type.OBJECT,
+  properties: {
+    specTag: { type: Type.STRING },
+    score: nullable(Type.INTEGER),
+    maxMarks: nullable(Type.INTEGER),
+    summary: nullable(Type.STRING),
+    markScheme: { type: Type.ARRAY, items: { type: Type.STRING } },
+    working: { type: Type.STRING },
+    examinerTraps: { type: Type.ARRAY, items: { type: Type.STRING } },
+    explanation: { type: Type.STRING },
+    nextSteps: { type: Type.ARRAY, items: { type: Type.STRING }, minItems: "3", maxItems: "3" },
+  },
+  required: ["specTag", "markScheme", "working", "examinerTraps", "explanation", "nextSteps"],
+  propertyOrdering: [
+    "specTag", "score", "maxMarks", "summary", "markScheme",
+    "working", "examinerTraps", "explanation", "nextSteps",
+  ],
+};
 const STYLE_RULES = (style: Style, maxMarks: number): string => {
   if (style === "grader")
     return `MODE: STRICT GRADER. Mark the student's answer strictly against your mark scheme out of ${maxMarks || "the marks stated in the question, inferred if absent"}. Set score as an integer that is never above maxMarks. Set maxMarks. Set summary to 2 or 3 sentences covering the marks gained, what was missing, and the single biggest fix. markScheme must show every available mark point so the student sees what they missed. working is the model solution. explanation is a brief note on the biggest gap.`;
@@ -56,32 +78,11 @@ RULES
 - Follow the exam board's mark scheme conventions and command-word definitions (state, describe, explain, evaluate, show that, hence). British English, SI units, and correct significant figures. Respect the year context: Year 12 means AS content only, Year 13 means full A-Level content.
 - specTag: the specific spec reference, for example "AQA Bio 3.5.1 Photosynthesis", "AQA Chem 3.3.8 Carbonyl compounds", or "Edexcel Maths 9MA0 Pure 6 Differentiation" (or "General" for small talk).
 - markScheme, when included: an array of mark points in examiner style. **Bold** the keywords that earn the mark, use " / " between acceptable alternatives, and wrap optional words in round brackets. End each point with its mark, for example "**ATP** made / produced (in mitochondria)". For Maths use M1, A1 and B1 notation with LaTeX.
-- All text fields are Markdown. Use LaTeX with $...$ inline and $$...$$ for display equations. IMPORTANT: Because output is JSON, always double-escape LaTeX backslashes (write \\\\text{...}, \\\\frac{...}, \\\\ce{...}) or write plain text words inside parentheses instead of \\text{...} so JSON never corrupts \\t into a tab character.
+- All text fields are Markdown. Use LaTeX with $...$ inline and $$...$$ for display equations. Because output is JSON, write plain text words inside parentheses instead of \\text{...} so JSON never corrupts \\t into a tab character.
 - nextSteps: EXACTLY 3 short, student-voiced follow-up prompts they can click, for example "Test me with a 6 mark question on this".
 
 ${STYLE_RULES(style, maxMarks)}
 Return ONLY JSON matching the schema.`;
-
-const nullable = (type: Type) => ({ type, nullable: true });
-const schema = {
-  type: Type.OBJECT,
-  properties: {
-    specTag: { type: Type.STRING },
-    score: nullable(Type.INTEGER),
-    maxMarks: nullable(Type.INTEGER),
-    summary: nullable(Type.STRING),
-    markScheme: { type: Type.ARRAY, items: { type: Type.STRING } },
-    working: { type: Type.STRING },
-    examinerTraps: { type: Type.ARRAY, items: { type: Type.STRING } },
-    explanation: { type: Type.STRING },
-    nextSteps: { type: Type.ARRAY, items: { type: Type.STRING }, minItems: "3", maxItems: "3" },
-  },
-  required: ["specTag", "markScheme", "working", "examinerTraps", "explanation", "nextSteps"],
-  propertyOrdering: [
-    "specTag", "score", "maxMarks", "summary", "markScheme",
-    "working", "examinerTraps", "explanation", "nextSteps",
-  ],
-};
 
 const fail = (
   code: ChatFailure["error"]["code"],
@@ -154,67 +155,76 @@ export async function POST(req: Request) {
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-12);
   const last = history[history.length - 1];
-if (!last || last.role !== "user") return fail("BAD_REQUEST", "Last message must be from the user.", 400);
-if (history.some((m) => m.content.length > 8000)) return fail("BAD_REQUEST", "Message too long.", 400);
-const studentAnswer = (body.studentAnswer ?? "").slice(0, 8000);
-if (mode === "grader" && !studentAnswer.trim())
-return fail("BAD_REQUEST", "Grader mode needs a student answer.", 400);
-const model = pickModel({
-mode,
-marks,
-subject,
-text: history.map((m) => m.content).join("\n") + "\n" + studentAnswer,
-});
-const contents = history.map((m, i) => ({
-role: m.role === "user" ? "user" : "model",
-parts: [
-{
-text:
-i === history.length - 1 && mode === "grader"
-? QUESTION:\n${m.content}\n\nMARKS AVAILABLE: ${marks || "infer from question"}\n\nSTUDENT ANSWER:\n${studentAnswer}
-: m.content,
-},
-] as Record<string, unknown>[],
-}));
-const imgs = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
-for (const i of imgs)
-contents[contents.length - 1].parts.push({
-inlineData: { mimeType: String(i.mimeType), data: String(i.data) },
-});
-try {
-const ai = new GoogleGenAI({ apiKey });
-const res = await ai.models.generateContent({
-model,
-contents,
-config: {
-systemInstruction: persona(subject, style, marks),
-responseMimeType: "application/json",
-responseSchema: schema,
-temperature: style === "grader" ? 0.2 : style === "tutor" ? 0.5 : 0.3,
-},
-});
-const data = parseExaminer(res.text ?? "");
-if (!data) return fail("BAD_RESPONSE", "The examiner's reply was malformed. Please try again.", 502);
-if (style === "tutor" && marks === 0 && !imgs.length && !EXAM_Q.test(last.content)) data.markScheme = [];
-if (mode === "grader" && data.specTag !== "OFF_TOPIC") {
-const max = data.maxMarks ?? (marks || null);
-if (max !== null) {
-data.maxMarks = max;
-data.score = Math.max(0, Math.min(data.score ?? 0, max));
-}
-}
-return NextResponse.json({ ok: true, model, data });
-} catch (e) {
-if (isRateLimit(e)) {
-const s = retrySeconds(e);
-return fail(
-"RATE_LIMITED",
-Mobic is busy right now. Please try again in ${s >= 60 ? about ${Math.ceil(s / 60)} minute${s >= 120 ? "s" : ""}:${s} seconds}.,
-429,
-s,
-);
-}
-console.error("[mobic] Gemini error:", e);
-return fail("SERVER_ERROR", "Something went wrong reaching the examiner. Please try again shortly.", 500);
-}
+  if (!last || last.role !== "user") return fail("BAD_REQUEST", "Last message must be from the user.", 400);
+  if (history.some((m) => m.content.length > 8000)) return fail("BAD_REQUEST", "Message too long.", 400);
+
+  const studentAnswer = (body.studentAnswer ?? "").slice(0, 8000);
+  if (mode === "grader" && !studentAnswer.trim())
+    return fail("BAD_REQUEST", "Grader mode needs a student answer.", 400);
+
+  const model = pickModel({
+    mode,
+    marks,
+    subject,
+    text: history.map((m) => m.content).join("\n") + "\n" + studentAnswer,
+  });
+
+  const contents = history.map((m, i) => ({
+    role: m.role === "user" ? "user" : "model",
+    parts: [
+      {
+        text:
+          i === history.length - 1 && mode === "grader"
+            ? `QUESTION:\n${m.content}\n\nMARKS AVAILABLE: ${marks || "infer from question"}\n\nSTUDENT ANSWER:\n${studentAnswer}`
+            : m.content,
+      },
+    ] as Record<string, unknown>[],
+  }));
+
+  const imgs = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
+  for (const i of imgs)
+    contents[contents.length - 1].parts.push({
+      inlineData: { mimeType: String(i.mimeType), data: String(i.data) },
+    });
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const res = await ai.models.generateContent({
+      model,
+      contents,
+      config: {
+        systemInstruction: persona(subject, style, marks),
+        responseMimeType: "application/json",
+        responseSchema: schema,
+        temperature: style === "grader" ? 0.2 : style === "tutor" ? 0.5 : 0.3,
+      },
+    });
+
+    const data = parseExaminer(res.text ?? "");
+    if (!data) return fail("BAD_RESPONSE", "The examiner's reply was malformed. Please try again.", 502);
+
+    if (style === "tutor" && marks === 0 && !imgs.length && !EXAM_Q.test(last.content)) data.markScheme = [];
+
+    if (mode === "grader" && data.specTag !== "OFF_TOPIC") {
+      const max = data.maxMarks ?? (marks || null);
+      if (max !== null) {
+        data.maxMarks = max;
+        data.score = Math.max(0, Math.min(data.score ?? 0, max));
+      }
+    }
+
+    return NextResponse.json({ ok: true, model, data });
+  } catch (e) {
+    if (isRateLimit(e)) {
+      const s = retrySeconds(e);
+      return fail(
+        "RATE_LIMITED",
+        `Mobic is busy right now. Please try again in ${s >= 60 ? `about ${Math.ceil(s / 60)} minute${s >= 120 ? "s" : ""}` : `${s} seconds`}.`,
+        429,
+        s,
+      );
+    }
+    console.error("[mobic] Gemini error:", e);
+    return fail("SERVER_ERROR", "Something went wrong reaching the examiner. Please try again shortly.", 500);
+  }
 }
