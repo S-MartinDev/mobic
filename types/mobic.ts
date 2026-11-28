@@ -1,7 +1,7 @@
 export type Subject = "aqa-biology" | "aqa-chemistry" | "edexcel-maths";
 export type Mode = "tutor" | "grader";
 export type Role = "user" | "assistant";
-export type ModelId = "gemini-2.5-flash" | "gemini-2.5-pro";
+export type ModelId = "gemini-3.5-flash-lite" | "gemini-3.8-flash";
 
 export const SUBJECT_LABEL: Record<Subject, string> = {
   "aqa-biology": "AQA A-Level Biology (7402)",
