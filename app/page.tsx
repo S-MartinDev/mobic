@@ -1,0 +1,655 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/contrib/mhchem";
+import {
+  SUBJECT_LABEL,
+  type ChatMessage,
+  type ChatResult,
+  type GradedEntry,
+  type GradedHistory,
+  type Mode,
+  type Subject,
+} from "@/types/mobic";
+
+type Style = "solver" | "grader" | "tutor";
+type Year = 12 | 13;
+type UIMsg = ChatMessage & { images?: string[] };
+
+const SUBJECTS: { id: Subject; label: string }[] = [
+  { id: "aqa-biology", label: "Biology" },
+  { id: "aqa-chemistry", label: "Chemistry" },
+  { id: "edexcel-maths", label: "Maths" },
+];
+const SPEC: Record<Subject, string> = {
+  "aqa-biology": "AQA Specification",
+  "aqa-chemistry": "AQA Specification",
+  "edexcel-maths": "Edexcel Specification",
+};
+const STYLES: { id: Style; label: string; desc: string }[] = [
+  { id: "solver", label: "Mark-Scheme Solver", desc: "Exact mark scheme first, brief working" },
+  { id: "grader", label: "Strict Grader", desc: "Mark your attempt like an examiner" },
+  { id: "tutor", label: "Tutor Breakdown", desc: "Step-by-step teaching of the idea" },
+];
+const HINT: Record<Style, string> = {
+  solver: "Style: Mark-Scheme Solver. Lead with a precise, complete mark scheme; keep working and explanation concise.",
+  grader: "Style: Strict Grader.",
+  tutor: "Style: Tutor Breakdown. Teach the idea carefully, building understanding before the mark scheme.",
+};
+const STARTERS: Record<Subject, string[]> = {
+  "aqa-biology": [
+    "Explain how the structure of a mitochondrion relates to ATP production",
+    "Give me a 6-mark question on the light-dependent reaction",
+    "Compare competitive and non-competitive inhibition",
+  ],
+  "aqa-chemistry": [
+    "Explain the mechanism for nucleophilic substitution of bromoethane with hydroxide ions",
+    "Give me a 6-mark question on Le Chatelier's principle",
+    "How would I convert propan-1-ol into propylamine?",
+  ],
+  "edexcel-maths": [
+    "Find the stationary points of y = x^2 ln x",
+    "Give me a 5-mark integration by parts question",
+    "Prove by contradiction that root 2 is irrational",
+  ],
+};
+const KEY = "mobic.history.v1";
+const uid = () => crypto.randomUUID();
+const toInline = (u: string) => {
+  const m = /^data:(.+?);base64,(.*)$/.exec(u);
+  return m ? { mimeType: m[1], data: m[2] } : null;
+};
+
+const Logo = () => (
+  <svg width="44" height="32" viewBox="0 0 48 34" fill="none" aria-hidden>
+    <defs>
+      <linearGradient id="ice" x1="0" y1="0" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#38BDF8" />
+        <stop offset="1" stopColor="#0284C7" />
+      </linearGradient>
+    </defs>
+    <g stroke="url(#ice)" strokeOpacity=".85" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 4H5l7 13-7 13h12" />
+      <path d="M31 4v10L24.5 27c-1.5 3 .5 4 3 4h14c2.5 0 4.5-1 3-4L38 14V4M29 4h12M28 23h13" />
+    </g>
+  </svg>
+);
+
+const Bar = ({ pct }: { pct: number }) => (
+  <div className="h-[3px] w-full rounded-full bg-line">
+    <div className="h-full rounded-full bg-ok" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+  </div>
+);
+
+const Label = ({ children }: { children: ReactNode }) => (
+  <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">{children}</div>
+);
+
+const Md = ({ children, className = "" }: { children: string; className?: string }) => (
+  <div className={`md ${className}`}>
+    <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+      {children}
+    </ReactMarkdown>
+  </div>
+);
+
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="border-t border-line px-4 py-3">
+    <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">{title}</div>
+    {children}
+  </div>
+);
+
+function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: string) => void }) {
+  const d = m.data!;
+  const off = d.specTag === "OFF_TOPIC";
+  const pct = d.score !== null && d.maxMarks ? Math.round((d.score / d.maxMarks) * 100) : null;
+  return (
+    <div className="w-full max-w-3xl">
+      <div className="overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+          <span className="truncate text-muted">{off ? "Off topic" : d.specTag}</span>
+          {m.model && <span className="shrink-0 text-faint">{m.model}</span>}
+        </div>
+        {pct !== null && (
+          <div className="space-y-2 border-t border-line px-4 py-3">
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-semibold">{d.score}</span>
+              <span className="text-sm text-muted">/ {d.maxMarks} marks</span>
+              <span className="ml-auto text-sm text-muted">{pct}%</span>
+            </div>
+            <Bar pct={pct} />
+            {d.summary && <Md>{d.summary}</Md>}
+          </div>
+        )}
+        {d.markScheme.length > 0 && (
+          <Section title="Mark scheme">
+            <ul className="space-y-1.5">
+              {d.markScheme.map((p, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="mt-[10px] h-1 w-1 shrink-0 rounded-full bg-faint" />
+                  <Md>{p}</Md>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+        {d.working && (
+          <Section title="Working">
+            <Md>{d.working}</Md>
+          </Section>
+        )}
+        {d.examinerTraps.length > 0 && (
+          <Section title="Examiner traps">
+            <ul className="space-y-1.5">
+              {d.examinerTraps.map((t, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="mt-[10px] h-px w-2 shrink-0 bg-faint" />
+                  <Md>{t}</Md>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+        {d.explanation && (
+          <Section title={off ? "Note" : "Explanation"}>
+            <Md>{d.explanation}</Md>
+          </Section>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {d.nextSteps.map((s, i) => (
+          <button
+            key={i}
+            disabled={busy}
+            onClick={() => onStep(s)}
+            className="rounded-full border border-line bg-panel px-3 py-1.5 text-left text-xs text-muted transition hover:border-ice/50 hover:text-ink disabled:opacity-40"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick: () => void; children: ReactNode; className?: string }) => (
+  <button
+    onClick={onClick}
+    className={`rounded-lg border px-3 py-1.5 text-[13px] transition ${
+      on ? "border-ice/50 bg-ice/10 text-ink" : "border-line text-muted hover:border-[#2B2E36] hover:text-ink"
+    } ${className}`}
+  >
+    {children}
+  </button>
+);
+
+export default function Page() {
+  const [subject, setSubject] = useState<Subject>("aqa-biology");
+  const [year, setYear] = useState<Year>(13);
+  const [style, setStyle] = useState<Style>("solver");
+  const [marks, setMarks] = useState(0);
+  const [msgs, setMsgs] = useState<UIMsg[]>([]);
+  const [input, setInput] = useState("");
+  const [attempt, setAttempt] = useState("");
+  const [attemptOpen, setAttemptOpen] = useState(true);
+  const [imgs, setImgs] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<GradedHistory>([]);
+  const [ready, setReady] = useState(false);
+  const [nav, setNav] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const grader = style === "grader";
+
+  useEffect(() => {
+    try {
+      const h = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+      if (Array.isArray(h)) setHistory(h);
+    } catch {}
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(history.slice(0, 100)));
+    } catch {}
+  }, [history, ready]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs, loading]);
+
+  const stats = useMemo(
+    () =>
+      SUBJECTS.map((s) => {
+        const e = history.filter((h) => h.subject === s.id);
+        const sc = e.reduce((a, b) => a + b.score, 0);
+        const mx = e.reduce((a, b) => a + b.maxMarks, 0);
+        return { ...s, n: e.length, pct: mx ? Math.round((sc / mx) * 100) : 0, avg: e.length ? sc / e.length : 0, avgMax: e.length ? mx / e.length : 0 };
+      }),
+    [history],
+  );
+
+  const addFiles = (files: File[]) =>
+    files
+      .filter((f) => f.type.startsWith("image/") && f.size <= 4e6)
+      .slice(0, 4)
+      .forEach((f) => {
+        const r = new FileReader();
+        r.onload = () => setImgs((p) => (p.length < 4 ? [...p, String(r.result)] : p));
+        r.readAsDataURL(f);
+      });
+
+  const onPaste = (e: ClipboardEvent) => {
+    const f = Array.from(e.clipboardData.items)
+      .filter((i) => i.type.startsWith("image/"))
+      .map((i) => i.getAsFile())
+      .filter((x): x is File => !!x);
+    if (f.length) {
+      e.preventDefault();
+      addFiles(f);
+    }
+  };
+
+  const reset = () => {
+    setMsgs([]);
+    setInput("");
+    setAttempt("");
+    setImgs([]);
+    setError(null);
+  };
+
+  const pick = (s: Subject) => {
+    if (s === subject) return;
+    setSubject(s);
+    reset();
+  };
+
+  const openEntry = (e: GradedEntry) => {
+    setSubject(e.subject);
+    setStyle("grader");
+    setAttemptOpen(true);
+    setAttempt(e.studentAnswer);
+    setNav(false);
+    setError(null);
+    setMsgs([
+      { id: uid(), role: "user", content: e.question, createdAt: e.timestamp },
+      {
+        id: uid(),
+        role: "assistant",
+        content: e.summary,
+        model: e.model,
+        createdAt: e.timestamp,
+        data: {
+          specTag: e.specTag,
+          score: e.score,
+          maxMarks: e.maxMarks,
+          summary: e.summary,
+          markScheme: [],
+          working: "",
+          examinerTraps: [],
+          explanation: "",
+          nextSteps: ["Test me with another question on this topic", "Explain where I lost marks", "Give me a harder version of this question"],
+        },
+      },
+    ]);
+  };
+
+  const send = async (override?: string) => {
+    const chip = override !== undefined;
+    const im = chip ? [] : imgs;
+    const q = (override ?? input).trim();
+    if (loading || (!q && !im.length)) return;
+    const g = grader && !chip;
+    const st: Style = g ? "grader" : style === "grader" ? "tutor" : style;
+    const att = g ? attempt.trim() || (im.length ? "(Student's attempt is in the attached image.)" : "") : "";
+    if (g && !att) {
+      setError("Add your attempt in the Your Attempt box (or attach a photo of it) so it can be marked.");
+      setAttemptOpen(true);
+      return;
+    }
+    const text = q || "Please answer the question in the attached image.";
+    const user: UIMsg = { id: uid(), role: "user", content: text, images: im, createdAt: Date.now() };
+    const next = [...msgs, user];
+    setMsgs(next);
+    if (!chip) {
+      setInput("");
+      setImgs([]);
+    }
+    if (g) setAttempt("");
+    setError(null);
+    setLoading(true);
+
+    const ctx = `[Context: ${year === 12 ? "Year 12 (AS) student, keep to AS content." : "Year 13 student, full A-Level content allowed."} ${HINT[st]}]\n`;
+    const payload = next.map((m, i) => ({ role: m.role, content: i === next.length - 1 ? ctx + m.content : m.content }));
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: payload,
+          subject,
+          mode: (g ? "grader" : "tutor") as Mode,
+          marks,
+          studentAnswer: att,
+          images: im.map(toInline).filter(Boolean),
+        }),
+      });
+      const r: ChatResult = await res.json();
+      if (!r.ok) {
+        setError(r.error.message);
+        return;
+      }
+      const d = r.data;
+      const { score, maxMarks } = d;
+      setMsgs((p) => [
+        ...p,
+        { id: uid(), role: "assistant", content: `${d.specTag}\n${d.summary ?? d.explanation}`.slice(0, 1500), data: d, model: r.model, createdAt: Date.now() },
+      ]);
+      if (g && d.specTag !== "OFF_TOPIC" && score !== null && maxMarks) {
+        setHistory((h) => [
+          { id: uid(), timestamp: Date.now(), subject, question: text, studentAnswer: att, score, maxMarks, summary: d.summary ?? "", specTag: d.specTag, model: r.model },
+          ...h,
+        ]);
+      }
+    } catch {
+      setError("Network problem. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const sidebar = (
+    <aside
+      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-line bg-panel transition-transform md:static md:translate-x-0 ${
+        nav ? "translate-x-0" : "-translate-x-full"
+      }`}
+    >
+      <div className="flex items-center gap-2.5 px-5 py-4">
+        <Logo />
+        <span className="text-[17px] font-semibold tracking-tight">Mobic AI</span>
+      </div>
+
+      <div className="flex-1 space-y-6 overflow-y-auto px-5 pb-6">
+        <div>
+          <Label>Subject</Label>
+          <div className="flex flex-wrap gap-2">
+            {SUBJECTS.map((s) => (
+              <Pill key={s.id} on={subject === s.id} onClick={() => pick(s.id)}>
+                {s.label}
+              </Pill>
+            ))}
+          </div>
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-muted">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            {SPEC[subject]}
+          </div>
+        </div>
+
+        <div>
+          <Label>Year</Label>
+          <div className="grid grid-cols-2 gap-2">
+            {([12, 13] as Year[]).map((y) => (
+              <Pill key={y} on={year === y} onClick={() => setYear(y)} className="px-2 text-center text-xs leading-tight">
+                {y === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
+              </Pill>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <Label>Mode</Label>
+          <div className="space-y-2">
+            {STYLES.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => {
+                  setStyle(s.id);
+                  if (s.id === "grader") setAttemptOpen(true);
+                }}
+                className={`w-full rounded-lg border px-3 py-2 text-left transition ${
+                  style === s.id ? "border-ice/50 bg-ice/10" : "border-line hover:border-[#2B2E36]"
+                }`}
+              >
+                <div className={`text-[13px] ${style === s.id ? "text-ink" : "text-muted"}`}>{s.label}</div>
+                <div className="text-[11px] text-faint">{s.desc}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <Label>Live averages</Label>
+          <div className="space-y-3 rounded-xl border border-line bg-canvas p-3">
+            {stats.map((s) => (
+              <div key={s.id} className="space-y-1.5">
+                <div className="flex items-baseline justify-between text-xs">
+                  <span className="text-ink">{s.label}</span>
+                  <span className="text-muted">
+                    {s.n ? `${s.pct}% · ${s.avg.toFixed(1)}/${s.avgMax.toFixed(1)} marks` : "No graded work"}
+                  </span>
+                </div>
+                <Bar pct={s.pct} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-faint">Graded history</div>
+            {history.length > 0 && (
+              <button onClick={() => confirm("Clear all graded history?") && setHistory([])} className="text-[11px] text-faint hover:text-muted">
+                Clear
+              </button>
+            )}
+          </div>
+          {history.length === 0 ? (
+            <div className="text-xs text-faint">Questions you grade will appear here.</div>
+          ) : (
+            <ul className="space-y-2">
+              {history.slice(0, 30).map((h) => {
+                const pct = Math.round((h.score / h.maxMarks) * 100);
+                return (
+                  <li key={h.id}>
+                    <button onClick={() => openEntry(h)} className="w-full space-y-1.5 rounded-lg border border-line p-2.5 text-left transition hover:border-[#2B2E36]">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="truncate text-ink">{h.question.replace(/\s+/g, " ")}</span>
+                        <span className="shrink-0 text-muted">
+                          {h.score}/{h.maxMarks}
+                        </span>
+                      </div>
+                      <div className="truncate text-[11px] text-faint">{h.summary || h.specTag}</div>
+                      <div className="h-[2px] w-full rounded-full bg-line">
+                        <div className="h-full rounded-full bg-ok" style={{ width: `${pct}%` }} />
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-line px-5 py-3 text-[11px] text-faint">Built by Omar Al-Hawamda</div>
+    </aside>
+  );
+
+  return (
+    <div className="flex h-dvh bg-canvas">
+      {sidebar}
+      {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden" onClick={() => setNav(false)} />}
+
+      <main className="flex min-w-0 flex-1 flex-col" onPaste={onPaste}>
+        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4">
+          <button onClick={() => setNav(true)} className="text-muted md:hidden" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <div className="min-w-0 truncate text-sm">{SUBJECT_LABEL[subject]}</div>
+          <span className="hidden text-xs text-faint sm:inline">
+            {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"} · {STYLES.find((s) => s.id === style)!.label}
+          </span>
+          <button onClick={reset} className="ml-auto rounded-lg border border-line px-3 py-1 text-xs text-muted transition hover:text-ink">
+            New chat
+          </button>
+        </header>
+
+        <div className="flex-1 overflow-y-auto px-4 py-6">
+          <div className="mx-auto flex max-w-3xl flex-col gap-5">
+            {msgs.length === 0 && (
+              <div className="pt-[8vh] text-center">
+                <div className="mx-auto mb-4 flex justify-center">
+                  <Logo />
+                </div>
+                <h1 className="text-xl font-semibold tracking-tight">Mobic AI</h1>
+                <p className="mt-1 text-sm text-muted">
+                  {SUBJECT_LABEL[subject]} · {SPEC[subject]}
+                </p>
+                <div className="mx-auto mt-6 grid max-w-xl gap-2">
+                  {STARTERS[subject].map((s) => (
+                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-panel px-4 py-3 text-left text-sm text-muted transition hover:border-ice/50 hover:text-ink">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {msgs.map((m) =>
+              m.role === "user" ? (
+                <div key={m.id} className="flex justify-end">
+                  <div className="max-w-[85%] space-y-2 rounded-xl border border-line bg-panel px-4 py-2.5">
+                    {!!m.images?.length && (
+                      <div className="flex flex-wrap gap-2">
+                        {m.images.map((u, i) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-line object-cover" />
+                        ))}
+                      </div>
+                    )}
+                    <div className="whitespace-pre-wrap text-sm">{m.content}</div>
+                  </div>
+                </div>
+              ) : m.data ? (
+                <Reply key={m.id} m={m} busy={loading} onStep={send} />
+              ) : null,
+            )}
+
+            {loading && (
+              <div className="flex items-center gap-2 text-sm text-muted">
+                <span className="flex gap-1">
+                  {[0, 1, 2].map((i) => (
+                    <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-ice/70" style={{ animationDelay: `${i * 180}ms` }} />
+                  ))}
+                </span>
+                {grader ? "Examiner is marking" : "Examiner is writing"}
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+        </div>
+
+        <div className="shrink-0 border-t border-line px-4 py-3">
+          <div className="mx-auto max-w-3xl space-y-2.5">
+            {error && <div className="rounded-lg border border-[#3A1D1D] bg-[#140A0A] px-3 py-2 text-sm text-[#F1A9A9]">{error}</div>}
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] uppercase tracking-wider text-faint">Marks</span>
+              {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                <button
+                  key={n}
+                  onClick={() => setMarks(n)}
+                  className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                    marks === n ? "border-ice/50 bg-ice/10 text-ink" : "border-line text-muted hover:text-ink"
+                  }`}
+                >
+                  {n === 0 ? "Auto" : `${n}m`}
+                </button>
+              ))}
+            </div>
+
+            {grader && (
+              <div className="rounded-xl border border-line bg-panel">
+                <button onClick={() => setAttemptOpen((o) => !o)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm">
+                  <span>Your Attempt</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`text-muted transition ${attemptOpen ? "rotate-180" : ""}`} aria-hidden>
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                {attemptOpen && (
+                  <textarea
+                    value={attempt}
+                    onChange={(e) => setAttempt(e.target.value)}
+                    rows={4}
+                    placeholder="Type or paste your answer here. A photo of handwritten work also works."
+                    className="w-full resize-y rounded-b-xl border-t border-line bg-transparent px-3 py-2 text-sm text-ink outline-none placeholder:text-faint"
+                  />
+                )}
+              </div>
+            )}
+
+            {!!imgs.length && (
+              <div className="flex flex-wrap gap-2">
+                {imgs.map((u, i) => (
+                  <div key={i} className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-line object-cover" />
+                    <button
+                      onClick={() => setImgs((p) => p.filter((_, j) => j !== i))}
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-line bg-panel text-xs text-muted hover:text-ink"
+                      aria-label="Remove image"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-end gap-2 rounded-xl border border-line bg-panel p-2 focus-within:border-[#2B2E36]">
+              <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+              <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-muted transition hover:text-ink" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="9" cy="9" r="1.5" />
+                  <path d="m21 15-4.5-4.5L6 21" />
+                </svg>
+              </button>
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                rows={2}
+                placeholder={grader ? "Paste or type the exam question being marked..." : "Ask a question, or paste an exam question..."}
+                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-sm text-ink outline-none placeholder:text-faint"
+              />
+              <button
+                onClick={() => send()}
+                disabled={loading || (!input.trim() && !imgs.length)}
+                className="rounded-lg border border-line bg-ink px-4 py-2 text-sm font-medium text-canvas transition hover:bg-white disabled:cursor-not-allowed disabled:bg-line disabled:text-faint"
+              >
+                {grader ? "Mark" : "Send"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
