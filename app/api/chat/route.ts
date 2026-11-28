@@ -20,10 +20,10 @@ const ORGANIC_SYNTH =
   /synthes[ie]s|synthesi[sz]e|retrosynth|multi[- ]step|route (to|from)|how (would|can) you (make|prepare|convert)|step[- ]by[- ]step.*(reagents|conditions)|mechanism.*(then|followed)|\bcompound [A-Z]\b.*\bcompound [A-Z]\b|nucleophilic.*(then|followed by)|friedel|grignard|aromatic substitution.*reduc/i;
 
 function pickModel(a: { mode: string; marks: number; subject: Subject; text: string }): ModelId {
-  if (a.mode === "grader" || a.marks >= 5) return "gemini-2.5-pro";
-  if (a.subject === "edexcel-maths" && MATHS_Y13.test(a.text)) return "gemini-2.5-pro";
-  if (a.subject === "aqa-chemistry" && ORGANIC_SYNTH.test(a.text)) return "gemini-2.5-pro";
-  return "gemini-2.5-flash";
+  if (a.mode === "grader" || a.marks >= 5) return "gemini-3.8-flash";
+  if (a.subject === "edexcel-maths" && MATHS_Y13.test(a.text)) return "gemini-3.8-flash";
+  if (a.subject === "aqa-chemistry" && ORGANIC_SYNTH.test(a.text)) return "gemini-3.8-flash";
+  return "gemini-3.5-flash-lite";
 }
 
 const persona = (subject: Subject, grader: boolean, maxMarks: number) => `You are Mobic, a calm, friendly but strict senior UK A-Level examiner for ${SUBJECT_LABEL[subject]}.
