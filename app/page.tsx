@@ -104,7 +104,12 @@ const fixTex = (s: string): string =>
     // double carets
     .replace(/\^\^/g, "^")
     // literal backslash-n text -> real newline (keeps \neq, \nu, \nabla, ...)
-    .replace(LITERAL_NL, "\n");
+    .replace(LITERAL_NL, "\n")
+    // headings jammed mid-paragraph: start them on a new paragraph (##-####, or a single # after punctuation)
+    .replace(/([^\n#\\])[ \t]*\n?[ \t]*(?=#{2,4}[ \t])/g, "$1\n\n")
+    .replace(/([.!?:])[ \t]*(?=#[ \t])/g, "$1\n\n")
+    // blank line after every heading line
+    .replace(/^(#{1,4}[ \t]+[^\n]+)\n(?!\n)/gm, "$1\n\n");
 
 const katexOpts = { strict: false, throwOnError: false };
 
@@ -692,7 +697,7 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="border-t border-white/[0.08] px-5 py-3 text-[11px] text-faint">Built by Omar Al-Hawamda</div>
+      <div className="border-t border-white/[0.08] px-5 py-3 text-[11px] text-faint">Built by Omar Hawamda</div>
     </aside>
   );
 
