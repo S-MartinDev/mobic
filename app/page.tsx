@@ -17,6 +17,15 @@ import {
 type Style = "solver" | "grader" | "tutor";
 type Year = 12 | 13;
 type UIMsg = ChatMessage & { images?: string[] };
+type SavedChat = {
+  id: string;
+  title: string;
+  subject: Subject;
+  mode: Style;
+  messages: UIMsg[];
+  createdAt: number;
+  updatedAt: number;
+};
 
 const SUBJECTS: { id: Subject; label: string }[] = [
   { id: "aqa-biology", label: "Biology" },
@@ -51,10 +60,26 @@ const STARTERS: Record<Subject, string[]> = {
   ],
 };
 const KEY = "mobic.history.v1";
+const CHATS_KEY = "mobic.chats.v1";
+const SETTINGS_KEY = "mobic.settings.v1";
+const MAX_CHATS = 50;
 const uid = () => crypto.randomUUID();
 const toInline = (u: string) => {
   const m = /^data:(.+?);base64,(.*)$/.exec(u);
   return m ? { mimeType: m[1], data: m[2] } : null;
+};
+const titleFrom = (msgs: UIMsg[]) => {
+  const t = (msgs.find((m) => m.role === "user")?.content ?? "New chat").replace(/\s+/g, " ").trim();
+  return t.length > 60 ? t.slice(0, 57) + "..." : t || "New chat";
+};
+const stripImages = (msgs: UIMsg[]): UIMsg[] => msgs.map((m) => (m.images ? { ...m, images: undefined } : m));
+const persistChats = (list: SavedChat[]) => {
+  for (const n of [MAX_CHATS, 20, 8, 3]) {
+    try {
+      localStorage.setItem(CHATS_KEY, JSON.stringify(list.slice(0, n)));
+      return;
+    } catch {}
+  }
 };
 
 /** LaTeX commands starting with "n" that must keep their backslash (not turned into a newline). */
@@ -232,7 +257,7 @@ const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick:
 export default function Page() {
   const [subject, setSubject] = useState<Subject>("aqa-biology");
   const [year, setYear] = useState<Year>(13);
-  const [style, setStyle] = useState<Style>("solver");
+  const [style, setStyle] = useState<Style>("tutor");
   const [marks, setMarks] = useState(0);
   const [msgs, setMsgs] = useState<UIMsg[]>([]);
   const [input, setInput] = useState("");
@@ -242,16 +267,43 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<GradedHistory>([]);
+  const [chats, setChats] = useState<SavedChat[]>([]);
+  const [activeId, setActiveIdState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [nav, setNav] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const activeRef = useRef<string | null>(null);
   const grader = style === "grader";
 
+  const setActive = (id: string | null) => {
+    activeRef.current = id;
+    setActiveIdState(id);
+  };
+
+  // Load everything from localStorage after mount (SSR-safe).
   useEffect(() => {
     try {
       const h = JSON.parse(localStorage.getItem(KEY) ?? "[]");
       if (Array.isArray(h)) setHistory(h);
+    } catch {}
+    try {
+      const c = JSON.parse(localStorage.getItem(CHATS_KEY) ?? "[]");
+      if (Array.isArray(c))
+        setChats(
+          c
+            .filter((x) => x && typeof x.id === "string" && Array.isArray(x.messages))
+            .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)),
+        );
+    } catch {}
+    try {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null");
+      if (s) {
+        if (SUBJECTS.some((x) => x.id === s.subject)) setSubject(s.subject);
+        if (s.year === 12 || s.year === 13) setYear(s.year);
+        if (STYLES.some((x) => x.id === s.style)) setStyle(s.style);
+        if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 20) setMarks(s.marks);
+      }
     } catch {}
     setReady(true);
   }, []);
@@ -261,6 +313,15 @@ export default function Page() {
       localStorage.setItem(KEY, JSON.stringify(history.slice(0, 100)));
     } catch {}
   }, [history, ready]);
+  useEffect(() => {
+    if (ready) persistChats(chats);
+  }, [chats, ready]);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, year, style, marks }));
+    } catch {}
+  }, [subject, year, style, marks, ready]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs, loading]);
@@ -275,6 +336,21 @@ export default function Page() {
       }),
     [history],
   );
+
+  const saveChat = (id: string, messages: UIMsg[], subj: Subject, mode: Style) =>
+    setChats((prev) => {
+      const old = prev.find((c) => c.id === id);
+      const chat: SavedChat = {
+        id,
+        title: old?.title ?? titleFrom(messages),
+        subject: subj,
+        mode,
+        messages: stripImages(messages),
+        createdAt: old?.createdAt ?? Date.now(),
+        updatedAt: Date.now(),
+      };
+      return [chat, ...prev.filter((c) => c.id !== id)].slice(0, MAX_CHATS);
+    });
 
   const addFiles = (files: File[]) =>
     files
@@ -303,12 +379,36 @@ export default function Page() {
     setAttempt("");
     setImgs([]);
     setError(null);
+    setActive(null);
+  };
+
+  const goHome = () => {
+    setStyle("tutor");
+    reset();
+    setNav(false);
   };
 
   const pick = (s: Subject) => {
     if (s === subject) return;
     setSubject(s);
     reset();
+  };
+
+  const openChat = (c: SavedChat) => {
+    setSubject(c.subject);
+    setStyle(c.mode);
+    setMsgs(c.messages);
+    setInput("");
+    setAttempt("");
+    setImgs([]);
+    setError(null);
+    setActive(c.id);
+    setNav(false);
+  };
+
+  const deleteChat = (id: string) => {
+    setChats((p) => p.filter((c) => c.id !== id));
+    if (activeRef.current === id) reset();
   };
 
   const openEntry = (e: GradedEntry) => {
@@ -318,6 +418,7 @@ export default function Page() {
     setAttempt(e.studentAnswer);
     setNav(false);
     setError(null);
+    setActive(null);
     setMsgs([
       { id: uid(), role: "user", content: e.question, createdAt: e.timestamp },
       {
@@ -357,7 +458,12 @@ export default function Page() {
     const text = q || "Please answer the question in the attached image.";
     const user: UIMsg = { id: uid(), role: "user", content: text, images: im, createdAt: Date.now() };
     const next = [...msgs, user];
+    const chatId = activeRef.current ?? uid();
+    const subj = subject;
+    const mode = style;
+    setActive(chatId);
     setMsgs(next);
+    saveChat(chatId, next, subj, mode);
     if (!chip) {
       setInput("");
       setImgs([]);
@@ -385,15 +491,22 @@ export default function Page() {
       });
       const r = await res.json();
       if (!r.ok) {
-        setError(r.error.message);
+        if (activeRef.current === chatId) setError(r.error.message);
         return;
       }
       const d = r.data;
       const { score, maxMarks } = d;
-      setMsgs((p) => [
-        ...p,
-        { id: uid(), role: "assistant", content: `${d.specTag}\n${d.summary ?? d.explanation}`.slice(0, 1500), data: d, model: r.model, createdAt: Date.now() },
-      ]);
+      const reply: UIMsg = {
+        id: uid(),
+        role: "assistant",
+        content: `${d.specTag}\n${d.summary ?? d.explanation}`.slice(0, 1500),
+        data: d,
+        model: r.model,
+        createdAt: Date.now(),
+      };
+      const final = [...next, reply];
+      saveChat(chatId, final, subj, mode);
+      if (activeRef.current === chatId) setMsgs(final);
       if (g && d.specTag !== "OFF_TOPIC" && score !== null && maxMarks) {
         setHistory((h) => [
           { id: uid(), timestamp: Date.now(), subject, question: text, studentAnswer: att, score, maxMarks, summary: d.summary ?? "", specTag: d.specTag, model: r.model },
@@ -401,7 +514,7 @@ export default function Page() {
         ]);
       }
     } catch {
-      setError("Network problem. Check your connection and try again.");
+      if (activeRef.current === chatId) setError("Network problem. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -413,9 +526,11 @@ export default function Page() {
         nav ? "translate-x-0" : "-translate-x-full"
       }`}
     >
-      <div className="flex items-center gap-2.5 px-5 py-4">
-        <Logo />
-        <span className="text-[17px] font-semibold tracking-tight">Mobic AI</span>
+      <div className="px-5 py-4">
+        <button onClick={goHome} className="flex cursor-pointer items-center gap-2.5 text-left" aria-label="Mobic AI home, start a new chat">
+          <Logo />
+          <span className="text-[17px] font-semibold tracking-tight">Mobic AI</span>
+        </button>
       </div>
 
       <div className="flex-1 space-y-6 overflow-y-auto px-5 pb-6">
@@ -467,6 +582,52 @@ export default function Page() {
               </button>
             ))}
           </div>
+        </div>
+
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-faint">Recent chats</div>
+            <button
+              onClick={() => {
+                reset();
+                setNav(false);
+              }}
+              className="text-[11px] text-faint hover:text-muted"
+            >
+              New chat
+            </button>
+          </div>
+          {chats.length === 0 ? (
+            <div className="text-xs text-faint">Your conversations will appear here.</div>
+          ) : (
+            <ul className="max-h-64 space-y-1.5 overflow-y-auto">
+              {chats.map((c) => (
+                <li key={c.id} className="group relative">
+                  <button
+                    onClick={() => openChat(c)}
+                    className={`w-full rounded-lg border px-3 py-2 pr-8 text-left transition ${
+                      c.id === activeId ? "border-ice/50 bg-ice/10" : "border-line hover:border-[#2B2E36]"
+                    }`}
+                  >
+                    <div className="truncate text-[13px] text-ink">{c.title}</div>
+                    <div className="truncate text-[11px] text-faint">
+                      {SUBJECTS.find((s) => s.id === c.subject)?.label} ·{" "}
+                      {new Date(c.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => deleteChat(c.id)}
+                    aria-label="Delete chat"
+                    className="absolute right-1.5 top-1.5 rounded p-1 text-faint transition hover:text-ink focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                      <path d="M6 6l12 12M18 6 6 18" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div>
