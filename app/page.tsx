@@ -57,7 +57,12 @@ const toInline = (u: string) => {
   return m ? { mimeType: m[1], data: m[2] } : null;
 };
 
-/** Restores LaTeX commands whose leading backslash was eaten as a JSON escape (\t, \f, \b, \r, \a, \n). */
+/** LaTeX commands starting with "n" that must keep their backslash (not turned into a newline). */
+const TEX_N =
+  "eq|u|abla|e|ot|otin|i|eg|earrow|warrow|leq|geq|less|gtr|mid|parallel|subseteq|supseteq|subset|supset|sim|cong|vdash|Vdash|atural|ewline|ormalsize|o|exists|prec|succ|leftarrow|rightarrow|Leftarrow|Rightarrow|leftrightarrow|Leftrightarrow|plus";
+const LITERAL_NL = new RegExp(`\\\\n(?!(?:${TEX_N})(?![a-zA-Z]))`, "g");
+
+/** Restores LaTeX commands eaten by JSON escapes and turns literal "\n" text into real line breaks. */
 const fixTex = (s: string): string =>
   s
     // control characters left behind by JSON escapes
@@ -72,7 +77,9 @@ const fixTex = (s: string): string =>
     .replace(/(^|[^a-zA-Z\\])rac\{/g, "$1\\frac{")
     .replace(/(^|[^a-zA-Z\\])ce\{/g, "$1\\ce{")
     // double carets
-    .replace(/\^\^/g, "^");
+    .replace(/\^\^/g, "^")
+    // literal backslash-n text -> real newline (keeps \neq, \nu, \nabla, ...)
+    .replace(LITERAL_NL, "\n");
 
 const katexOpts = { strict: false, throwOnError: false };
 
@@ -109,13 +116,14 @@ const mdComponents: Components = {
   h2: ({ children }) => <Heading>{children}</Heading>,
   h3: ({ children }) => <Heading>{children}</Heading>,
   h4: ({ children }) => <Heading>{children}</Heading>,
-  p: ({ children }) => <p className="!mb-0 !mt-3 first:!mt-0">{children}</p>,
-  ul: ({ children }) => <ul className="!mb-0 !mt-3 space-y-1.5 first:!mt-0">{children}</ul>,
-  ol: ({ children }) => <ol className="!mb-0 !mt-3 space-y-2 first:!mt-0">{children}</ol>,
+  p: ({ children }) => <p className="!mb-0 !mt-3 font-normal first:!mt-0">{children}</p>,
+  ul: ({ children }) => <ul className="!mb-0 !mt-3 space-y-1.5 font-normal first:!mt-0">{children}</ul>,
+  ol: ({ children }) => <ol className="!mb-0 !mt-3 space-y-2 font-normal first:!mt-0">{children}</ol>,
+  li: ({ children }) => <li className="font-normal">{children}</li>,
 };
 
 const Md = ({ children, className = "" }: { children: string; className?: string }) => (
-  <div className={`md !text-[15px] !leading-relaxed ${className}`}>
+  <div className={`md font-normal !text-[15px] !leading-relaxed !text-[#D4D4D8] ${className}`}>
     <ReactMarkdown
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
@@ -573,7 +581,7 @@ export default function Page() {
                         ))}
                       </div>
                     )}
-                    <div className="whitespace-pre-wrap text-[15px] leading-relaxed">{m.content}</div>
+                    <div className="whitespace-pre-wrap text-[15px] font-normal leading-relaxed">{m.content}</div>
                   </div>
                 </div>
               ) : m.data ? (
@@ -683,6 +691,11 @@ export default function Page() {
               </button>
             </div>
           </div>
+        </div>
+      </main>
+    </div>
+  );
+}
         </div>
       </main>
     </div>
