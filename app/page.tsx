@@ -90,16 +90,16 @@ const LITERAL_NL = new RegExp(`\\\\n(?!(?:${TEX_N})(?![a-zA-Z]))`, "g");
 /** Restores LaTeX commands eaten by JSON escapes and turns literal "\n" text into real line breaks. */
 const fixTex = (s: string): string =>
   s
-    // control characters left behind by JSON escapes
-    .replace(/\t(?=ext\{|imes|heta|ilde|riangle|au(?![a-z])|an(?![a-z])|o(?![a-z]))/g, "\\")
-    .replace(/\f(?=rac|orall|lat)/g, "\\")
-    .replace(/\x08(?=eta|ar\b|ar\{|inom|egin|ullet|oldsymbol|ig(?![a-z])|ot(?![a-z]))/g, "\\")
-    .replace(/\r(?=ightarrow|ightleftharpoons|ho(?![a-z])|ight|ceil|m\{)/g, "\\")
-    .replace(/\x07(?=lpha|pprox|ngle|rrow)/g, "\\")
-    .replace(/\n(?=eq(?![a-z])|abla)/g, "\\")
-    // backslash dropped entirely
-    .replace(/(^|[^a-zA-Z\\])ext\{/g, "$1\\text{")
-    .replace(/(^|[^a-zA-Z\\])rac\{/g, "$1\\frac{")
+    // control characters left behind by JSON escapes: put back the backslash AND the swallowed letter
+    .replace(/\t(?=ext\{|imes|heta|ilde|riangle|au(?![a-z])|an(?![a-z])|o(?![a-z]))/g, "\\t")
+    .replace(/\f(?=rac|orall|lat)/g, "\\f")
+    .replace(/\x08(?=eta|ar\b|ar\{|inom|egin|ullet|oldsymbol|ig(?![a-z])|ot(?![a-z]))/g, "\\b")
+    .replace(/\r(?=ightarrow|ightleftharpoons|ho(?![a-z])|ight|ceil|m\{)/g, "\\r")
+    .replace(/\x07(?=lpha|pprox|ngle|rrow)/g, "\\a")
+    .replace(/\n(?=eq(?![a-z])|abla)/g, "\\n")
+    // broken commands, with or without a stray backslash: ext{ \ext{ rac{ \rac{ ce{
+    .replace(/(^|[^a-zA-Z\\])\\*ext\{/g, "$1\\text{")
+    .replace(/(^|[^a-zA-Z\\])\\*rac\{/g, "$1\\frac{")
     .replace(/(^|[^a-zA-Z\\])ce\{/g, "$1\\ce{")
     // double carets
     .replace(/\^\^/g, "^")
@@ -124,7 +124,7 @@ const Logo = () => (
 );
 
 const Bar = ({ pct }: { pct: number }) => (
-  <div className="h-[3px] w-full rounded-full bg-line">
+  <div className="h-[3px] w-full rounded-full bg-white/10">
     <div className="h-full rounded-full bg-ok" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
   </div>
 );
@@ -134,21 +134,21 @@ const Label = ({ children }: { children: ReactNode }) => (
 );
 
 const Heading = ({ children }: { children?: ReactNode }) => (
-  <h4 className="mb-2 mt-6 text-base font-semibold leading-snug text-ink first:mt-0">{children}</h4>
+  <h4 className="!mb-3 !mt-8 !text-[20px] font-semibold leading-snug !text-white first:!mt-0">{children}</h4>
 );
 const mdComponents: Components = {
   h1: ({ children }) => <Heading>{children}</Heading>,
   h2: ({ children }) => <Heading>{children}</Heading>,
   h3: ({ children }) => <Heading>{children}</Heading>,
   h4: ({ children }) => <Heading>{children}</Heading>,
-  p: ({ children }) => <p className="!mb-0 !mt-3 font-normal first:!mt-0">{children}</p>,
-  ul: ({ children }) => <ul className="!mb-0 !mt-3 space-y-1.5 font-normal first:!mt-0">{children}</ul>,
-  ol: ({ children }) => <ol className="!mb-0 !mt-3 space-y-2 font-normal first:!mt-0">{children}</ol>,
-  li: ({ children }) => <li className="font-normal">{children}</li>,
+  p: ({ children }) => <p className="!mb-0 !mt-5 font-normal first:!mt-0 [h4+&]:!mt-0">{children}</p>,
+  ul: ({ children }) => <ul className="!mb-0 !mt-5 space-y-5 font-normal first:!mt-0 [h4+&]:!mt-0">{children}</ul>,
+  ol: ({ children }) => <ol className="!mb-0 !mt-5 space-y-5 font-normal first:!mt-0 [h4+&]:!mt-0">{children}</ol>,
+  li: ({ children }) => <li className="!mb-0 font-normal [&:not(:first-child)]:!mt-5">{children}</li>,
 };
 
 const Md = ({ children, className = "" }: { children: string; className?: string }) => (
-  <div className={`md font-normal !text-[15px] !leading-relaxed !text-[#D4D4D8] ${className}`}>
+  <div className={`md space-y-5 font-normal !text-[17px] !leading-[1.8] !text-[#ECECEC] ${className}`}>
     <ReactMarkdown
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
@@ -160,7 +160,7 @@ const Md = ({ children, className = "" }: { children: string; className?: string
 );
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="border-t border-line px-5 py-5">
+  <div className="border-t border-white/[0.08] pt-6">
     <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-faint">{title}</div>
     {children}
   </div>
@@ -169,76 +169,76 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: string) => void }) {
   const d = m.data!;
   const off = d.specTag === "OFF_TOPIC";
+  const showTag = !!d.specTag && !off && d.specTag !== "General";
   const pct = d.score !== null && d.maxMarks ? Math.round((d.score / d.maxMarks) * 100) : null;
   const exFirst = d.markScheme.length === 0;
 
-  const explanation = d.explanation && (
-    <Section title={off ? "Note" : "Explanation"}>
-      <Md>{d.explanation}</Md>
-    </Section>
-  );
+  const explanation = d.explanation && <Md>{d.explanation}</Md>;
 
   return (
-    <div className="w-full max-w-3xl">
-      <div className="overflow-hidden rounded-xl border border-line bg-panel">
-        <div className="px-5 py-3 text-xs">
-          <span className="block truncate text-muted">{off ? "Off topic" : d.specTag}</span>
-        </div>
-        {pct !== null && (
-          <div className="space-y-3 border-t border-line px-5 py-5">
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-semibold">{d.score}</span>
-              <span className="text-[15px] text-muted">/ {d.maxMarks} marks</span>
-              <span className="ml-auto text-[15px] text-muted">{pct}%</span>
-            </div>
-            <Bar pct={pct} />
-            {d.summary && <Md>{d.summary}</Md>}
+    <div className="w-full max-w-3xl space-y-8">
+      {showTag && (
+        <span className="inline-block max-w-full truncate rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+          {d.specTag}
+        </span>
+      )}
+      {pct !== null && (
+        <div className="space-y-3">
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-semibold">{d.score}</span>
+            <span className="text-[15px] text-muted">/ {d.maxMarks} marks</span>
+            <span className="ml-auto text-[15px] text-muted">{pct}%</span>
           </div>
-        )}
-        {d.markScheme.length > 0 && (
-          <Section title="Mark scheme">
-            <ul className="space-y-2.5">
-              {d.markScheme.map((p, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="mt-[11px] h-1 w-1 shrink-0 rounded-full bg-faint" />
-                  <Md className="min-w-0 flex-1">{p}</Md>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-        {exFirst && explanation}
-        {d.working && (
-          <Section title={exFirst && !off ? "Worked example" : "Working"}>
-            <Md>{d.working}</Md>
-          </Section>
-        )}
-        {d.examinerTraps.length > 0 && (
-          <Section title="Examiner traps">
-            <ul className="space-y-2.5">
-              {d.examinerTraps.map((t, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="mt-[12px] h-px w-2 shrink-0 bg-faint" />
-                  <Md className="min-w-0 flex-1">{t}</Md>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-        {!exFirst && explanation}
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {d.nextSteps.map((s, i) => (
-          <button
-            key={i}
-            disabled={busy}
-            onClick={() => onStep(s)}
-            className="rounded-full border border-line bg-panel px-3.5 py-2 text-left text-[13px] leading-snug text-muted transition hover:border-ice/50 hover:text-ink disabled:opacity-40"
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+          <Bar pct={pct} />
+          {d.summary && <Md>{d.summary}</Md>}
+        </div>
+      )}
+      {d.markScheme.length > 0 && (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-4">
+          <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-faint">Mark scheme</div>
+          <ul className="space-y-5">
+            {d.markScheme.map((p, i) => (
+              <li key={i} className="flex gap-3">
+                <span className="mt-[13px] h-1 w-1 shrink-0 rounded-full bg-faint" />
+                <Md className="min-w-0 flex-1">{p}</Md>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {exFirst && explanation}
+      {d.working && (
+        <Section title={exFirst && !off ? "Worked example" : "Working"}>
+          <Md>{d.working}</Md>
+        </Section>
+      )}
+      {d.examinerTraps.length > 0 && (
+        <Section title="Examiner traps">
+          <ul className="space-y-5">
+            {d.examinerTraps.map((t, i) => (
+              <li key={i} className="flex gap-3">
+                <span className="mt-[15px] h-px w-2 shrink-0 bg-faint" />
+                <Md className="min-w-0 flex-1">{t}</Md>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {!exFirst && explanation && <div className="border-t border-white/[0.08] pt-6">{explanation}</div>}
+      {d.nextSteps.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {d.nextSteps.map((s, i) => (
+            <button
+              key={i}
+              disabled={busy}
+              onClick={() => onStep(s)}
+              className="rounded-full border border-white/10 px-3.5 py-2 text-left text-[13px] leading-snug text-muted transition hover:border-ice/50 hover:text-ink disabled:opacity-40"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -247,7 +247,7 @@ const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick:
   <button
     onClick={onClick}
     className={`rounded-lg border px-3 py-1.5 text-[13px] transition ${
-      on ? "border-ice/50 bg-ice/10 text-ink" : "border-line text-muted hover:border-[#2B2E36] hover:text-ink"
+      on ? "border-ice/50 bg-ice/10 text-ink" : "border-white/10 text-muted hover:border-white/25 hover:text-ink"
     } ${className}`}
   >
     {children}
@@ -323,8 +323,16 @@ export default function Page() {
     } catch {}
   }, [subject, year, style, marks, ready]);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [msgs, loading]);
+    const last = msgs[msgs.length - 1];
+    if (!last) return;
+    if (last.role === "user") {
+      // just sent: bring the question and loading dots into view
+      endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    } else {
+      // reply arrived (or chat opened): stop at the START of the answer
+      document.getElementById(`msg-${last.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [msgs]);
 
   const stats = useMemo(
     () =>
@@ -522,7 +530,7 @@ export default function Page() {
 
   const sidebar = (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-line bg-panel transition-transform md:static md:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-white/[0.08] bg-[#171717] transition-transform md:static md:translate-x-0 ${
         nav ? "translate-x-0" : "-translate-x-full"
       }`}
     >
@@ -574,7 +582,7 @@ export default function Page() {
                   if (s.id === "grader") setAttemptOpen(true);
                 }}
                 className={`w-full rounded-lg border px-3 py-2 text-left transition ${
-                  style === s.id ? "border-ice/50 bg-ice/10" : "border-line hover:border-[#2B2E36]"
+                  style === s.id ? "border-ice/50 bg-ice/10" : "border-white/10 hover:border-white/25"
                 }`}
               >
                 <div className={`text-[13px] ${style === s.id ? "text-ink" : "text-muted"}`}>{s.label}</div>
@@ -606,7 +614,7 @@ export default function Page() {
                   <button
                     onClick={() => openChat(c)}
                     className={`w-full rounded-lg border px-3 py-2 pr-8 text-left transition ${
-                      c.id === activeId ? "border-ice/50 bg-ice/10" : "border-line hover:border-[#2B2E36]"
+                      c.id === activeId ? "border-ice/50 bg-ice/10" : "border-white/10 hover:border-white/25"
                     }`}
                   >
                     <div className="truncate text-[13px] text-ink">{c.title}</div>
@@ -632,7 +640,7 @@ export default function Page() {
 
         <div>
           <Label>Live averages</Label>
-          <div className="space-y-3 rounded-xl border border-line bg-canvas p-3">
+          <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#212121] p-3">
             {stats.map((s) => (
               <div key={s.id} className="space-y-1.5">
                 <div className="flex items-baseline justify-between text-xs">
@@ -664,7 +672,7 @@ export default function Page() {
                 const pct = Math.round((h.score / h.maxMarks) * 100);
                 return (
                   <li key={h.id}>
-                    <button onClick={() => openEntry(h)} className="w-full space-y-1.5 rounded-lg border border-line p-2.5 text-left transition hover:border-[#2B2E36]">
+                    <button onClick={() => openEntry(h)} className="w-full space-y-1.5 rounded-lg border border-white/10 p-2.5 text-left transition hover:border-white/25">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="truncate text-ink">{h.question.replace(/\s+/g, " ")}</span>
                         <span className="shrink-0 text-muted">
@@ -672,7 +680,7 @@ export default function Page() {
                         </span>
                       </div>
                       <div className="truncate text-[11px] text-faint">{h.summary || h.specTag}</div>
-                      <div className="h-[2px] w-full rounded-full bg-line">
+                      <div className="h-[2px] w-full rounded-full bg-white/10">
                         <div className="h-full rounded-full bg-ok" style={{ width: `${pct}%` }} />
                       </div>
                     </button>
@@ -684,17 +692,17 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="border-t border-line px-5 py-3 text-[11px] text-faint">Built by Omar Al-Hawamda</div>
+      <div className="border-t border-white/[0.08] px-5 py-3 text-[11px] text-faint">Built by Omar Al-Hawamda</div>
     </aside>
   );
 
   return (
-    <div className="flex h-dvh bg-canvas">
+    <div className="flex h-dvh bg-[#212121]">
       {sidebar}
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden" onClick={() => setNav(false)} />}
 
       <main className="flex min-w-0 flex-1 flex-col" onPaste={onPaste}>
-        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4">
+        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-white/[0.08] px-4">
           <button onClick={() => setNav(true)} className="text-muted md:hidden" aria-label="Open menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M4 12h16M4 18h16" />
@@ -704,7 +712,7 @@ export default function Page() {
           <span className="hidden text-xs text-faint sm:inline">
             {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"} · {STYLES.find((s) => s.id === style)!.label}
           </span>
-          <button onClick={reset} className="ml-auto rounded-lg border border-line px-3 py-1 text-xs text-muted transition hover:text-ink">
+          <button onClick={reset} className="ml-auto rounded-lg border border-white/10 px-3 py-1 text-xs text-muted transition hover:text-ink">
             New chat
           </button>
         </header>
@@ -722,7 +730,7 @@ export default function Page() {
                 </p>
                 <div className="mx-auto mt-6 grid max-w-xl gap-2">
                   {STARTERS[subject].map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-panel px-4 py-3 text-left text-[15px] leading-relaxed text-muted transition hover:border-ice/50 hover:text-ink">
+                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-white/10 bg-[#2F2F2F] px-4 py-3 text-left text-[15px] leading-relaxed text-muted transition hover:border-ice/50 hover:text-ink">
                       {s}
                     </button>
                   ))}
@@ -730,41 +738,43 @@ export default function Page() {
               </div>
             )}
 
-            {msgs.map((m) =>
-              m.role === "user" ? (
-                <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[85%] space-y-2 rounded-xl border border-line bg-panel px-4 py-3">
-                    {!!m.images?.length && (
-                      <div className="flex flex-wrap gap-2">
-                        {m.images.map((u, i) => (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-line object-cover" />
-                        ))}
-                      </div>
-                    )}
-                    <div className="whitespace-pre-wrap text-[15px] font-normal leading-relaxed">{m.content}</div>
+            {msgs.map((m) => (
+              <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
+                {m.role === "user" ? (
+                  <div className="flex justify-end">
+                    <div className="max-w-[85%] space-y-2 rounded-2xl border border-white/10 bg-[#2F2F2F] px-4 py-3">
+                      {!!m.images?.length && (
+                        <div className="flex flex-wrap gap-2">
+                          {m.images.map((u, i) => (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-white/10 object-cover" />
+                          ))}
+                        </div>
+                      )}
+                      <div className="whitespace-pre-wrap text-[17px] font-normal leading-relaxed text-[#ECECEC]">{m.content}</div>
+                    </div>
                   </div>
-                </div>
-              ) : m.data ? (
-                <Reply key={m.id} m={m} busy={loading} onStep={send} />
-              ) : null,
-            )}
+                ) : m.data ? (
+                  <Reply m={m} busy={loading} onStep={send} />
+                ) : null}
+              </div>
+            ))}
 
             {loading && (
-              <div className="flex items-center gap-2 text-[15px] text-muted">
-                <span className="flex gap-1">
-                  {[0, 1, 2].map((i) => (
-                    <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-ice/70" style={{ animationDelay: `${i * 180}ms` }} />
-                  ))}
+              <div role="status" className="flex items-center gap-3 text-[15px] text-muted">
+                <span className="flex gap-1" aria-hidden>
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-white/60 [animation-delay:-0.3s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-white/60 [animation-delay:-0.15s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-white/60 [animation-delay:0s]" />
                 </span>
-                {grader ? "Examiner is marking" : style === "tutor" ? "Preparing your breakdown" : "Examiner is writing"}
+                {grader ? "Marking..." : "Thinking..."}
               </div>
             )}
             <div ref={endRef} />
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-line px-4 py-3">
+        <div className="shrink-0 border-t border-white/[0.08] px-4 py-3">
           <div className="mx-auto max-w-3xl space-y-2.5">
             {error && <div className="rounded-lg border border-[#3A1D1D] bg-[#140A0A] px-3 py-2 text-sm text-[#F1A9A9]">{error}</div>}
 
@@ -775,7 +785,7 @@ export default function Page() {
                   key={n}
                   onClick={() => setMarks(n)}
                   className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                    marks === n ? "border-ice/50 bg-ice/10 text-ink" : "border-line text-muted hover:text-ink"
+                    marks === n ? "border-ice/50 bg-ice/10 text-ink" : "border-white/10 text-muted hover:text-ink"
                   }`}
                 >
                   {n === 0 ? "Auto" : `${n}m`}
@@ -784,7 +794,7 @@ export default function Page() {
             </div>
 
             {grader && (
-              <div className="rounded-xl border border-line bg-panel">
+              <div className="rounded-xl border border-white/10 bg-[#2F2F2F]">
                 <button onClick={() => setAttemptOpen((o) => !o)} className="flex w-full items-center justify-between px-3 py-2 text-left text-sm">
                   <span>Your Attempt</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`text-muted transition ${attemptOpen ? "rotate-180" : ""}`} aria-hidden>
@@ -797,7 +807,7 @@ export default function Page() {
                     onChange={(e) => setAttempt(e.target.value)}
                     rows={4}
                     placeholder="Type or paste your answer here. A photo of handwritten work also works."
-                    className="w-full resize-y rounded-b-xl border-t border-line bg-transparent px-3 py-2 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint"
+                    className="w-full resize-y rounded-b-xl border-t border-white/[0.08] bg-transparent px-3 py-2 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint"
                   />
                 )}
               </div>
@@ -808,10 +818,10 @@ export default function Page() {
                 {imgs.map((u, i) => (
                   <div key={i} className="relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-line object-cover" />
+                    <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-white/10 object-cover" />
                     <button
                       onClick={() => setImgs((p) => p.filter((_, j) => j !== i))}
-                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-line bg-panel text-xs text-muted hover:text-ink"
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white/10 bg-[#2F2F2F] text-xs text-muted hover:text-ink"
                       aria-label="Remove image"
                     >
                       ×
@@ -821,7 +831,7 @@ export default function Page() {
               </div>
             )}
 
-            <div className="flex items-end gap-2 rounded-xl border border-line bg-panel p-2 focus-within:border-[#2B2E36]">
+            <div className="flex items-end gap-2 rounded-xl border border-white/10 bg-[#2F2F2F] p-2 focus-within:border-white/25">
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
               <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-muted transition hover:text-ink" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -846,7 +856,7 @@ export default function Page() {
               <button
                 onClick={() => send()}
                 disabled={loading || (!input.trim() && !imgs.length)}
-                className="rounded-lg border border-line bg-ink px-4 py-2 text-sm font-medium text-canvas transition hover:bg-white disabled:cursor-not-allowed disabled:bg-line disabled:text-faint"
+                className="rounded-lg border border-white/10 bg-ink px-4 py-2 text-sm font-medium text-[#212121] transition hover:bg-white disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-faint"
               >
                 {grader ? "Mark" : "Send"}
               </button>
