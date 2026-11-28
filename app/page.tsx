@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/contrib/mhchem";
@@ -32,27 +32,22 @@ const SPEC: Record<Subject, string> = {
 const STYLES: { id: Style; label: string; desc: string }[] = [
   { id: "solver", label: "Mark-Scheme Solver", desc: "Exact mark scheme first, brief working" },
   { id: "grader", label: "Strict Grader", desc: "Mark your attempt like an examiner" },
-  { id: "tutor", label: "Tutor Breakdown", desc: "Step-by-step teaching of the idea" },
+  { id: "tutor", label: "Tutor Breakdown", desc: "Calm, step-by-step teaching of the idea" },
 ];
-const HINT: Record<Style, string> = {
-  solver: "Style: Mark-Scheme Solver. Lead with a precise, complete mark scheme; keep working and explanation concise.",
-  grader: "Style: Strict Grader.",
-  tutor: "Style: Tutor Breakdown. Teach the idea carefully, building understanding before the mark scheme.",
-};
 const STARTERS: Record<Subject, string[]> = {
   "aqa-biology": [
     "Explain how the structure of a mitochondrion relates to ATP production",
-    "Give me a 6-mark question on the light-dependent reaction",
+    "Give me a 6 mark question on the light-dependent reaction",
     "Compare competitive and non-competitive inhibition",
   ],
   "aqa-chemistry": [
     "Explain the mechanism for nucleophilic substitution of bromoethane with hydroxide ions",
-    "Give me a 6-mark question on Le Chatelier's principle",
+    "Give me a 6 mark question on Le Chatelier's principle",
     "How would I convert propan-1-ol into propylamine?",
   ],
   "edexcel-maths": [
     "Find the stationary points of y = x^2 ln x",
-    "Give me a 5-mark integration by parts question",
+    "Give me a 5 mark integration by parts question",
     "Prove by contradiction that root 2 is irrational",
   ],
 };
@@ -88,17 +83,30 @@ const Label = ({ children }: { children: ReactNode }) => (
   <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">{children}</div>
 );
 
+const Heading = ({ children }: { children?: ReactNode }) => (
+  <h4 className="mb-2 mt-6 text-base font-semibold leading-snug text-ink first:mt-0">{children}</h4>
+);
+const mdComponents: Components = {
+  h1: ({ children }) => <Heading>{children}</Heading>,
+  h2: ({ children }) => <Heading>{children}</Heading>,
+  h3: ({ children }) => <Heading>{children}</Heading>,
+  h4: ({ children }) => <Heading>{children}</Heading>,
+  p: ({ children }) => <p className="!mb-0 !mt-3 first:!mt-0">{children}</p>,
+  ul: ({ children }) => <ul className="!mb-0 !mt-3 space-y-1.5 first:!mt-0">{children}</ul>,
+  ol: ({ children }) => <ol className="!mb-0 !mt-3 space-y-2 first:!mt-0">{children}</ol>,
+};
+
 const Md = ({ children, className = "" }: { children: string; className?: string }) => (
-  <div className={`md ${className}`}>
-    <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+  <div className={`md !text-[15px] !leading-relaxed ${className}`}>
+    <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} components={mdComponents}>
       {children}
     </ReactMarkdown>
   </div>
 );
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="border-t border-line px-4 py-3">
-    <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-faint">{title}</div>
+  <div className="border-t border-line px-5 py-5">
+    <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-faint">{title}</div>
     {children}
   </div>
 );
@@ -107,19 +115,26 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
   const d = m.data!;
   const off = d.specTag === "OFF_TOPIC";
   const pct = d.score !== null && d.maxMarks ? Math.round((d.score / d.maxMarks) * 100) : null;
+  const exFirst = d.markScheme.length === 0;
+
+  const explanation = d.explanation && (
+    <Section title={off ? "Note" : "Explanation"}>
+      <Md>{d.explanation}</Md>
+    </Section>
+  );
+
   return (
     <div className="w-full max-w-3xl">
       <div className="overflow-hidden rounded-xl border border-line bg-panel">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
-          <span className="truncate text-muted">{off ? "Off topic" : d.specTag}</span>
-          {m.model && <span className="shrink-0 text-faint">{m.model}</span>}
+        <div className="px-5 py-3 text-xs">
+          <span className="block truncate text-muted">{off ? "Off topic" : d.specTag}</span>
         </div>
         {pct !== null && (
-          <div className="space-y-2 border-t border-line px-4 py-3">
+          <div className="space-y-3 border-t border-line px-5 py-5">
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-semibold">{d.score}</span>
-              <span className="text-sm text-muted">/ {d.maxMarks} marks</span>
-              <span className="ml-auto text-sm text-muted">{pct}%</span>
+              <span className="text-3xl font-semibold">{d.score}</span>
+              <span className="text-[15px] text-muted">/ {d.maxMarks} marks</span>
+              <span className="ml-auto text-[15px] text-muted">{pct}%</span>
             </div>
             <Bar pct={pct} />
             {d.summary && <Md>{d.summary}</Md>}
@@ -127,46 +142,43 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
         )}
         {d.markScheme.length > 0 && (
           <Section title="Mark scheme">
-            <ul className="space-y-1.5">
+            <ul className="space-y-2.5">
               {d.markScheme.map((p, i) => (
-                <li key={i} className="flex gap-2">
-                  <span className="mt-[10px] h-1 w-1 shrink-0 rounded-full bg-faint" />
-                  <Md>{p}</Md>
+                <li key={i} className="flex gap-3">
+                  <span className="mt-[11px] h-1 w-1 shrink-0 rounded-full bg-faint" />
+                  <Md className="min-w-0 flex-1">{p}</Md>
                 </li>
               ))}
             </ul>
           </Section>
         )}
+        {exFirst && explanation}
         {d.working && (
-          <Section title="Working">
+          <Section title={exFirst && !off ? "Worked example" : "Working"}>
             <Md>{d.working}</Md>
           </Section>
         )}
         {d.examinerTraps.length > 0 && (
           <Section title="Examiner traps">
-            <ul className="space-y-1.5">
+            <ul className="space-y-2.5">
               {d.examinerTraps.map((t, i) => (
-                <li key={i} className="flex gap-2">
-                  <span className="mt-[10px] h-px w-2 shrink-0 bg-faint" />
-                  <Md>{t}</Md>
+                <li key={i} className="flex gap-3">
+                  <span className="mt-[12px] h-px w-2 shrink-0 bg-faint" />
+                  <Md className="min-w-0 flex-1">{t}</Md>
                 </li>
               ))}
             </ul>
           </Section>
         )}
-        {d.explanation && (
-          <Section title={off ? "Note" : "Explanation"}>
-            <Md>{d.explanation}</Md>
-          </Section>
-        )}
+        {!exFirst && explanation}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {d.nextSteps.map((s, i) => (
           <button
             key={i}
             disabled={busy}
             onClick={() => onStep(s)}
-            className="rounded-full border border-line bg-panel px-3 py-1.5 text-left text-xs text-muted transition hover:border-ice/50 hover:text-ink disabled:opacity-40"
+            className="rounded-full border border-line bg-panel px-3.5 py-2 text-left text-[13px] leading-snug text-muted transition hover:border-ice/50 hover:text-ink disabled:opacity-40"
           >
             {s}
           </button>
@@ -324,7 +336,7 @@ export default function Page() {
     setError(null);
     setLoading(true);
 
-    const ctx = `[Context: ${year === 12 ? "Year 12 (AS) student, keep to AS content." : "Year 13 student, full A-Level content allowed."} ${HINT[st]}]\n`;
+    const ctx = `[Context: ${year === 12 ? "Year 12 (AS) student, keep to AS content." : "Year 13 student, full A-Level content allowed."}]\n`;
     const payload = next.map((m, i) => ({ role: m.role, content: i === next.length - 1 ? ctx + m.content : m.content }));
 
     try {
@@ -335,12 +347,13 @@ export default function Page() {
           messages: payload,
           subject,
           mode: (g ? "grader" : "tutor") as Mode,
+          style: st,
           marks,
           studentAnswer: att,
           images: im.map(toInline).filter(Boolean),
         }),
       });
-      const r = await res.json();
+      const r: ChatResult = await res.json();
       if (!r.ok) {
         setError(r.error.message);
         return;
@@ -505,8 +518,8 @@ export default function Page() {
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 py-6">
-          <div className="mx-auto flex max-w-3xl flex-col gap-5">
+        <div className="flex-1 overflow-y-auto px-4 py-8">
+          <div className="mx-auto flex max-w-3xl flex-col gap-7">
             {msgs.length === 0 && (
               <div className="pt-[8vh] text-center">
                 <div className="mx-auto mb-4 flex justify-center">
@@ -518,7 +531,7 @@ export default function Page() {
                 </p>
                 <div className="mx-auto mt-6 grid max-w-xl gap-2">
                   {STARTERS[subject].map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-panel px-4 py-3 text-left text-sm text-muted transition hover:border-ice/50 hover:text-ink">
+                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-line bg-panel px-4 py-3 text-left text-[15px] leading-relaxed text-muted transition hover:border-ice/50 hover:text-ink">
                       {s}
                     </button>
                   ))}
@@ -529,7 +542,7 @@ export default function Page() {
             {msgs.map((m) =>
               m.role === "user" ? (
                 <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[85%] space-y-2 rounded-xl border border-line bg-panel px-4 py-2.5">
+                  <div className="max-w-[85%] space-y-2 rounded-xl border border-line bg-panel px-4 py-3">
                     {!!m.images?.length && (
                       <div className="flex flex-wrap gap-2">
                         {m.images.map((u, i) => (
@@ -538,7 +551,7 @@ export default function Page() {
                         ))}
                       </div>
                     )}
-                    <div className="whitespace-pre-wrap text-sm">{m.content}</div>
+                    <div className="whitespace-pre-wrap text-[15px] leading-relaxed">{m.content}</div>
                   </div>
                 </div>
               ) : m.data ? (
@@ -547,13 +560,13 @@ export default function Page() {
             )}
 
             {loading && (
-              <div className="flex items-center gap-2 text-sm text-muted">
+              <div className="flex items-center gap-2 text-[15px] text-muted">
                 <span className="flex gap-1">
                   {[0, 1, 2].map((i) => (
                     <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-ice/70" style={{ animationDelay: `${i * 180}ms` }} />
                   ))}
                 </span>
-                {grader ? "Examiner is marking" : "Examiner is writing"}
+                {grader ? "Examiner is marking" : style === "tutor" ? "Preparing your breakdown" : "Examiner is writing"}
               </div>
             )}
             <div ref={endRef} />
@@ -593,7 +606,7 @@ export default function Page() {
                     onChange={(e) => setAttempt(e.target.value)}
                     rows={4}
                     placeholder="Type or paste your answer here. A photo of handwritten work also works."
-                    className="w-full resize-y rounded-b-xl border-t border-line bg-transparent px-3 py-2 text-sm text-ink outline-none placeholder:text-faint"
+                    className="w-full resize-y rounded-b-xl border-t border-line bg-transparent px-3 py-2 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint"
                   />
                 )}
               </div>
@@ -637,7 +650,7 @@ export default function Page() {
                 }}
                 rows={2}
                 placeholder={grader ? "Paste or type the exam question being marked..." : "Ask a question, or paste an exam question..."}
-                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-sm text-ink outline-none placeholder:text-faint"
+                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint"
               />
               <button
                 onClick={() => send()}
