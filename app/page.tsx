@@ -340,7 +340,7 @@ export default function Page() {
           images: im.map(toInline).filter(Boolean),
         }),
       });
-      const r: ChatResult = await res.json();
+      const r = await res.json();
       if (!r.ok) {
         setError(r.error.message);
         return;
