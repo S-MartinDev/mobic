@@ -2,15 +2,94 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mobic AI",
-  description: "AQA Biology, AQA Chemistry and Edexcel Maths A-Level examiner.",
+  title: {
+    default: "Mobic AI — UK A-Level AI Tutor & Past Paper Generator",
+    template: "%s | Mobic AI",
+  },
+  description:
+    "Step-by-step UK A-Level AI tutor and custom AQA & Edexcel past-paper generator with full mark schemes, model answers, and 2026 grade boundaries for Biology (7402), Chemistry (7405), and Mathematics (9MA0).",
+  applicationName: "Mobic AI",
+  keywords: [
+    "Mobic",
+    "Mobic AI",
+    "MobicAI",
+    "A-Level AI tutor",
+    "UK A-Level revision",
+    "A-Level past paper generator",
+    "A-Level exam question generator",
+    "A-Level mark scheme",
+    "A-Level model answers",
+    "A-Level 2026 grade boundaries",
+    "AQA A-Level Biology",
+    "AQA Biology 7402",
+    "AQA Biology past papers",
+    "AQA Biology revision",
+    "AQA Biology mark scheme",
+    "AQA A-Level Chemistry",
+    "AQA Chemistry 7405",
+    "AQA Chemistry past papers",
+    "AQA Chemistry revision",
+    "AQA Chemistry mechanisms",
+    "Edexcel A-Level Maths",
+    "Edexcel Mathematics 9MA0",
+    "Edexcel Maths past papers",
+    "Edexcel Pure Maths",
+    "Edexcel Statistics and Mechanics",
+    "Year 12 revision",
+    "Year 13 revision",
+    "Sixth form revision tool",
+    "AI homework solver UK",
+    "Upload working photo AI tutor",
+    "Physics and Maths Tutor alternative",
+    "Save My Exams alternative",
+    "A-Level Physics revision",
+    "A-Level Economics revision",
+    "A-Level Further Mathematics",
+  ],
+  authors: [{ name: "Omar Hawamda" }],
+  creator: "Omar Hawamda",
+  publisher: "Mobic AI",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_GB",
+    siteName: "Mobic AI",
+    title: "Mobic AI — UK A-Level AI Tutor & Past Paper Generator",
+    description:
+      "Instant step-by-step A-Level tutoring and custom 1–20 question AQA & Edexcel practice papers with mark schemes and 2026 grade boundaries.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mobic AI — UK A-Level AI Tutor & Past Paper Generator",
+    description:
+      "Custom AQA & Edexcel past-paper practice with mark schemes, 2026 grade boundaries, and photo-working AI tutoring.",
+  },
 };
-export const viewport: Viewport = { themeColor: "#050505", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const viewport: Viewport = {
+  themeColor: "#050505",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en-GB">
       <body className="bg-canvas text-ink antialiased">{children}</body>
     </html>
   );
 }
+
