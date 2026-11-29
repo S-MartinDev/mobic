@@ -217,7 +217,7 @@ function cleanTexFields(d: ExaminerResponse): ExaminerResponse {
     summary: d.summary ? wrapBareTex(d.summary) : d.summary,
     markScheme: d.markScheme?.map(wrapBareTex) ?? [],
     examinerTraps: d.examinerTraps?.map(wrapBareTex) ?? [],
-    nextSteps: d.nextSteps?.map(wrapBareTex) ?? [],
+    nextSteps: d.nextSteps.map(wrapBareTex) as [string, string, string],
   };
 }
 
