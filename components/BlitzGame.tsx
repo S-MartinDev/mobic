@@ -1,0 +1,2164 @@
+"use client";
+
+/*
+ * components/BlitzGame.tsx
+ *
+ * Mount from app/page.tsx:
+ *   {showBlitz && (
+ *     <BlitzGame onAskAI={(p) => { setShowBlitz(false); send(p); }} onClose={() => setShowBlitz(false)} />
+ *   )}
+ *
+ * Requires the "katex" package and its TypeScript types.
+ * The bank adapter reads each question defensively:
+ *   text: question | prompt | stem | text
+ *   options: options | choices | answers
+ *   correct (0-based index, letter or exact text): correctIndex | answerIndex | correctOption | correctAnswer | answer | correct
+ *   optional: id, subject, topic, explanation | markScheme | rationale
+ */
+
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type RefObject,
+} from "react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
+import { BLITZ_BANK, type BlitzQuestion, type BlitzSubject } from "@/data/blitzbank";
+
+export interface BlitzGameProps {
+  onAskAI?: (prompt: string) => void;
+  onClose?: () => void;
+}
+
+/* ------------------------------------------------------------------ */
+/* Types and constants                                                 */
+/* ------------------------------------------------------------------ */
+
+type SceneKey = "biology" | "chemistry" | "mathematics";
+type Mode = "sprint" | "sudden";
+type Screen = "lobby" | "countdown" | "playing" | "results";
+type PopupTone = "good" | "bad" | "bonus";
+
+interface PoolQuestion {
+  id: string;
+  scene: SceneKey;
+  topic: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+interface DealtCard {
+  question: PoolQuestion;
+  options: string[];
+  correctIndex: number;
+}
+
+interface Reveal {
+  chosen: number | null;
+}
+
+interface MissedItem {
+  key: string;
+  topic: string;
+  prompt: string;
+  options: string[];
+  chosen: string | null;
+  correct: string;
+  explanation: string;
+}
+
+interface RunState {
+  scene: SceneKey;
+  mode: Mode;
+  score: number;
+  streak: number;
+  maxStreak: number;
+  lives: number;
+  timeLeft: number;
+  questionElapsed: number;
+  lastFrame: number;
+  lastTickSecond: number | null;
+  shownTenths: number;
+  attempted: number;
+  solved: number;
+  answerSeconds: number;
+  answerCount: number;
+  deck: PoolQuestion[];
+  cursor: number;
+  serial: number;
+  card: DealtCard;
+  reveal: Reveal | null;
+  missed: MissedItem[];
+  over: boolean;
+}
+
+interface ArenaView {
+  scene: SceneKey;
+  mode: Mode;
+  score: number;
+  streak: number;
+  lives: number;
+  timeLeft: number;
+  serial: number;
+  card: DealtCard;
+  reveal: Reveal | null;
+}
+
+interface Popup {
+  id: number;
+  text: string;
+  tone: PopupTone;
+}
+
+interface Summary {
+  scene: SceneKey;
+  mode: Mode;
+  score: number;
+  accuracy: number;
+  solved: number;
+  attempted: number;
+  maxStreak: number;
+  averageSeconds: number | null;
+  newBest: boolean;
+  previousBest: number;
+  missed: MissedItem[];
+}
+
+interface BestRecord {
+  score: number;
+  streak: number;
+}
+
+type Records = Record<SceneKey, Record<Mode, BestRecord>>;
+type Palette = Record<string, string>;
+
+const SCENES: readonly SceneKey[] = ["biology", "chemistry", "mathematics"];
+const MODES: readonly Mode[] = ["sprint", "sudden"];
+const RECORDS_KEY = "mobic_blitz_records_v1";
+const MUTED_KEY = "mobic_blitz_muted";
+const SPRINT_SECONDS = 60;
+const SUDDEN_SECONDS = 10;
+const MAX_LIVES = 3;
+const REVEAL_MS = 360;
+const COUNTDOWN_STEP_MS = 225;
+const COUNTDOWN_LABELS: readonly string[] = ["3", "2", "1", "GO!"];
+const OPTION_LETTERS: readonly string[] = ["A", "B", "C", "D"];
+
+const MODE_META: Record<Mode, { label: string; rules: string[] }> = {
+  sprint: {
+    label: "60s Sprint",
+    rules: ["60.0s on the clock", "Correct: 100 × multiplier, +2.0s (max 60)", "Wrong: streak reset, -3.0s"],
+  },
+  sudden: {
+    label: "Sudden Death",
+    rules: ["10.0s per question, 3 lives", "Correct: 100 × multiplier, up to +50 speed", "Wrong or timeout: lose a life"],
+  },
+};
+
+const BUTTON_BASE =
+  "select-none border-2 border-b-4 font-bold uppercase tracking-wider transition-transform duration-75 " +
+  "active:translate-y-[2px] active:border-b-2 focus-visible:outline focus-visible:outline-2 " +
+  "focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50 " +
+  "disabled:active:translate-y-0 disabled:active:border-b-4";
+
+const PANEL = "border-2 border-slate-600 bg-slate-950/90 backdrop-blur-md shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]";
+
+/* ------------------------------------------------------------------ */
+/* Question bank adapter                                               */
+/* ------------------------------------------------------------------ */
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function classifyScene(value: string): SceneKey | null {
+  const lower = value.trim().toLowerCase();
+  if (lower.startsWith("bio")) return "biology";
+  if (lower.startsWith("chem")) return "chemistry";
+  if (lower.startsWith("math")) return "mathematics";
+  return null;
+}
+
+function readText(record: Record<string, unknown>, keys: readonly string[]): string {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "string" && value.trim() !== "") return value;
+    if (Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === "string")) {
+      return value.join("\n");
+    }
+  }
+  return "";
+}
+
+function readOptions(value: unknown): { labels: string[]; keys: string[] } {
+  const entries: Array<[string, unknown]> = Array.isArray(value)
+    ? value.map((item: unknown, index): [string, unknown] => [String(index), item])
+    : isRecord(value)
+      ? Object.entries(value)
+      : [];
+  const labels: string[] = [];
+  const keys: string[] = [];
+  for (const [key, item] of entries) {
+    const label =
+      typeof item === "string" || typeof item === "number"
+        ? String(item)
+        : isRecord(item)
+          ? readText(item, ["text", "label", "value"])
+          : "";
+    if (label !== "") {
+      labels.push(label);
+      keys.push(key);
+    }
+  }
+  return { labels, keys };
+}
+
+function resolveCorrect(record: Record<string, unknown>, labels: string[], keys: string[]): number {
+  const fields = ["correctIndex", "answerIndex", "correctOption", "correctAnswer", "answer", "correct"];
+  const inRange = (index: number) => Number.isInteger(index) && index >= 0 && index < labels.length;
+  for (const field of fields) {
+    const value = record[field];
+    if (typeof value === "number" && inRange(value)) return value;
+    if (typeof value !== "string") continue;
+    const exact = labels.indexOf(value);
+    if (exact >= 0) return exact;
+    const keyed = keys.indexOf(value);
+    if (keyed >= 0) return keyed;
+    const trimmed = value.trim();
+    if (/^[A-Fa-f]$/.test(trimmed)) {
+      const index = trimmed.toUpperCase().charCodeAt(0) - 65;
+      if (inRange(index)) return index;
+    }
+    if (/^\d+$/.test(trimmed) && inRange(Number(trimmed))) return Number(trimmed);
+  }
+  return -1;
+}
+
+function normaliseQuestion(entry: BlitzQuestion, subjectHint: string, serial: number): PoolQuestion | null {
+  const record: unknown = entry;
+  if (!isRecord(record)) return null;
+  const scene = classifyScene(readText(record, ["subject"])) ?? classifyScene(subjectHint);
+  const prompt = readText(record, ["question", "prompt", "stem", "text"]);
+  const { labels, keys } = readOptions(record.options ?? record.choices ?? record.answers);
+  const correctIndex = resolveCorrect(record, labels, keys);
+  if (!scene || prompt === "" || labels.length < 2 || correctIndex < 0) return null;
+  return {
+    id: `${String(record.id ?? "q")}-${serial}`,
+    scene,
+    topic: readText(record, ["topic", "unit", "category"]) || "General",
+    prompt,
+    options: labels,
+    correctIndex,
+    explanation: readText(record, ["explanation", "markScheme", "rationale"]),
+  };
+}
+
+function buildPool(source: unknown): PoolQuestion[] {
+  const pool: PoolQuestion[] = [];
+  const visit = (node: unknown, subjectHint: string): void => {
+    if (Array.isArray(node)) {
+      node.forEach((item: unknown) => {
+        const question = normaliseQuestion(item as BlitzQuestion, subjectHint, pool.length);
+        if (question) pool.push(question);
+      });
+    } else if (isRecord(node)) {
+      Object.entries(node).forEach(([key, value]) => visit(value, key));
+    }
+  };
+  visit(source, "");
+  return pool;
+}
+
+const QUESTION_POOL: PoolQuestion[] = buildPool(BLITZ_BANK);
+
+function questionsFor(scene: SceneKey): PoolQuestion[] {
+  return QUESTION_POOL.filter((question) => question.scene === scene);
+}
+
+/* ------------------------------------------------------------------ */
+/* Game helpers                                                        */
+/* ------------------------------------------------------------------ */
+
+function shuffle<T>(items: readonly T[]): T[] {
+  const copy = items.slice();
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function dealCard(question: PoolQuestion): DealtCard {
+  const distractors = shuffle(
+    question.options.map((_, index) => index).filter((index) => index !== question.correctIndex),
+  ).slice(0, 3);
+  const order = shuffle([question.correctIndex, ...distractors]);
+  return {
+    question,
+    options: order.map((index) => question.options[index]),
+    correctIndex: order.indexOf(question.correctIndex),
+  };
+}
+
+function multiplierFor(streak: number): number {
+  if (streak >= 10) return 4;
+  if (streak >= 6) return 3;
+  if (streak >= 3) return 2;
+  return 1;
+}
+
+function speedBonus(seconds: number): number {
+  if (seconds >= 3) return 0;
+  return Math.min(50, Math.ceil(((3 - seconds) / 2) * 50));
+}
+
+function snapshot(run: RunState): ArenaView {
+  return {
+    scene: run.scene,
+    mode: run.mode,
+    score: run.score,
+    streak: run.streak,
+    lives: run.lives,
+    timeLeft: run.timeLeft,
+    serial: run.serial,
+    card: run.card,
+    reveal: run.reveal,
+  };
+}
+
+function toMissed(run: RunState, chosen: number | null): MissedItem {
+  const { card } = run;
+  return {
+    key: `${card.question.id}-${run.serial}`,
+    topic: card.question.topic,
+    prompt: card.question.prompt,
+    options: card.options,
+    chosen: chosen === null ? null : card.options[chosen],
+    correct: card.options[card.correctIndex],
+    explanation: card.question.explanation,
+  };
+}
+
+function buildTutorPrompt(scene: SceneKey, item: MissedItem): string {
+  return [
+    `You are the Mobic AI Tutor. I missed this A-Level ${SCENE_META[scene].label} question in Blitz.`,
+    `Topic: ${item.topic}`,
+    `Question: ${item.prompt}`,
+    `Options:\n${item.options.map((option, i) => `${OPTION_LETTERS[i]}. ${option}`).join("\n")}`,
+    item.chosen === null ? "My answer: none, I ran out of time." : `My answer: ${item.chosen}`,
+    `Correct answer: ${item.correct}`,
+    item.explanation ? `Question bank note: ${item.explanation}` : "",
+    "Explain the A-Level mark-scheme reasoning: why the correct answer earns the mark, why the other choice does not, " +
+      "the key marking points, and the misconception to avoid.",
+  ]
+    .filter((line) => line !== "")
+    .join("\n\n");
+}
+
+/* ------------------------------------------------------------------ */
+/* Persistence                                                         */
+/* ------------------------------------------------------------------ */
+
+function emptyRecords(): Records {
+  const blank = (): Record<Mode, BestRecord> => ({
+    sprint: { score: 0, streak: 0 },
+    sudden: { score: 0, streak: 0 },
+  });
+  return { biology: blank(), chemistry: blank(), mathematics: blank() };
+}
+
+function readStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Storage can be blocked or full; the round still works from in-memory state.
+  }
+}
+
+function safeCount(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+}
+
+function parseRecords(raw: string | null): Records {
+  const records = emptyRecords();
+  if (!raw) return records;
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!isRecord(data)) return records;
+    for (const scene of SCENES) {
+      const sceneData = data[scene];
+      if (!isRecord(sceneData)) continue;
+      for (const mode of MODES) {
+        const entry = sceneData[mode];
+        if (isRecord(entry)) {
+          records[scene][mode] = { score: safeCount(entry.score), streak: safeCount(entry.streak) };
+        }
+      }
+    }
+  } catch {
+    return emptyRecords();
+  }
+  return records;
+}
+
+/* ------------------------------------------------------------------ */
+/* Web Audio engine                                                    */
+/* ------------------------------------------------------------------ */
+
+function useBlitzAudio() {
+  const contextRef = useRef<AudioContext | null>(null);
+  const mutedRef = useRef(false);
+  const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    const stored = readStorage(MUTED_KEY) === "true";
+    mutedRef.current = stored;
+    setMuted(stored);
+    return () => {
+      const context = contextRef.current;
+      contextRef.current = null;
+      if (context && context.state !== "closed") void context.close();
+    };
+  }, []);
+
+  const unlock = useCallback((): AudioContext | null => {
+    if (typeof window === "undefined") return null;
+    if (!contextRef.current) {
+      const host = window as Window & typeof globalThis & { webkitAudioContext?: typeof AudioContext };
+      const Constructor = host.AudioContext ?? host.webkitAudioContext;
+      if (!Constructor) return null;
+      contextRef.current = new Constructor();
+    }
+    const context = contextRef.current;
+    if (context.state === "suspended") void context.resume();
+    return context;
+  }, []);
+
+  const tone = useCallback(
+    (frequency: number, delay: number, duration: number, type: OscillatorType, volume: number) => {
+      if (mutedRef.current) return;
+      const context = unlock();
+      if (!context) return;
+      const start = context.currentTime + delay;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        gain.disconnect();
+      };
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.02);
+    },
+    [unlock],
+  );
+
+  const playCorrect = useCallback(
+    (multiplier: number) => {
+      const base = 523.25 * Math.pow(2, (multiplier - 1) / 12);
+      tone(base, 0, 0.09, "square", 0.08);
+      tone(base * 1.5, 0.08, 0.14, "triangle", 0.16);
+    },
+    [tone],
+  );
+
+  const playWrong = useCallback(() => {
+    tone(110, 0, 0.12, "sawtooth", 0.16);
+    tone(82.41, 0.15, 0.18, "sawtooth", 0.18);
+  }, [tone]);
+
+  const playTick = useCallback(() => tone(1568, 0, 0.035, "square", 0.05), [tone]);
+
+  const playVictory = useCallback(() => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+      tone(frequency, 0.2 + index * 0.11, index === 3 ? 0.35 : 0.1, "square", 0.09);
+    });
+  }, [tone]);
+
+  const toggleMute = useCallback(() => {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    writeStorage(MUTED_KEY, String(next));
+    if (!next) tone(880, 0, 0.08, "square", 0.07);
+  }, [tone]);
+
+  return useMemo(
+    () => ({ muted, unlock, toggleMute, playCorrect, playWrong, playTick, playVictory }),
+    [muted, unlock, toggleMute, playCorrect, playWrong, playTick, playVictory],
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* KaTeX rendering                                                     */
+/* ------------------------------------------------------------------ */
+
+type MathSegment = { kind: "text"; value: string } | { kind: "math"; html: string; display: boolean };
+
+function renderTex(tex: string, display: boolean): string {
+  return katex.renderToString(tex, { displayMode: display, throwOnError: false, strict: "ignore" });
+}
+
+function parseMath(source: string): MathSegment[] {
+  const pattern = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\\\$|\$((?:\\[\s\S]|[^$\\])+?)\$/g;
+  const segments: MathSegment[] = [];
+  let text = "";
+  let last = 0;
+  const flush = () => {
+    if (text !== "") segments.push({ kind: "text", value: text });
+    text = "";
+  };
+  let match: RegExpExecArray | null = pattern.exec(source);
+  while (match !== null) {
+    text += source.slice(last, match.index);
+    last = pattern.lastIndex;
+    if (match[0] === "\\$") {
+      text += "$";
+    } else {
+      const display = match[1] !== undefined || match[2] !== undefined;
+      const tex = match[1] ?? match[2] ?? match[3] ?? match[4] ?? "";
+      flush();
+      segments.push({ kind: "math", html: renderTex(tex, display), display });
+    }
+    match = pattern.exec(source);
+  }
+  text += source.slice(last);
+  flush();
+  return segments;
+}
+
+const MathText = memo(function MathText({ text }: { text: string }) {
+  const segments = useMemo(() => parseMath(text), [text]);
+  return (
+    <>
+      {segments.map((segment, index) =>
+        segment.kind === "text" ? (
+          <span key={index} className="whitespace-pre-wrap">
+            {segment.value}
+          </span>
+        ) : (
+          <span
+            key={index}
+            className={segment.display ? "block max-w-full overflow-x-auto overflow-y-hidden py-1" : "inline"}
+            dangerouslySetInnerHTML={{ __html: segment.html }}
+          />
+        ),
+      )}
+    </>
+  );
+});
+
+/* ------------------------------------------------------------------ */
+/* Pixel sprites                                                       */
+/* ------------------------------------------------------------------ */
+
+const HEART_ROWS = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
+
+const TROPHY_ROWS = [
+  "..YYYYYYYY..",
+  "YYYWYYYYYYYY",
+  "Y.YWYYYYYY.Y",
+  "Y.YWYYYYYY.Y",
+  ".YYYYYYYYYY.",
+  "...YYYYYY...",
+  "....YYYY....",
+  ".....YY.....",
+  ".....YY.....",
+  "...OOOOOO...",
+  "..OOOOOOOO..",
+];
+
+const BOLT_ROWS = ["....YYY", "...YYY.", "..YYY..", ".YYYYYY", "...YYY.", "..YY...", ".YY....", "Y......"];
+
+const SCENE_META: Record<
+  SceneKey,
+  { label: string; blurb: string; selected: string; accent: string; icon: string[]; palette: Palette }
+> = {
+  biology: {
+    label: "Biology",
+    blurb: "Cells, DNA and physiology",
+    selected: "border-sky-300 bg-sky-950",
+    accent: "text-sky-300",
+    icon: [
+      "EE.....RR",
+      ".EE...RR.",
+      "..EWWWR..",
+      "...EERR..",
+      "....WW...",
+      "...YYCC..",
+      "..YWWWC..",
+      ".YY...CC.",
+      "YY.....CC",
+    ],
+    palette: { E: "#34d399", R: "#fb7185", Y: "#fbbf24", C: "#22d3ee", W: "#e0f2fe" },
+  },
+  chemistry: {
+    label: "Chemistry",
+    blurb: "Bonding, moles and mechanisms",
+    selected: "border-emerald-300 bg-emerald-950",
+    accent: "text-emerald-300",
+    icon: [
+      "..WWWWW..",
+      "...W.W...",
+      "...W.W...",
+      "...W.W...",
+      "..W...W..",
+      ".WGGGGGW.",
+      ".WGLGGGW.",
+      "WGGGGLGGW",
+      "WWWWWWWWW",
+    ],
+    palette: { W: "#e2e8f0", G: "#10b981", L: "#a7f3d0" },
+  },
+  mathematics: {
+    label: "Mathematics",
+    blurb: "Pure, calculus and series",
+    selected: "border-amber-300 bg-amber-950",
+    accent: "text-amber-300",
+    icon: [
+      "AAAAAAAAA",
+      "AA.....AA",
+      ".AA......",
+      "..AA.....",
+      "...AA....",
+      "..AA.....",
+      ".AA......",
+      "AA.....AA",
+      "AAAAAAAAA",
+    ],
+    palette: { A: "#fbbf24" },
+  },
+};
+
+function PixelSprite({ rows, palette, className }: { rows: string[]; palette: Palette; className?: string }) {
+  return (
+    <svg
+      viewBox={`0 0 ${rows[0].length} ${rows.length}`}
+      className={className}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {rows.flatMap((row, y) =>
+        Array.from(row).map((cell, x) =>
+          palette[cell] ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={palette[cell]} /> : null,
+        ),
+      )}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Canvas helpers                                                      */
+/* ------------------------------------------------------------------ */
+
+interface PixelScene {
+  paintBase: (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
+  draw: (ctx: CanvasRenderingContext2D, width: number, height: number, time: number) => void;
+}
+
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function wrap(value: number, span: number): number {
+  return ((value % span) + span) % span;
+}
+
+function makeSprite(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (ctx) paint(ctx);
+  return canvas;
+}
+
+function block(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), w, h);
+}
+
+function pixelRows(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, palette: Palette): void {
+  rows.forEach((row, rowIndex) => {
+    Array.from(row).forEach((cell, column) => {
+      if (palette[cell]) block(ctx, x + column, y + rowIndex, 1, 1, palette[cell]);
+    });
+  });
+}
+
+function pixelLine(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  size: number,
+  color: string,
+): void {
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))));
+  ctx.fillStyle = color;
+  for (let i = 0; i <= steps; i += 1) {
+    const x = x1 + ((x2 - x1) * i) / steps;
+    const y = y1 + ((y2 - y1) * i) / steps;
+    ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+  }
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const value = parseInt(hex.slice(1), 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+function paintDitherGradient(ctx: CanvasRenderingContext2D, width: number, height: number, colors: string[]): void {
+  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const rgb = colors.map(hexToRgb);
+  const image = ctx.createImageData(width, height);
+  for (let y = 0; y < height; y += 1) {
+    const position = (y / Math.max(1, height - 1)) * (rgb.length - 1);
+    const band = Math.min(rgb.length - 2, Math.floor(position));
+    // Hold each band flat, then dither only through the last 40% into the next one.
+    const blend = Math.max(0, (position - band - 0.6) / 0.4);
+    for (let x = 0; x < width; x += 1) {
+      const threshold = (bayer[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+      const color = rgb[blend > threshold ? band + 1 : band];
+      const offset = (y * width + x) * 4;
+      image.data[offset] = color[0];
+      image.data[offset + 1] = color[1];
+      image.data[offset + 2] = color[2];
+      image.data[offset + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+function paintGrid(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  step: number,
+  minor: string,
+  major: string,
+): void {
+  for (let x = 0; x < width; x += step) block(ctx, x, 0, 1, height, x % (step * 5) === 0 ? major : minor);
+  for (let y = 0; y < height; y += step) block(ctx, 0, y, width, 1, y % (step * 5) === 0 ? major : minor);
+}
+
+/* ------------------------------------------------------------------ */
+/* Biology scene                                                       */
+/* ------------------------------------------------------------------ */
+
+function createBiologyScene(): PixelScene {
+  const random = seededRandom(1953);
+  const pairs: Array<[string, string]> = [
+    ["#34d399", "#fb7185"],
+    ["#fbbf24", "#22d3ee"],
+    ["#fb7185", "#34d399"],
+    ["#22d3ee", "#fbbf24"],
+  ];
+  const helices = Array.from({ length: 6 }, (_, i) => ({
+    x: (i + 0.2 + random() * 0.6) / 6,
+    y: random(),
+    rungs: 14 + Math.floor(random() * 10),
+    amplitude: 8 + random() * 7,
+    rise: 4 + random() * 7,
+    spin: 0.8 + random() * 0.9,
+    phase: random() * Math.PI * 2,
+    alpha: i % 2 === 0 ? 0.95 : 0.6,
+  }));
+  const ribosome = makeSprite(11, 11, (ctx) => {
+    pixelRows(
+      ctx,
+      [
+        "...DDDDD...",
+        "..DPPPPPD..",
+        ".DPLLPPPPD.",
+        ".DPLPPPPPD.",
+        "..DPPPPPD..",
+        "...DDDDD...",
+        ".DDDDDDDDD.",
+        "DPPLPPPPPPD",
+        "DPPPPPPPPPD",
+        ".DPPPPPPPD.",
+        "..DDDDDDD..",
+      ],
+      0,
+      0,
+      { D: "#5b21b6", P: "#a78bfa", L: "#ede9fe" },
+    );
+  });
+  const vesicle = makeSprite(31, 31, (ctx) => {
+    for (let i = 0; i < 26; i += 1) {
+      const angle = (i / 26) * Math.PI * 2;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      pixelLine(ctx, 15 + cos * 12, 15 + sin * 12, 15 + cos * 9, 15 + sin * 9, 1, "#bae6fd");
+      block(ctx, 14 + cos * 13, 14 + sin * 13, 2, 2, "#fda4af");
+      block(ctx, 14.5 + cos * 7.5, 14.5 + sin * 7.5, 1, 1, "#fda4af");
+    }
+  });
+  const floaters = Array.from({ length: 22 }, (_, i) => ({
+    sprite: i % 4 === 0 ? vesicle : ribosome,
+    x: random(),
+    y: random(),
+    rise: 3 + random() * 8,
+    sway: 2 + random() * 6,
+    phase: random() * Math.PI * 2,
+  }));
+
+  return {
+    paintBase: (ctx, width, height) => {
+      paintDitherGradient(ctx, width, height, ["#0c4a6e", "#075985", "#0369a1", "#0284c7", "#0ea5e9", "#38bdf8"]);
+    },
+    draw: (ctx, width, height, time) => {
+      ctx.globalAlpha = 0.7;
+      for (const item of floaters) {
+        const span = height + 40;
+        const y = wrap(item.y * span - time * item.rise, span) - 35;
+        const x = item.x * width + Math.sin(time * 0.6 + item.phase) * item.sway;
+        ctx.drawImage(item.sprite, Math.round(x), Math.round(y));
+      }
+      for (const helix of helices) {
+        const length = helix.rungs * 6;
+        const span = height + length;
+        const top = wrap(helix.y * span - time * helix.rise, span) - length;
+        const centre = helix.x * width;
+        for (let k = 0; k < helix.rungs; k += 1) {
+          const angle = helix.phase + k * 0.48 + time * helix.spin;
+          const offset = Math.sin(angle) * helix.amplitude;
+          const depth = Math.cos(angle);
+          const y = top + k * 6;
+          const left = centre + offset;
+          const right = centre - offset;
+          const [first, second] = pairs[k % pairs.length];
+          ctx.globalAlpha = helix.alpha * 0.85;
+          pixelLine(ctx, left, y, centre, y, 2, first);
+          pixelLine(ctx, centre, y, right, y, 2, second);
+          // Backbone beads: the nearer strand is larger and brighter.
+          ctx.globalAlpha = helix.alpha;
+          const leftSize = depth > 0 ? 4 : 3;
+          const rightSize = depth > 0 ? 3 : 4;
+          block(ctx, left - leftSize / 2, y - leftSize / 2, leftSize, leftSize, depth > 0 ? "#f0f9ff" : "#7dd3fc");
+          block(ctx, right - rightSize / 2, y - rightSize / 2, rightSize, rightSize, depth > 0 ? "#7dd3fc" : "#f0f9ff");
+          pixelLine(ctx, left, y, centre + Math.sin(angle + 0.48) * helix.amplitude, y + 6, 1, "#e0f2fe");
+          pixelLine(ctx, right, y, centre - Math.sin(angle + 0.48) * helix.amplitude, y + 6, 1, "#e0f2fe");
+        }
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Chemistry scene                                                     */
+/* ------------------------------------------------------------------ */
+
+type ElementKey = "O" | "C" | "H" | "N" | "Cl";
+
+interface Atom {
+  element: ElementKey;
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface Molecule {
+  atoms: Atom[];
+  bonds: Array<[number, number, 1 | 2]>;
+  planar: boolean;
+}
+
+const ELEMENTS: Record<ElementKey, { radius: number; colors: [string, string, string, string] }> = {
+  O: { radius: 6, colors: ["#fecdd3", "#f43f5e", "#be123c", "#4c0519"] },
+  C: { radius: 6, colors: ["#9ca3af", "#4b5563", "#374151", "#111827"] },
+  H: { radius: 4, colors: ["#ffffff", "#f1f5f9", "#94a3b8", "#475569"] },
+  N: { radius: 6, colors: ["#bae6fd", "#0ea5e9", "#0369a1", "#082f49"] },
+  Cl: { radius: 7, colors: ["#a7f3d0", "#10b981", "#047857", "#022c22"] },
+};
+
+function atom(element: ElementKey, x: number, y: number, z = 0): Atom {
+  return { element, x, y, z };
+}
+
+function buildMolecules(): Molecule[] {
+  const ring = (i: number, radius: number, element: ElementKey) => {
+    const angle = (i / 6) * Math.PI * 2;
+    return atom(element, Math.cos(angle) * radius, Math.sin(angle) * radius);
+  };
+  const benzene: Molecule = {
+    atoms: [
+      ...Array.from({ length: 6 }, (_, i) => ring(i, 17, "C")),
+      ...Array.from({ length: 6 }, (_, i) => ring(i, 30, "H")),
+    ],
+    bonds: [
+      ...Array.from({ length: 6 }, (_, i): [number, number, 1 | 2] => [i, (i + 1) % 6, i % 2 === 0 ? 2 : 1]),
+      ...Array.from({ length: 6 }, (_, i): [number, number, 1 | 2] => [i, i + 6, 1]),
+    ],
+    planar: true,
+  };
+  // H-O-H drawn with a 104.5 degree bond angle.
+  const water: Molecule = {
+    atoms: [atom("O", 0, -5), atom("H", -13, 5), atom("H", 13, 5)],
+    bonds: [
+      [0, 1, 1],
+      [0, 2, 1],
+    ],
+    planar: false,
+  };
+  const tetrahedron = (centre: ElementKey, corners: ElementKey[]): Molecule => {
+    const points: Array<[number, number, number]> = [
+      [1, 1, 1],
+      [-1, -1, 1],
+      [-1, 1, -1],
+      [1, -1, -1],
+    ];
+    return {
+      atoms: [atom(centre, 0, 0), ...points.map((p, i) => atom(corners[i], p[0] * 10, p[1] * 10, p[2] * 10))],
+      bonds: [
+        [0, 1, 1],
+        [0, 2, 1],
+        [0, 3, 1],
+        [0, 4, 1],
+      ],
+      planar: false,
+    };
+  };
+  const oxygen: Molecule = { atoms: [atom("O", -9, 0), atom("O", 9, 0)], bonds: [[0, 1, 2]], planar: false };
+  const carbonDioxide: Molecule = {
+    atoms: [atom("C", 0, 0), atom("O", -17, 0), atom("O", 17, 0)],
+    bonds: [
+      [0, 1, 2],
+      [0, 2, 2],
+    ],
+    planar: false,
+  };
+  const ammonia: Molecule = {
+    atoms: [atom("N", 0, -5), atom("H", -12, 5, 6), atom("H", 12, 5, 6), atom("H", 0, 5, -13)],
+    bonds: [
+      [0, 1, 1],
+      [0, 2, 1],
+      [0, 3, 1],
+    ],
+    planar: false,
+  };
+  return [
+    benzene,
+    water,
+    tetrahedron("C", ["H", "H", "H", "H"]),
+    oxygen,
+    tetrahedron("C", ["Cl", "H", "H", "H"]),
+    ammonia,
+    carbonDioxide,
+  ];
+}
+
+function makeAtomSprite(element: ElementKey, scale: number): HTMLCanvasElement {
+  const radius = Math.max(2, Math.round(ELEMENTS[element].radius * scale));
+  const [light, base, dark, edge] = ELEMENTS[element].colors;
+  const size = radius * 2 + 1;
+  return makeSprite(size, size, (ctx) => {
+    for (let y = -radius; y <= radius; y += 1) {
+      for (let x = -radius; x <= radius; x += 1) {
+        const distance = Math.hypot(x, y);
+        if (distance > radius + 0.3) continue;
+        const nz = Math.sqrt(Math.max(0, 1 - (distance * distance) / (radius * radius)));
+        const lit = (-0.5 * x - 0.6 * y) / radius + 0.62 * nz;
+        const color = distance > radius - 0.7 ? edge : lit > 0.82 ? light : lit > 0.28 ? base : dark;
+        block(ctx, x + radius, y + radius, 1, 1, color);
+      }
+    }
+  });
+}
+
+function createChemistryScene(): PixelScene {
+  const random = seededRandom(1865);
+  const molecules = buildMolecules();
+  const depths = [
+    { scale: 0.65, alpha: 0.4, speed: 2.5 },
+    { scale: 0.9, alpha: 0.7, speed: 4.5 },
+    { scale: 1.2, alpha: 0.95, speed: 7 },
+  ];
+  const instances = Array.from({ length: 15 }, (_, i) => ({
+    molecule: molecules[i % molecules.length],
+    depth: i % 3,
+    x: random(),
+    y: random(),
+    drift: random() - 0.5,
+    spin: (0.25 + random() * 0.45) * (i % 2 === 0 ? 1 : -1),
+    phase: random() * Math.PI * 2,
+  })).sort((a, b) => a.depth - b.depth);
+  const cache = new Map<string, HTMLCanvasElement>();
+  const spriteFor = (element: ElementKey, scale: number) => {
+    const key = `${element}-${scale}`;
+    let sprite = cache.get(key);
+    if (!sprite) {
+      sprite = makeAtomSprite(element, scale);
+      cache.set(key, sprite);
+    }
+    return sprite;
+  };
+
+  return {
+    paintBase: (ctx, width, height) => {
+      paintDitherGradient(ctx, width, height, ["#060d1f", "#081228", "#09162f", "#0b1938"]);
+      paintGrid(ctx, width, height, 16, "rgba(56,189,248,0.07)", "rgba(56,189,248,0.16)");
+    },
+    draw: (ctx, width, height, time) => {
+      for (const item of instances) {
+        const { scale, alpha, speed } = depths[item.depth];
+        const margin = 45;
+        const centreX = wrap(item.x * (width + margin * 2) + time * item.drift * speed, width + margin * 2) - margin;
+        const centreY = wrap(item.y * (height + margin * 2) - time * speed * 0.6, height + margin * 2) - margin;
+        const turn = item.phase + time * item.spin;
+        const tilt = item.molecule.planar ? Math.sin(turn * 0.5) * 0.7 : turn * 0.45;
+        const projected = item.molecule.atoms.map((a) => {
+          // Planar rings spin in their own plane; other molecules tumble about the vertical axis.
+          const angle = item.molecule.planar ? turn : turn * 0.8;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          const x1 = item.molecule.planar ? a.x * cos - a.y * sin : a.x * cos + a.z * sin;
+          const y1 = item.molecule.planar ? a.x * sin + a.y * cos : a.y;
+          const z1 = item.molecule.planar ? a.z : a.z * cos - a.x * sin;
+          const y2 = y1 * Math.cos(tilt) - z1 * Math.sin(tilt);
+          const z2 = y1 * Math.sin(tilt) + z1 * Math.cos(tilt);
+          return { element: a.element, x: centreX + x1 * scale, y: centreY + y2 * scale, z: z2 };
+        });
+        ctx.globalAlpha = alpha;
+        const parts: Array<{ z: number; paint: () => void }> = [];
+        for (const [from, to, order] of item.molecule.bonds) {
+          const a = projected[from];
+          const b = projected[to];
+          const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const offsetX = (-(b.y - a.y) / length) * 2.4 * scale;
+          const offsetY = ((b.x - a.x) / length) * 2.4 * scale;
+          const offsets = order === 2 ? [-1, 1] : [0];
+          parts.push({
+            z: (a.z + b.z) / 2 - 0.5,
+            paint: () => {
+              for (const side of offsets) {
+                const dx = offsetX * side;
+                const dy = offsetY * side;
+                pixelLine(ctx, a.x + dx, a.y + dy, b.x + dx, b.y + dy, item.depth === 0 ? 1 : 2, "#94a3b8");
+              }
+            },
+          });
+        }
+        for (const point of projected) {
+          const sprite = spriteFor(point.element, scale);
+          parts.push({
+            z: point.z,
+            paint: () => {
+              ctx.drawImage(sprite, Math.round(point.x - sprite.width / 2), Math.round(point.y - sprite.height / 2));
+            },
+          });
+        }
+        parts.sort((a, b) => a.z - b.z).forEach((part) => part.paint());
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Mathematics scene                                                   */
+/* ------------------------------------------------------------------ */
+
+function makeRuler(): HTMLCanvasElement {
+  return makeSprite(122, 18, (ctx) => {
+    block(ctx, 0, 0, 122, 18, "#a16207");
+    block(ctx, 1, 1, 120, 16, "#facc15");
+    block(ctx, 1, 1, 120, 1, "#fef08a");
+    for (let i = 0; i <= 38; i += 1) {
+      const tall = i % 5 === 0;
+      block(ctx, 4 + i * 3, 1, 1, tall ? 8 : 4, "#422006");
+      if (tall) block(ctx, 3 + i * 3, 11, 3, 2, "#713f12");
+    }
+  });
+}
+
+function makeProtractor(): HTMLCanvasElement {
+  return makeSprite(73, 40, (ctx) => {
+    for (let y = 0; y <= 36; y += 1) {
+      for (let x = 0; x <= 72; x += 1) {
+        const distance = Math.hypot(x - 36, y - 36);
+        if (distance > 36) continue;
+        const rim = distance > 34.4 || (distance > 12 && distance < 13.4);
+        block(ctx, x, y, 1, 1, rim ? "#67e8f9" : "rgba(34,211,238,0.2)");
+      }
+    }
+    block(ctx, 0, 36, 73, 2, "#22d3ee");
+    for (let degrees = 0; degrees <= 180; degrees += 10) {
+      const angle = (degrees * Math.PI) / 180;
+      const inner = degrees % 30 === 0 ? 26 : 30;
+      pixelLine(
+        ctx,
+        36 + Math.cos(angle) * inner,
+        36 - Math.sin(angle) * inner,
+        36 + Math.cos(angle) * 34,
+        36 - Math.sin(angle) * 34,
+        1,
+        "#cffafe",
+      );
+    }
+    block(ctx, 35, 33, 3, 3, "#f8fafc");
+  });
+}
+
+function makeCalculator(): HTMLCanvasElement {
+  return makeSprite(32, 44, (ctx) => {
+    block(ctx, 1, 0, 30, 44, "#64748b");
+    block(ctx, 0, 1, 32, 42, "#64748b");
+    block(ctx, 2, 2, 28, 40, "#1e293b");
+    block(ctx, 4, 4, 24, 10, "#86efac");
+    pixelRows(ctx, ["XXX...X.X.XXX", "..X...X.X...X", "XXX...XXX..XX", "..X.....X...X", "XXX.X...X.XXX"], 12, 6, {
+      X: "#14532d",
+    });
+    for (let row = 0; row < 4; row += 1) {
+      for (let column = 0; column < 4; column += 1) {
+        const color = column === 3 ? "#f59e0b" : row === 0 ? "#fb7185" : "#cbd5e1";
+        block(ctx, 4 + column * 6, 17 + row * 6, 5, 4, color);
+        block(ctx, 4 + column * 6, 21 + row * 6, 5, 1, "#020617");
+      }
+    }
+  });
+}
+
+function makePencil(): HTMLCanvasElement {
+  return makeSprite(96, 11, (ctx) => {
+    block(ctx, 0, 1, 11, 9, "#f9a8d4");
+    block(ctx, 0, 8, 11, 2, "#db2777");
+    block(ctx, 11, 0, 8, 11, "#cbd5e1");
+    block(ctx, 13, 0, 1, 11, "#64748b");
+    block(ctx, 16, 0, 1, 11, "#64748b");
+    block(ctx, 19, 0, 58, 11, "#facc15");
+    block(ctx, 19, 0, 58, 2, "#fef08a");
+    block(ctx, 19, 8, 58, 3, "#ca8a04");
+    pixelRows(ctx, ["X.X.XX.", "X.X.X.X", "XXX.XX.", "X.X.X.X", "X.X.XX."], 40, 3, { X: "#1c1917" });
+    for (let i = 0; i < 18; i += 1) {
+      const half = Math.max(0, Math.round(5 * (1 - i / 17)));
+      block(ctx, 77 + i, 5 - half, 1, half * 2 + 1, i < 12 ? "#fdba74" : "#475569");
+    }
+  });
+}
+
+function createMathScene(): PixelScene {
+  const random = seededRandom(314159);
+  const sprites = [makeRuler(), makeProtractor(), makeCalculator(), makePencil()];
+  const items = Array.from({ length: 8 }, (_, i) => ({
+    sprite: sprites[i % sprites.length],
+    x: (i % 4) / 4 + random() * 0.18,
+    y: random(),
+    rise: 3 + random() * 5,
+    angle: (random() - 0.5) * 1.2,
+    phase: random() * Math.PI * 2,
+  }));
+  return {
+    paintBase: (ctx, width, height) => {
+      block(ctx, 0, 0, width, height, "#050507");
+      paintGrid(ctx, width, height, 12, "rgba(51,65,85,0.28)", "rgba(71,85,105,0.5)");
+    },
+    draw: (ctx, width, height, time) => {
+      ctx.globalAlpha = 0.6;
+      for (const item of items) {
+        const span = height + 140;
+        const y = wrap(item.y * span - time * item.rise, span) - 70;
+        const x = item.x * width + Math.sin(time * 0.35 + item.phase) * 7;
+        const step = Math.PI / 48;
+        const angle = Math.round((item.angle + Math.sin(time * 0.25 + item.phase) * 0.35) / step) * step;
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        ctx.rotate(angle);
+        ctx.drawImage(item.sprite, -Math.floor(item.sprite.width / 2), -Math.floor(item.sprite.height / 2));
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+const MATH_GLYPHS: ReadonlyArray<{ tex: string; x: number; y: number; size: number; tone: string }> = [
+  { tex: "e^{i\\pi} + 1 = 0", x: 4, y: 0.08, size: 24, tone: "text-amber-200" },
+  { tex: "\\int_a^b f(x)\\,\\mathrm{d}x", x: 72, y: 0.16, size: 22, tone: "text-cyan-200" },
+  { tex: "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}", x: 8, y: 0.52, size: 20, tone: "text-slate-300" },
+  { tex: "\\nabla \\times \\mathbf{E}", x: 80, y: 0.62, size: 24, tone: "text-amber-200" },
+  { tex: "\\mathcal{L}", x: 30, y: 0.32, size: 34, tone: "text-cyan-200" },
+  { tex: "\\mathcal{F}", x: 62, y: 0.84, size: 32, tone: "text-slate-300" },
+  { tex: "\\mathbb{R}", x: 90, y: 0.38, size: 30, tone: "text-amber-200" },
+  { tex: "\\mathbb{C}", x: 18, y: 0.76, size: 30, tone: "text-cyan-200" },
+  { tex: "\\Sigma", x: 48, y: 0.04, size: 32, tone: "text-slate-300" },
+  { tex: "\\Omega", x: 3, y: 0.92, size: 28, tone: "text-amber-200" },
+  { tex: "\\Delta", x: 55, y: 0.46, size: 28, tone: "text-cyan-200" },
+  { tex: "\\lambda", x: 40, y: 0.68, size: 28, tone: "text-slate-300" },
+  { tex: "\\theta", x: 93, y: 0.9, size: 28, tone: "text-cyan-200" },
+  { tex: "\\varphi", x: 70, y: 0.55, size: 28, tone: "text-amber-200" },
+  { tex: "\\pi", x: 22, y: 0.2, size: 30, tone: "text-slate-300" },
+];
+
+function createScene(key: SceneKey): PixelScene {
+  if (key === "biology") return createBiologyScene();
+  if (key === "chemistry") return createChemistryScene();
+  return createMathScene();
+}
+
+const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
+  subject,
+  intensity,
+}: {
+  subject: BlitzSubject | SceneKey;
+  intensity: number;
+}) {
+  const sceneKey = classifyScene(String(subject)) ?? "biology";
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glyphRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const intensityRef = useRef(intensity);
+  const clockRef = useRef(0);
+  const glyphHtml = useMemo(() => MATH_GLYPHS.map((glyph) => renderTex(glyph.tex, false)), []);
+
+  useEffect(() => {
+    intensityRef.current = intensity;
+  }, [intensity]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const scene = createScene(sceneKey);
+    const base = document.createElement("canvas");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let viewHeight = canvas.clientHeight;
+    let speed = 1;
+    let previous = performance.now();
+    let frame = 0;
+
+    const resize = () => {
+      const pixel = canvas.clientWidth < 640 ? 2 : 3;
+      const width = Math.max(1, Math.ceil(canvas.clientWidth / pixel));
+      const height = Math.max(1, Math.ceil(canvas.clientHeight / pixel));
+      viewHeight = canvas.clientHeight;
+      canvas.width = width;
+      canvas.height = height;
+      base.width = width;
+      base.height = height;
+      const baseContext = base.getContext("2d");
+      if (baseContext) scene.paintBase(baseContext, width, height);
+      ctx.imageSmoothingEnabled = false;
+    };
+
+    const render = (now: number) => {
+      const delta = Math.min(0.05, Math.max(0, (now - previous) / 1000));
+      previous = now;
+      const target = (1 + (intensityRef.current - 1) * 0.45) * (reducedMotion ? 0.1 : 1);
+      speed += (target - speed) * Math.min(1, delta * 3);
+      clockRef.current += delta * speed;
+      const time = clockRef.current;
+      ctx.drawImage(base, 0, 0);
+      scene.draw(ctx, canvas.width, canvas.height, time);
+      if (sceneKey === "mathematics") {
+        const span = viewHeight + 100;
+        MATH_GLYPHS.forEach((glyph, index) => {
+          const node = glyphRefs.current[index];
+          if (!node) return;
+          const y = wrap(glyph.y * span - time * (9 + (index % 5) * 3), span) - 70;
+          node.style.transform = `translate3d(0, ${Math.round(y)}px, 0)`;
+        });
+      }
+      frame = requestAnimationFrame(render);
+    };
+
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    frame = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [sceneKey]);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" style={{ imageRendering: "pixelated" }} />
+      {sceneKey === "mathematics" &&
+        MATH_GLYPHS.map((glyph, index) => (
+          <div
+            key={glyph.tex}
+            ref={(node) => {
+              glyphRefs.current[index] = node;
+            }}
+            className={`absolute top-0 whitespace-nowrap opacity-40 ${glyph.tone}`}
+            style={{ left: `${glyph.x}%`, fontSize: glyph.size }}
+            dangerouslySetInnerHTML={{ __html: glyphHtml[index] }}
+          />
+        ))}
+    </div>
+  );
+});
+
+/* ------------------------------------------------------------------ */
+/* UI pieces                                                           */
+/* ------------------------------------------------------------------ */
+
+// Stops mouse clicks from leaving focus on a button, so Enter and Space keep driving the game.
+function keepFocus(event: ReactMouseEvent): void {
+  event.preventDefault();
+}
+
+function useAnimatedNumber(target: number): number {
+  const [shown, setShown] = useState(target);
+  const shownRef = useRef(target);
+  useEffect(() => {
+    const from = shownRef.current;
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const progress = Math.min(1, Math.max(0, (now - start) / 300));
+      const value = Math.round(from + (target - from) * (1 - Math.pow(1 - progress, 3)));
+      shownRef.current = value;
+      setShown(value);
+      if (progress < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return shown;
+}
+
+function Lobby({
+  scene,
+  mode,
+  records,
+  onScene,
+  onMode,
+  onStart,
+}: {
+  scene: SceneKey;
+  mode: Mode;
+  records: Records;
+  onScene: (scene: SceneKey) => void;
+  onMode: (mode: Mode) => void;
+  onStart: () => void;
+}) {
+  const available = questionsFor(scene).length;
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+      <section className={`${PANEL} p-4 sm:p-5`}>
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-slate-300">1. Subject</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {SCENES.map((key) => {
+            const meta = SCENE_META[key];
+            const best = records[key][mode];
+            const active = key === scene;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onMouseDown={keepFocus}
+                onClick={() => onScene(key)}
+                className={`${BUTTON_BASE} flex flex-col items-start gap-2 p-4 text-left ${
+                  active ? meta.selected : "border-slate-700 bg-slate-900 hover:border-slate-400"
+                }`}
+              >
+                <span className="flex w-full items-center justify-between">
+                  <PixelSprite rows={meta.icon} palette={meta.palette} className="h-10 w-10" />
+                  {active && <span className="bg-white px-2 py-0.5 text-[10px] text-slate-950">Selected</span>}
+                </span>
+                <span className={`text-lg ${meta.accent}`}>{meta.label}</span>
+                <span className="font-sans text-xs font-medium normal-case tracking-normal text-slate-300">
+                  {meta.blurb}
+                </span>
+                <span className="text-xs text-white">{questionsFor(key).length} questions</span>
+                <span className="grid w-full grid-cols-2 border-t-2 border-slate-700 pt-2 text-[11px] text-slate-400">
+                  <span>
+                    Best score
+                    <strong className="block text-base tabular-nums text-amber-300">{best.score}</strong>
+                  </span>
+                  <span>
+                    Best streak
+                    <strong className="block text-base tabular-nums text-emerald-300">{best.streak}</strong>
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className={`${PANEL} p-4 sm:p-5`}>
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-slate-300">2. Mode</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {MODES.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={key === mode}
+              onMouseDown={keepFocus}
+              onClick={() => onMode(key)}
+              className={`${BUTTON_BASE} flex flex-col items-start gap-1 p-4 text-left ${
+                key === mode ? "border-white bg-slate-800" : "border-slate-700 bg-slate-900 hover:border-slate-400"
+              }`}
+            >
+              <span className="flex w-full items-center justify-between gap-2 text-base text-white">
+                {MODE_META[key].label}
+                {key === "sudden" && (
+                  <span className="flex gap-1" aria-label="3 lives">
+                    {Array.from({ length: MAX_LIVES }, (_, i) => (
+                      <PixelSprite key={i} rows={HEART_ROWS} palette={{ X: "#fb7185" }} className="h-4 w-4" />
+                    ))}
+                  </span>
+                )}
+              </span>
+              {MODE_META[key].rules.map((rule) => (
+                <span key={rule} className="font-sans text-sm font-medium normal-case tracking-normal text-slate-300">
+                  {rule}
+                </span>
+              ))}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className={`${PANEL} flex flex-col items-center gap-2 p-4`}>
+        <button
+          type="button"
+          onMouseDown={keepFocus}
+          onClick={onStart}
+          disabled={available === 0}
+          className={`${BUTTON_BASE} w-full max-w-md border-amber-200 bg-amber-400 py-4 text-2xl text-slate-950 hover:bg-amber-300`}
+        >
+          Start Blitz
+        </button>
+        <p className="text-center text-xs text-slate-400">
+          {available === 0
+            ? `No readable ${SCENE_META[scene].label} questions found in the bank.`
+            : "Enter or Space to start · 1-4 or A-D to answer · Esc to go back"}
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Arena({
+  view,
+  popups,
+  barRef,
+  onAnswer,
+}: {
+  view: ArenaView;
+  popups: Popup[];
+  barRef: RefObject<HTMLDivElement | null>;
+  onAnswer: (index: number) => void;
+}) {
+  const score = useAnimatedNumber(view.score);
+  const multiplier = multiplierFor(view.streak);
+  const maximum = view.mode === "sprint" ? SPRINT_SECONDS : SUDDEN_SECONDS;
+  const urgent = view.timeLeft < 5;
+  const amber = view.timeLeft < (view.mode === "sprint" ? 20 : 7);
+  const barColor = urgent ? "bg-red-500 animate-pulse" : amber ? "bg-amber-400" : "bg-emerald-400";
+  const timeText = (Math.ceil(view.timeLeft * 10 - 0.000001) / 10).toFixed(1);
+  const { card, reveal } = view;
+  const multiplierStyle = [
+    "border-slate-500 bg-slate-900 text-slate-200",
+    "border-cyan-300 bg-cyan-950 text-cyan-200",
+    "border-amber-300 bg-amber-950 text-amber-200",
+    "border-rose-200 bg-rose-600 text-white",
+  ][multiplier - 1];
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+      <section className={`${PANEL} p-3 sm:p-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs font-bold uppercase">
+            <span className={`border-2 border-slate-600 px-2 py-1 ${SCENE_META[view.scene].accent}`}>
+              {SCENE_META[view.scene].label}
+            </span>
+            <span className="break-words border-2 border-slate-700 px-2 py-1 text-slate-200">{card.question.topic}</span>
+          </div>
+          {view.mode === "sudden" && (
+            <div className="flex gap-1" role="img" aria-label={`${view.lives} lives left`}>
+              {Array.from({ length: MAX_LIVES }, (_, i) => (
+                <PixelSprite
+                  key={i}
+                  rows={HEART_ROWS}
+                  palette={{ X: i < view.lives ? "#fb7185" : "#334155" }}
+                  className="h-6 w-7"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <div className="h-5 flex-1 border-2 border-slate-500 bg-slate-900 p-[2px]">
+            <div
+              ref={barRef}
+              className={`h-full w-full origin-left transition-colors duration-300 ${barColor}`}
+              style={{ transform: `scaleX(${view.timeLeft / maximum})` }}
+            />
+          </div>
+          <span
+            role="timer"
+            className={`w-20 text-right text-2xl font-bold tabular-nums ${urgent ? "text-red-400" : "text-white"}`}
+          >
+            {timeText}s
+          </span>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="text-xs uppercase text-slate-400">
+            Score
+            <strong className="block text-3xl tabular-nums text-amber-300">{score}</strong>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs uppercase text-slate-400">Streak {view.streak}</span>
+            <span className={`border-2 px-3 py-1 text-lg font-bold ${multiplierStyle}`}>
+              {multiplier}x{multiplier === 4 ? " OVERDRIVE" : ""}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${PANEL} relative p-4 sm:p-6`}>
+        <div className="pointer-events-none absolute inset-x-0 -top-4 z-20 flex flex-wrap justify-center gap-2" aria-live="polite">
+          {popups.map((popup) => (
+            <span
+              key={popup.id}
+              className={`blitz-float border-2 px-3 py-1 text-base font-bold ${
+                popup.tone === "good"
+                  ? "border-emerald-200 bg-emerald-600 text-white"
+                  : popup.tone === "bad"
+                    ? "border-rose-200 bg-rose-700 text-white"
+                    : "border-amber-100 bg-amber-400 text-slate-950"
+              }`}
+            >
+              {popup.text}
+            </span>
+          ))}
+        </div>
+        <div className="min-h-[6rem] break-words font-sans text-lg font-semibold leading-relaxed text-white sm:text-xl">
+          <MathText key={view.serial} text={card.question.prompt} />
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {card.options.map((option, index) => {
+            const isCorrect = reveal !== null && index === card.correctIndex;
+            const isWrong = reveal !== null && reveal.chosen === index && index !== card.correctIndex;
+            const style = isCorrect
+              ? "border-emerald-200 bg-emerald-700"
+              : isWrong
+                ? "border-rose-200 bg-rose-700"
+                : reveal
+                  ? "border-slate-800 bg-slate-900 opacity-50"
+                  : "border-slate-500 bg-slate-900 hover:border-white hover:bg-slate-800";
+            return (
+              <button
+                key={`${view.serial}-${index}`}
+                type="button"
+                onMouseDown={keepFocus}
+                onClick={() => onAnswer(index)}
+                aria-disabled={reveal !== null}
+                className={`flex min-h-[4rem] select-none items-center gap-3 border-2 border-b-4 p-3 text-left text-white transition-transform duration-75 active:translate-y-[2px] active:border-b-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${style}`}
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-slate-400 bg-slate-950 text-sm font-bold">
+                  {isCorrect ? "✓" : isWrong ? "✕" : OPTION_LETTERS[index]}
+                </span>
+                <span className="min-w-0 flex-1 break-words font-sans text-base font-medium">
+                  <MathText text={option} />
+                </span>
+                <kbd className="hidden text-xs text-slate-400 sm:block">{index + 1}</kbd>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Results({
+  summary,
+  onAskAI,
+  onReplay,
+  onMenu,
+}: {
+  summary: Summary;
+  onAskAI?: (prompt: string) => void;
+  onReplay: () => void;
+  onMenu: () => void;
+}) {
+  const stats: Array<[string, string]> = [
+    ["Accuracy", `${summary.accuracy}%`],
+    ["Solved", `${summary.solved}/${summary.attempted}`],
+    ["Max streak", String(summary.maxStreak)],
+    ["Avg speed", summary.averageSeconds === null ? "—" : `${summary.averageSeconds.toFixed(2)}s`],
+  ];
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <section className={`${PANEL} flex flex-col items-center gap-3 p-5 text-center`}>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
+          {SCENE_META[summary.scene].label} · {MODE_META[summary.mode].label}
+        </p>
+        {summary.newBest && (
+          <div className="blitz-pop flex items-center gap-3 border-2 border-amber-200 bg-amber-950 px-4 py-2">
+            <PixelSprite rows={TROPHY_ROWS} palette={{ Y: "#fbbf24", W: "#fef3c7", O: "#b45309" }} className="h-12 w-12" />
+            <strong className="text-lg uppercase text-amber-200">New Personal Best!</strong>
+          </div>
+        )}
+        <div>
+          <span className="text-xs uppercase text-slate-400">Final score</span>
+          <strong className="block text-6xl tabular-nums text-amber-300">{summary.score}</strong>
+          <span className="text-xs text-slate-400">Previous best: {summary.previousBest}</span>
+        </div>
+        <dl className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+          {stats.map(([label, value]) => (
+            <div key={label} className="border-2 border-slate-700 bg-slate-900 p-3">
+              <dt className="text-[11px] uppercase text-slate-400">{label}</dt>
+              <dd className="text-xl font-bold tabular-nums text-white">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="grid w-full gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onMouseDown={keepFocus}
+            onClick={onReplay}
+            className={`${BUTTON_BASE} border-amber-200 bg-amber-400 py-3 text-lg text-slate-950 hover:bg-amber-300`}
+          >
+            Play Again (Enter)
+          </button>
+          <button
+            type="button"
+            onMouseDown={keepFocus}
+            onClick={onMenu}
+            className={`${BUTTON_BASE} border-slate-400 bg-slate-800 py-3 text-lg text-white hover:bg-slate-700`}
+          >
+            Change Subject / Mode
+          </button>
+        </div>
+      </section>
+
+      <section className={`${PANEL} p-4 sm:p-5`}>
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-slate-300">
+          Missed questions ({summary.missed.length})
+        </h2>
+        {summary.missed.length === 0 ? (
+          <p className="font-sans text-slate-200">No missed questions this round.</p>
+        ) : (
+          <ol className="flex flex-col gap-3">
+            {summary.missed.map((item) => (
+              <li key={item.key} className="border-2 border-slate-700 bg-slate-900 p-4">
+                <p className="text-[11px] font-bold uppercase text-slate-400">{item.topic}</p>
+                <div className="mt-1 break-words font-sans text-base font-semibold text-white">
+                  <MathText text={item.prompt} />
+                </div>
+                <div className="mt-3 grid gap-2 font-sans text-sm sm:grid-cols-2">
+                  <div className="min-w-0 border-l-4 border-rose-500 bg-rose-950 p-2 text-rose-100">
+                    <span className="block text-xs font-bold uppercase text-rose-300">Your answer</span>
+                    {item.chosen === null ? "Timed out" : <MathText text={item.chosen} />}
+                  </div>
+                  <div className="min-w-0 border-l-4 border-emerald-500 bg-emerald-950 p-2 text-emerald-100">
+                    <span className="block text-xs font-bold uppercase text-emerald-300">Correct answer</span>
+                    <MathText text={item.correct} />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onAskAI?.(buildTutorPrompt(summary.scene, item))}
+                  disabled={!onAskAI}
+                  className={`${BUTTON_BASE} mt-3 border-cyan-200 bg-cyan-800 px-4 py-2 text-sm text-white hover:bg-cyan-700`}
+                >
+                  Ask AI Why
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const GAME_CSS = `
+@keyframes blitz-float {
+  0% { opacity: 0; transform: translateY(8px); }
+  15% { opacity: 1; transform: translateY(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-28px); }
+}
+@keyframes blitz-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.blitz-float { animation: blitz-float 800ms steps(16, end) forwards; }
+.blitz-pop { animation: blitz-pop 220ms steps(6, end) both; }
+.blitz-root .katex-display { margin: 0.35em 0; }
+@media (prefers-reduced-motion: reduce) {
+  .blitz-float, .blitz-pop { animation-timing-function: step-end; }
+  .blitz-root .animate-pulse { animation: none; }
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/* Main component                                                      */
+/* ------------------------------------------------------------------ */
+
+export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
+  const audio = useBlitzAudio();
+  const { unlock, playCorrect, playWrong, playTick, playVictory } = audio;
+
+  const [screen, setScreen] = useState<Screen>("lobby");
+  const [scene, setScene] = useState<SceneKey>("biology");
+  const [mode, setMode] = useState<Mode>("sprint");
+  const [countStep, setCountStep] = useState(0);
+  const [view, setView] = useState<ArenaView | null>(null);
+  const [popups, setPopups] = useState<Popup[]>([]);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [records, setRecords] = useState<Records>(emptyRecords);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const runRef = useRef<RunState | null>(null);
+  const recordsRef = useRef<Records>(emptyRecords());
+  const lockTimerRef = useRef<number | null>(null);
+  const popupTimersRef = useRef<Set<number>>(new Set<number>());
+  const popupIdRef = useRef(0);
+
+  const clearTimers = useCallback(() => {
+    if (lockTimerRef.current !== null) window.clearTimeout(lockTimerRef.current);
+    lockTimerRef.current = null;
+    popupTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    popupTimersRef.current.clear();
+  }, []);
+
+  useEffect(() => {
+    const stored = parseRecords(readStorage(RECORDS_KEY));
+    recordsRef.current = stored;
+    setRecords(stored);
+    return clearTimers;
+  }, [clearTimers]);
+
+  useEffect(() => {
+    rootRef.current?.focus({ preventScroll: true });
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [screen]);
+
+  const publish = useCallback(() => {
+    const run = runRef.current;
+    if (run) setView(snapshot(run));
+  }, []);
+
+  const pushPopups = useCallback((entries: Array<{ text: string; tone: PopupTone }>) => {
+    const created = entries.map((entry) => {
+      popupIdRef.current += 1;
+      return { ...entry, id: popupIdRef.current };
+    });
+    setPopups(created);
+    const timer = window.setTimeout(() => {
+      popupTimersRef.current.delete(timer);
+      setPopups((current) => current.filter((popup) => !created.some((item) => item.id === popup.id)));
+    }, 800);
+    popupTimersRef.current.add(timer);
+  }, []);
+
+  const finishRun = useCallback(() => {
+    const run = runRef.current;
+    if (!run || run.over) return;
+    run.over = true;
+    const previous = recordsRef.current[run.scene][run.mode];
+    const newBest = run.score > previous.score;
+    const updated: Records = {
+      ...recordsRef.current,
+      [run.scene]: {
+        ...recordsRef.current[run.scene],
+        [run.mode]: {
+          score: Math.max(previous.score, run.score),
+          streak: Math.max(previous.streak, run.maxStreak),
+        },
+      },
+    };
+    recordsRef.current = updated;
+    setRecords(updated);
+    writeStorage(RECORDS_KEY, JSON.stringify(updated));
+    setSummary({
+      scene: run.scene,
+      mode: run.mode,
+      score: run.score,
+      accuracy: run.attempted === 0 ? 0 : Math.round((run.solved / run.attempted) * 100),
+      solved: run.solved,
+      attempted: run.attempted,
+      maxStreak: run.maxStreak,
+      averageSeconds: run.answerCount === 0 ? null : run.answerSeconds / run.answerCount,
+      newBest,
+      previousBest: previous.score,
+      missed: run.missed.slice(),
+    });
+    setPopups([]);
+    setScreen("results");
+    if (newBest) playVictory();
+  }, [playVictory]);
+
+  const advanceDeck = useCallback(() => {
+    const run = runRef.current;
+    if (!run || run.over) return;
+    if ((run.mode === "sprint" && run.timeLeft <= 0) || (run.mode === "sudden" && run.lives <= 0)) {
+      finishRun();
+      return;
+    }
+    run.cursor += 1;
+    if (run.cursor >= run.deck.length) {
+      const lastId = run.card.question.id;
+      const next = shuffle(run.deck);
+      if (next.length > 1 && next[0].id === lastId) [next[0], next[1]] = [next[1], next[0]];
+      run.deck = next;
+      run.cursor = 0;
+    }
+    run.card = dealCard(run.deck[run.cursor]);
+    run.serial += 1;
+    run.reveal = null;
+    run.questionElapsed = 0;
+    if (run.mode === "sudden") {
+      run.timeLeft = SUDDEN_SECONDS;
+      run.lastTickSecond = null;
+    }
+    run.shownTenths = Math.ceil(run.timeLeft * 10);
+    run.lastFrame = performance.now();
+    publish();
+  }, [finishRun, publish]);
+
+  const lockThenAdvance = useCallback(() => {
+    if (lockTimerRef.current !== null) window.clearTimeout(lockTimerRef.current);
+    lockTimerRef.current = window.setTimeout(() => {
+      lockTimerRef.current = null;
+      advanceDeck();
+    }, REVEAL_MS);
+  }, [advanceDeck]);
+
+  const resolveAnswer = useCallback(
+    (chosen: number | null) => {
+      const run = runRef.current;
+      if (!run || run.over || run.reveal) return;
+      if (chosen !== null && chosen >= run.card.options.length) return;
+      const correct = chosen === run.card.correctIndex;
+      run.attempted += 1;
+      if (chosen !== null) {
+        run.answerSeconds += run.questionElapsed;
+        run.answerCount += 1;
+      }
+      run.reveal = { chosen };
+
+      if (correct) {
+        const before = multiplierFor(run.streak);
+        run.streak += 1;
+        run.maxStreak = Math.max(run.maxStreak, run.streak);
+        run.solved += 1;
+        const multiplier = multiplierFor(run.streak);
+        const bonus = run.mode === "sudden" ? speedBonus(run.questionElapsed) : 0;
+        const gain = 100 * multiplier + bonus;
+        run.score += gain;
+        const entries: Array<{ text: string; tone: PopupTone }> = [];
+        if (run.mode === "sprint") {
+          const added = Math.min(2, SPRINT_SECONDS - run.timeLeft);
+          run.timeLeft += added;
+          entries.push({ text: added < 0.05 ? "TIME FULL" : `+${added.toFixed(1)}s`, tone: "good" });
+        }
+        entries.push({ text: `+${gain}`, tone: "good" });
+        if (bonus > 0) entries.push({ text: `SPEED +${bonus}`, tone: "bonus" });
+        if (multiplier > before) {
+          entries.push({ text: multiplier === 4 ? "4x OVERDRIVE!" : `${multiplier}x STREAK!`, tone: "bonus" });
+        }
+        pushPopups(entries);
+        playCorrect(multiplier);
+      } else {
+        run.streak = 0;
+        run.missed.push(toMissed(run, chosen));
+        if (run.mode === "sprint") {
+          run.timeLeft = Math.max(0, run.timeLeft - 3);
+          pushPopups([
+            { text: "-3.0s", tone: "bad" },
+            { text: "MISS!", tone: "bad" },
+          ]);
+        } else {
+          run.lives -= 1;
+          pushPopups([
+            { text: "-1 LIFE", tone: "bad" },
+            { text: chosen === null ? "TIME!" : "MISS!", tone: "bad" },
+          ]);
+        }
+        playWrong();
+      }
+      if (run.timeLeft >= 5) run.lastTickSecond = null;
+      run.shownTenths = Math.ceil(run.timeLeft * 10);
+      publish();
+      lockThenAdvance();
+    },
+    [lockThenAdvance, playCorrect, playWrong, publish, pushPopups],
+  );
+
+  const advanceClock = useCallback(
+    (now: number) => {
+      const run = runRef.current;
+      if (!run || run.over) return;
+      // Clamping the step means a hidden tab pauses the round instead of draining it.
+      const delta = Math.min(0.25, Math.max(0, (now - run.lastFrame) / 1000));
+      run.lastFrame = now;
+      if (run.reveal) return;
+      const used = Math.min(delta, run.timeLeft);
+      run.timeLeft -= used;
+      run.questionElapsed += used;
+
+      if (run.timeLeft <= 0.0001) {
+        run.timeLeft = 0;
+        if (run.mode === "sudden") {
+          resolveAnswer(null);
+        } else {
+          // The unanswered final card is listed for review but does not count against accuracy.
+          run.reveal = { chosen: null };
+          run.missed.push(toMissed(run, null));
+          pushPopups([{ text: "TIME!", tone: "bad" }]);
+          playWrong();
+          publish();
+          lockThenAdvance();
+        }
+        return;
+      }
+
+      if (run.timeLeft < 5) {
+        const second = Math.ceil(run.timeLeft);
+        if (second !== run.lastTickSecond) {
+          run.lastTickSecond = second;
+          playTick();
+        }
+      }
+      const maximum = run.mode === "sprint" ? SPRINT_SECONDS : SUDDEN_SECONDS;
+      if (barRef.current) barRef.current.style.transform = `scaleX(${run.timeLeft / maximum})`;
+      const tenths = Math.ceil(run.timeLeft * 10);
+      if (tenths !== run.shownTenths) {
+        run.shownTenths = tenths;
+        publish();
+      }
+    },
+    [lockThenAdvance, playTick, playWrong, publish, pushPopups, resolveAnswer],
+  );
+
+  useEffect(() => {
+    if (screen !== "playing") return;
+    let frame = 0;
+    const loop = () => {
+      advanceClock(performance.now());
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [screen, advanceClock]);
+
+  const answer = useCallback(
+    (index: number) => {
+      unlock();
+      advanceClock(performance.now());
+      resolveAnswer(index);
+    },
+    [advanceClock, resolveAnswer, unlock],
+  );
+
+  const beginRun = useCallback(() => {
+    const deck = shuffle(questionsFor(scene));
+    if (deck.length === 0) {
+      setScreen("lobby");
+      return;
+    }
+    const duration = mode === "sprint" ? SPRINT_SECONDS : SUDDEN_SECONDS;
+    runRef.current = {
+      scene,
+      mode,
+      score: 0,
+      streak: 0,
+      maxStreak: 0,
+      lives: MAX_LIVES,
+      timeLeft: duration,
+      questionElapsed: 0,
+      lastFrame: performance.now(),
+      lastTickSecond: null,
+      shownTenths: duration * 10,
+      attempted: 0,
+      solved: 0,
+      answerSeconds: 0,
+      answerCount: 0,
+      deck,
+      cursor: 0,
+      serial: 1,
+      card: dealCard(deck[0]),
+      reveal: null,
+      missed: [],
+      over: false,
+    };
+    publish();
+    setScreen("playing");
+  }, [mode, publish, scene]);
+
+  const startCountdown = useCallback(() => {
+    if (questionsFor(scene).length === 0) return;
+    unlock();
+    clearTimers();
+    runRef.current = null;
+    setView(null);
+    setSummary(null);
+    setPopups([]);
+    setCountStep(0);
+    setScreen("countdown");
+  }, [clearTimers, scene, unlock]);
+
+  useEffect(() => {
+    if (screen !== "countdown") return;
+    const timer = window.setTimeout(() => {
+      if (countStep >= COUNTDOWN_LABELS.length - 1) beginRun();
+      else setCountStep(countStep + 1);
+    }, COUNTDOWN_STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [screen, countStep, beginRun]);
+
+  const backToLobby = useCallback(() => {
+    clearTimers();
+    runRef.current = null;
+    setView(null);
+    setSummary(null);
+    setPopups([]);
+    setScreen("lobby");
+  }, [clearTimers]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (screen === "lobby") onClose?.();
+        else backToLobby();
+        return;
+      }
+      if (screen === "playing") {
+        const key = event.key.toLowerCase();
+        const numberIndex = ["1", "2", "3", "4"].indexOf(key);
+        const index = numberIndex >= 0 ? numberIndex : ["a", "b", "c", "d"].indexOf(key);
+        if (index >= 0) {
+          event.preventDefault();
+          answer(index);
+        }
+        return;
+      }
+      // A button reached with Tab keeps its own Enter / Space behaviour.
+      if (target?.closest("button") && rootRef.current?.contains(target)) return;
+      const starts = screen === "lobby" && (event.key === "Enter" || event.key === " ");
+      const replays = screen === "results" && event.key === "Enter";
+      if (starts || replays) {
+        event.preventDefault();
+        startCountdown();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [screen, answer, backToLobby, onClose, startCountdown]);
+
+  const intensity = screen === "playing" && view ? multiplierFor(view.streak) : 1;
+  const topButton = `${BUTTON_BASE} border-slate-500 bg-slate-900 px-3 py-1.5 text-xs text-white hover:bg-slate-800`;
+
+  return (
+    <div
+      ref={rootRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Blitz revision game"
+      onPointerDown={() => {
+        unlock();
+      }}
+      className="blitz-root fixed inset-0 z-[100] overflow-hidden bg-slate-950 font-mono text-slate-100 outline-none"
+    >
+      <style>{GAME_CSS}</style>
+      <PixelSubjectBackdrop subject={scene} intensity={intensity} />
+
+      <div ref={scrollRef} className="relative z-10 h-full overflow-y-auto overscroll-contain px-3 py-3 sm:px-6 sm:py-5">
+        <header className={`${PANEL} mx-auto mb-4 flex w-full max-w-4xl items-center justify-between gap-2 px-3 py-2`}>
+          <div className="flex items-center gap-2">
+            <PixelSprite rows={BOLT_ROWS} palette={{ Y: "#fbbf24" }} className="h-7 w-6" />
+            <h1 className="text-xl font-black uppercase tracking-[0.25em] text-white">Blitz</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onMouseDown={keepFocus} onClick={audio.toggleMute} aria-pressed={!audio.muted} className={topButton}>
+              {audio.muted ? "Muted" : "Sound ON"}
+            </button>
+            {screen !== "lobby" && (
+              <button type="button" onMouseDown={keepFocus} onClick={backToLobby} className={topButton}>
+                Menu
+              </button>
+            )}
+            {onClose && (
+              <button type="button" onMouseDown={keepFocus} onClick={onClose} aria-label="Close Blitz" className={topButton}>
+                ✕
+              </button>
+            )}
+          </div>
+        </header>
+
+        <main className="pb-6">
+          {screen === "lobby" && (
+            <Lobby
+              scene={scene}
+              mode={mode}
+              records={records}
+              onScene={setScene}
+              onMode={setMode}
+              onStart={startCountdown}
+            />
+          )}
+          {screen === "playing" && view && <Arena view={view} popups={popups} barRef={barRef} onAnswer={answer} />}
+          {screen === "results" && summary && (
+            <Results summary={summary} onAskAI={onAskAI} onReplay={startCountdown} onMenu={backToLobby} />
+          )}
+        </main>
+      </div>
+
+      {screen === "countdown" && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center" aria-live="assertive">
+          <div className={`${PANEL} flex h-48 w-72 flex-col items-center justify-center gap-2`}>
+            <span key={countStep} className="blitz-pop text-7xl font-black text-amber-300">
+              {COUNTDOWN_LABELS[countStep]}
+            </span>
+            <span className="text-xs uppercase tracking-[0.2em] text-slate-300">
+              {SCENE_META[scene].label} · {MODE_META[mode].label}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
