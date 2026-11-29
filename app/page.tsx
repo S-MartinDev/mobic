@@ -159,7 +159,8 @@ const CHATS_KEY = "mobic.chats.v1";
 const SETTINGS_KEY = "mobic.settings.v1";
 const MAX_CHATS = 50;
 const MAX_IMAGES = 4;
-const MAX_IMAGE_SIDE = 1600;
+const MAX_IMAGE_SIDE = 1400;
+const JPEG_QUALITY = 0.78;
 
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
   { id: "aqa-biology", name: "Biology", code: "AQA 7402" },
@@ -232,7 +233,10 @@ const THEME_CSS = `
 [data-mobic] .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 `;
 
-/** Resizes to at most 1600px on the longest side and re-encodes as JPEG, so uploads stay small. */
+/**
+ * Resizes to at most 1400px on the longest side and re-encodes as JPEG (quality 0.78),
+ * so each photo is roughly 150-250 KB and four always fit in one request.
+ */
 const compressImage = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -250,12 +254,9 @@ const compressImage = (file: File): Promise<string> =>
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      let out = "";
-      // 0.82 normally; step down only for unusually detailed photos, so four always fit in one request.
-      for (const quality of [0.82, 0.7, 0.55]) {
-        out = canvas.toDataURL("image/jpeg", quality);
-        if (out.length <= 1_000_000) break;
-      }
+      let out = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+      // safety net for unusually detailed photos only
+      if (out.length > 900_000) out = canvas.toDataURL("image/jpeg", 0.6);
       if (out.startsWith("data:image/jpeg")) resolve(out);
       else reject(new Error("Could not encode image"));
     };
@@ -345,6 +346,18 @@ const Logo = () => (
       <path d="M31 4v10L24.5 27c-1.5 3 .5 4 3 4h14c2.5 0 4.5-1 3-4L38 14V4M29 4h12M28 23h13" />
     </g>
   </svg>
+);
+
+/** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
+const Brand = ({ theme }: { theme: Theme }) => (
+  <>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src="/logo.png" alt="Mobic AI" className="h-7 w-auto object-contain" />
+    <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" ? "bg-white/15" : "bg-gray-300"}`} />
+    <span className="text-[17px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
+      Mobic <span className="text-[#2997FF]">AI</span>
+    </span>
+  </>
 );
 
 const Bar = ({ pct }: { pct: number }) => (
@@ -741,6 +754,7 @@ export default function Page() {
       return [chat, ...prev.filter((c) => c.id !== id)].slice(0, MAX_CHATS);
     });
 
+  /** File picker, paste and drop all come through here: every photo is compressed BEFORE it is stored. */
   const addFiles = (files: File[]) => {
     const images = files.filter((f) => f.type.startsWith("image/"));
     if (images.length < files.length) setError("Only image files can be attached.");
@@ -881,6 +895,7 @@ export default function Page() {
     setLoading(true);
 
     const ctx = `[Context: ${year === 12 ? "Year 12 (AS) student, keep to AS content." : "Year 13 student, full A-Level content allowed."}]\n`;
+    // Past turns are text only: photos are sent once, with the message they belong to.
     const payload = next.map((m, i) => ({ role: m.role, content: i === next.length - 1 ? ctx + m.content : m.content }));
 
     try {
@@ -894,9 +909,19 @@ export default function Page() {
           images: im.map(toInline).filter(Boolean),
         }),
       });
+      // Platform errors (for example Vercel's 413 for an oversized request) are not JSON: show the real status.
+      if (!(res.headers.get("content-type") ?? "").includes("application/json")) {
+        if (activeRef.current === chatId)
+          setError(
+            res.status === 413
+              ? "Your photos are too large to send (HTTP 413). Remove one and try again."
+              : `The server returned HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ""}. Please try again.`,
+          );
+        return;
+      }
       const r = await res.json();
       if (!r.ok) {
-        if (activeRef.current === chatId) setError(r.error.message);
+        if (activeRef.current === chatId) setError(r.error?.message ?? `Server error (HTTP ${res.status}). Please try again.`);
         return;
       }
       const d = r.data;
@@ -919,8 +944,13 @@ export default function Page() {
           ...h,
         ]);
       }
-    } catch {
-      if (activeRef.current === chatId) setError("Network problem. Check your connection and try again.");
+    } catch (e) {
+      if (activeRef.current === chatId)
+        setError(
+          e instanceof TypeError
+            ? "Network problem. Check your connection and try again."
+            : `Something went wrong (${e instanceof Error ? e.message : "unknown error"}). Please try again.`,
+        );
     } finally {
       setLoading(false);
     }
@@ -933,11 +963,8 @@ export default function Page() {
       }`}
     >
       <div className="px-5 py-4">
-        <button onClick={newChat} className="group flex cursor-pointer items-center gap-2.5 text-left" aria-label="Mobic AI home, start a new chat">
-          <Logo />
-          <span className="text-[17px] font-semibold tracking-tight decoration-transparent underline-offset-4 transition-colors duration-200 group-hover:underline group-hover:decoration-current">
-            Mobic AI
-          </span>
+        <button onClick={newChat} className="group flex cursor-pointer items-center gap-3 text-left" aria-label="Mobic AI home, start a new chat">
+          <Brand theme={theme} />
         </button>
       </div>
 
