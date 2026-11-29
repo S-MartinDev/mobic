@@ -195,17 +195,43 @@ function parseExaminer(raw: string): { intent: Intent; data: ExaminerResponse } 
   }
 }
 
+function wrapBareTex(s: string): string {
+  return s
+    .split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part.replace(
+            /(\\(?:frac|sqrt|sum|int|lim|prod)\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})?|\\(?:mu|sigma|alpha|beta|gamma|delta|Delta|theta|lambda|pi|omega|sim|approx|neq|leq|geq|le|ge|times|div|pm|cdot|infty|rightarrow|to)(?![a-zA-Z]))/g,
+            (m) => `$${m}$`
+          )
+    )
+    .join("");
+}
+
+function cleanTexFields(d: ExaminerResponse): ExaminerResponse {
+  return {
+    ...d,
+    explanation: d.explanation ? wrapBareTex(d.explanation) : d.explanation,
+    workedExample: d.workedExample ? wrapBareTex(d.workedExample) : d.workedExample,
+    summary: d.summary ? wrapBareTex(d.summary) : d.summary,
+    markScheme: d.markScheme?.map(wrapBareTex) ?? [],
+    examinerTraps: d.examinerTraps?.map(wrapBareTex) ?? [],
+    nextSteps: d.nextSteps?.map(wrapBareTex) ?? [],
+  };
+}
+
 /** Makes the reply match its response type. Returns null if a marked reply has no usable score. */
 function shapeReply(intent: Intent, data: ExaminerResponse, fallbackMax: number): ExaminerResponse | null {
-  const off = data.specTag === "OFF_TOPIC";
+  const clean = cleanTexFields(data);
+  const off = clean.specTag === "OFF_TOPIC";
   if (intent === "marking" && !off) {
-    const max = Math.round(data.maxMarks || fallbackMax);
-    if (data.score === null || max <= 0) return null;
-    return { ...data, maxMarks: max, score: Math.max(0, Math.min(Math.round(data.score), max)) };
+    const max = Math.round(clean.maxMarks || fallbackMax);
+    if (clean.score === null || max <= 0) return null;
+    return { ...clean, maxMarks: max, score: Math.max(0, Math.min(Math.round(clean.score), max)) };
   }
-  const out: ExaminerResponse = { ...data, score: null, maxMarks: null, summary: null };
+  const out: ExaminerResponse = { ...clean, score: null, maxMarks: null, summary: null };
   if (off || intent !== "exam_question") out.markScheme = [];
-  if (off || intent === "practice_question") {
     out.working = "";
     out.examinerTraps = [];
   }
