@@ -490,43 +490,119 @@ const splitMarks = (s: string): { text: string; marks: number } => {
   return m ? { text: s.slice(0, m.index).trim(), marks: Number(m[2]) } : { text: s, marks: 0 };
 };
 
-/** Splits "(a) ... (b) ..." written inside one question string. Labels must start a line and run in order. */
-const splitParts = (s: string): { stem: string; parts: NPart[] } => {
-  const stem: string[] = [];
-  const found: { label: string; lines: string[] }[] = [];
-  for (const line of s.split("\n")) {
-    const next = String.fromCharCode(97 + found.length);
-    const m = /^\s*(\*\*)?\(([a-h])\)(\1)?\s*/.exec(line);
-    if (m && m[2] === next) {
-      const reopen = m[1] && !m[3] ? "**" : "";
-      found.push({ label: `(${next})`, lines: [reopen + line.slice(m[0].length)] });
-    } else if (found.length) found[found.length - 1].lines.push(line);
-    else stem.push(line);
+/** Removes the mark tags from the end of some text. In "[3 marks] [8 marks]" the second is the question total. */
+const takeMarks = (s: string): { text: string; marks: number; total: number } => {
+  const outer = splitMarks(s);
+  const inner = splitMarks(outer.text);
+  return inner.marks ? { text: inner.text, marks: inner.marks, total: outer.marks } : { ...outer, total: 0 };
+};
+
+/** Hides maths from the splitters. The length is unchanged, so positions still match the original. */
+const maskMath = (s: string): string =>
+  s.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g, (m) => "~".repeat(m.length));
+
+const startsLine = (s: string, i: number): boolean => /(^|\n)[ \t]*$/.test(s.slice(0, i));
+
+type Segment = { label: string; text: string };
+type Hit = { start: number; end: number; reopen: string };
+
+/** The text belonging to each label: from the end of that label to the start of the next one. */
+const textAfter = (s: string, hits: Hit[], i: number): string =>
+  (hits[i].reopen + s.slice(hits[i].end, hits[i + 1]?.start ?? s.length).trimStart()).trim();
+
+/** Splits "(a) ... (b) ...", whether the labels start new lines or run inline. Labels must appear in order. */
+const splitParts = (s: string): { stem: string; parts: Segment[] } => {
+  const marker = /(^|\s)(\*\*)?\(([a-h])\)(\2)?(?=\s|\*|\(|$)/g;
+  const masked = maskMath(s);
+  const hits: Hit[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = marker.exec(masked))) {
+    const start = m.index + m[1].length;
+    // "see part (b)" is a reference, not the start of a new part
+    if (m[3] !== String.fromCharCode(97 + hits.length) || /\bparts?\s*$/i.test(masked.slice(0, start))) continue;
+    hits.push({ start, end: m.index + m[0].length, reopen: m[2] && !m[4] ? "**" : "" });
   }
+  // a lone "(a)" in the middle of a sentence is not a sub-part
+  if (hits.length === 0 || (hits.length === 1 && !startsLine(s, hits[0].start))) return { stem: s.trim(), parts: [] };
   return {
-    stem: stem.join("\n").trim(),
-    parts: found.map((p) => {
-      const t = splitMarks(p.lines.join("\n").trim());
-      return { label: p.label, text: t.text, marks: t.marks };
-    }),
+    stem: s.slice(0, hits[0].start).trim(),
+    parts: hits.map((_, i) => ({ label: `(${String.fromCharCode(97 + i)})`, text: textAfter(s, hits, i) })),
   };
 };
 
+const OPTION_LETTERS = ["A", "B", "C", "D"];
+
+/** Splits multiple-choice options A-D, written inline as "A." or "A)", or one per line. */
+const splitOptions = (s: string, marks: number): { stem: string; options: Segment[] } => {
+  const masked = maskMath(s);
+  for (const delim of ["\\.", "\\)", ""]) {
+    // a bare letter only counts at the start of a line, so "A student..." is not split mid-sentence
+    const before = delim ? "(^|\\s)" : "(^|\\n)[ \\t]*";
+    const find = (letter: string, from: number): Hit | null => {
+      const re = new RegExp(`${before}(\\*\\*)?${letter}${delim}(\\*\\*)?(?=\\s)`, "g");
+      re.lastIndex = from;
+      const m = re.exec(masked);
+      return m ? { start: m.index + m[1].length, end: m.index + m[0].length, reopen: m[2] && !m[3] ? "**" : "" } : null;
+    };
+    const firsts: Hit[] = [];
+    for (let hit = find("A", 0); hit; hit = find("A", hit.end)) firsts.push(hit);
+    // try the last "A" first, so a mention of "A" in the introduction is skipped
+    for (const first of firsts.reverse()) {
+      const hits: Hit[] = [first];
+      for (const letter of OPTION_LETTERS.slice(1)) {
+        const next = find(letter, hits[hits.length - 1].end);
+        if (!next) break;
+        hits.push(next);
+      }
+      if (hits.length < OPTION_LETTERS.length) continue;
+      // in longer written questions, inline letters are usually compound or point names
+      const intro = s.slice(0, first.start);
+      if (marks > 2 && !startsLine(s, first.start) && !/\b(?:which|tick|select|choose)\b/i.test(intro)) continue;
+      return {
+        stem: intro.trim(),
+        options: hits.map((_, i) => ({ label: OPTION_LETTERS[i], text: textAfter(s, hits, i) })),
+      };
+    }
+  }
+  return { stem: s, options: [] };
+};
+
+type LPart = NPart & { options: Segment[] };
+type Layout = { stem: string; options: Segment[]; parts: LPart[]; endMarks: number };
+
 /** What the sheet prints for one question. "endMarks" is shown only when no sub-part carries its own marks. */
-const layoutQuestion = (q: NQ): { stem: string; parts: NPart[]; endMarks: number } => {
+const layoutQuestion = (q: NQ): Layout => {
   let stem = cleanText(q.stem);
-  let parts: NPart[] = q.parts.map((p) => {
-    const t = splitMarks(cleanText(p.text));
-    return { label: p.label, text: t.text, marks: p.marks || t.marks };
-  });
-  if (parts.length === 0) {
+  let raw: NPart[] = q.parts;
+  if (raw.length === 0) {
     const split = splitParts(stem);
     stem = split.stem;
-    parts = split.parts;
+    raw = split.parts.map((p) => ({ ...p, marks: 0 }));
   }
-  const trailing = splitMarks(stem);
+  let writtenTotal = 0;
+  const parts: LPart[] = raw.map((p) => {
+    const t = takeMarks(cleanText(p.text));
+    writtenTotal = t.total || writtenTotal;
+    const marks = p.marks || t.marks;
+    const split = splitOptions(t.text, marks);
+    return { label: p.label, text: split.stem, options: split.options, marks };
+  });
+  const intro = takeMarks(stem);
+  const whole = q.marks || writtenTotal || intro.marks;
+
+  if (parts.length > 1 && whole > 0) {
+    const last = parts[parts.length - 1];
+    const earlier = parts.slice(0, -1);
+    // a tag equal to the question total is the total, not the final part's own marks
+    if (last.marks === whole) last.marks = 0;
+    if (last.marks === 0 && earlier.every((p) => p.marks > 0)) {
+      last.marks = Math.max(0, whole - earlier.reduce((n, p) => n + p.marks, 0));
+    }
+  }
+
+  const split = splitOptions(intro.text, whole);
   const hasPartMarks = parts.some((p) => p.marks > 0);
-  return { stem: trailing.text, parts, endMarks: hasPartMarks ? 0 : q.marks || trailing.marks };
+  return { stem: split.stem, options: split.options, parts, endMarks: hasPartMarks ? 0 : whole };
 };
 
 type MSRow = { part: string; guidance: string; marks: string };
@@ -636,12 +712,14 @@ const PaperMd = ({
   children,
   className = "",
   size = "!text-[15.25px]",
+  leading = "!leading-[1.55]",
 }: {
   children: string;
   className?: string;
   size?: string;
+  leading?: string;
 }) => (
-  <div className={`md font-sans !font-normal !leading-[1.55] !text-black ${size} ${className}`}>
+  <div className={`md font-sans !font-normal !text-black ${leading} ${size} ${className}`}>
     <ReactMarkdown
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
@@ -651,6 +729,34 @@ const PaperMd = ({
     </ReactMarkdown>
   </div>
 );
+
+/** Multiple-choice options, one per row, with bold letters. */
+const Options = ({ options, className = "" }: { options: Segment[]; className?: string }) => (
+  <>
+    {options.map((o) => (
+      <div key={o.label} className={`mt-2 flex items-start ${className}`}>
+        <span className="w-7 shrink-0 font-sans text-[15.25px] font-bold leading-[1.55] text-black">{o.label}</span>
+        <PaperMd className="min-w-0 flex-1">{o.text}</PaperMd>
+      </div>
+    ))}
+  </>
+);
+
+/** Model answers get the same part-by-part line breaks as the question. */
+const ModelAnswer = ({ text }: { text: string }) => {
+  const { stem, parts } = splitParts(fixTex(text));
+  return (
+    <div className="space-y-2">
+      {stem && <PaperMd>{stem}</PaperMd>}
+      {parts.map((p) => (
+        <div key={p.label} className="flex items-start">
+          <span className="w-7 shrink-0 font-sans text-[15.25px] leading-[1.55] text-black">{p.label}</span>
+          <PaperMd className="min-w-0 flex-1">{p.text}</PaperMd>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="border-t border-[color:var(--m-divider)] pt-6">
@@ -909,13 +1015,13 @@ function SettingsModal({ theme, onTheme, onClose }: { theme: Theme; onTheme: (t:
 const sheetBtn =
   "rounded border border-neutral-300 bg-white px-3 py-1 font-sans text-[13px] text-neutral-700 transition hover:bg-neutral-100 print:hidden";
 
-/** Right-aligned mark allocation at the end of a question or sub-part. */
+const markLabel = (n: number) => `[${n} mark${n === 1 ? "" : "s"}]`;
+
+/** Right-aligned mark allocation at the end of a single-part or multiple-choice question. */
 const Marks = ({ n }: { n: number }) =>
   n > 0 ? (
     <div className="mt-1 text-right">
-      <span className="whitespace-nowrap font-sans text-[15.25px] font-bold text-black">
-        [{n} mark{n === 1 ? "" : "s"}]
-      </span>
+      <span className="whitespace-nowrap font-sans text-[15.25px] font-bold text-black">{markLabel(n)}</span>
     </div>
   ) : null;
 
@@ -1192,29 +1298,40 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
 
           <ol className="space-y-9">
             {paper.map((q, i) => {
-              const { stem, parts, endMarks } = layoutQuestion(q);
+              const { stem, options, parts, endMarks } = layoutQuestion(q);
               return (
                 <li key={q.key} className="m-q">
                   <div className="mb-1.5 font-sans text-[15.5px] font-bold text-black">Q{i + 1}.</div>
-                  <div className="min-w-0 space-y-3 pl-6">
+                  <div className="min-w-0">
                     {stem ? (
-                      <PaperMd>{stem}</PaperMd>
-                    ) : parts.length === 0 ? (
-                      <p className="font-sans text-[15px] italic text-neutral-600">Question text unavailable.</p>
+                      <PaperMd className="mb-3 pl-6" leading="!leading-relaxed">
+                        {stem}
+                      </PaperMd>
+                    ) : parts.length === 0 && options.length === 0 ? (
+                      <p className="pl-6 font-sans text-[15px] italic text-neutral-600">Question text unavailable.</p>
                     ) : null}
 
+                    <Options options={options} className="pl-6" />
+
                     {parts.map((p, j) => (
-                      <div key={j}>
-                        <div className="flex items-start">
-                          <span className="w-8 shrink-0 font-sans text-[15.25px] leading-[1.55] text-black">{p.label}</span>
-                          <PaperMd className="min-w-0 flex-1">{p.text}</PaperMd>
+                      <div key={j} className="mt-2.5 flex items-start justify-between gap-4 pl-6">
+                        <span className="w-7 shrink-0 font-sans text-[15.25px] leading-[1.55] text-black">{p.label}</span>
+                        <div className="min-w-0 flex-1">
+                          <PaperMd>{p.text}</PaperMd>
+                          <Options options={p.options} />
                         </div>
-                        <Marks n={p.marks} />
+                        {p.marks > 0 && (
+                          <span className="shrink-0 self-end whitespace-nowrap font-sans text-[15.25px] font-bold leading-[1.55] text-black">
+                            {markLabel(p.marks)}
+                          </span>
+                        )}
                       </div>
                     ))}
 
                     <Marks n={endMarks} />
+                  </div>
 
+                  <div className="mt-3 space-y-3 pl-6">
                     <div className="flex flex-wrap gap-2 pt-1 print:hidden">
                       <button
                         className={sheetBtn}
@@ -1238,7 +1355,7 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
                           Model answer
                         </div>
                         {q.model ? (
-                          <PaperMd>{q.model}</PaperMd>
+                          <ModelAnswer text={q.model} />
                         ) : (
                           <p className="font-sans text-[15px] italic text-neutral-600">No model answer available.</p>
                         )}
