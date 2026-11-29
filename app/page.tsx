@@ -21,8 +21,12 @@ import {
   type GradedHistory,
   type Subject,
 } from "@/types/mobic";
+import { BIOLOGY_BANK, type ExamQuestion } from "../data/biologybank";
+import { CHEMISTRY_BANK } from "../data/chemistrybank";
+import { MATHS_BANK } from "../data/mathsbank";
 
 type Year = 12 | 13;
+type View = "chat" | "exam";
 type UIMsg = ChatMessage & { images?: string[] };
 type Theme = "dark" | "light";
 type SavedChat = {
@@ -44,6 +48,20 @@ const SPEC: Record<Subject, string> = {
   "aqa-chemistry": "AQA Specification",
   "edexcel-maths": "Edexcel Specification",
 };
+const BANKS: Record<Subject, readonly ExamQuestion[]> = {
+  "aqa-biology": BIOLOGY_BANK,
+  "aqa-chemistry": CHEMISTRY_BANK,
+  "edexcel-maths": MATHS_BANK,
+};
+/** June 2026 qualification boundaries (minimum % for each grade, highest first). */
+const BOUNDARIES: Record<Subject, [string, number][]> = {
+  "aqa-biology": [["A*", 76.5], ["A", 66.9], ["B", 56.2], ["C", 45.4], ["D", 34.6], ["E", 24.2]],
+  "aqa-chemistry": [["A*", 78.0], ["A", 66.3], ["B", 54.0], ["C", 42.0], ["D", 30.3], ["E", 18.7]],
+  "edexcel-maths": [["A*", 84.3], ["A", 69.3], ["B", 56.3], ["C", 43.3], ["D", 30.7], ["E", 18.0]],
+};
+const gradeFor = (subject: Subject, pct: number) =>
+  BOUNDARIES[subject].find(([, min]) => pct >= min)?.[0] ?? "U";
+
 /** 30 starter prompts per subject (Year 12 and Year 13); four are sampled at a time. */
 const PROMPT_BANK: Record<Subject, string[]> = {
   "aqa-biology": [
@@ -220,7 +238,7 @@ const THEMES: Record<Theme, Record<string, string>> = {
   },
 };
 
-/** Keeps Markdown, code and KaTeX readable in both themes, whatever globals.css sets. */
+/** Keeps Markdown, code and KaTeX readable in both themes, keeps the exam sheet black-on-white, and sets up printing. */
 const THEME_CSS = `
 [data-mobic] .md :is(p, li, strong, em, del, blockquote, th, td, a, .katex) { color: var(--m-text) !important; }
 [data-mobic] .md :is(h4, h5, h6) { color: var(--m-heading) !important; }
@@ -231,6 +249,18 @@ const THEME_CSS = `
 [data-mobic] .md pre { background: var(--m-code-bg) !important; border: 1px solid var(--m-divider); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
 [data-mobic] .md pre code { background: transparent !important; border: 0; padding: 0; }
 [data-mobic] .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+[data-mobic] .paper .md :is(p, li, strong, em, del, blockquote, th, td, a, h4, .katex) { color: #0a0a0a !important; }
+[data-mobic] .paper .md li::marker { color: #404040; }
+[data-mobic] .paper .md code { background: #f5f5f5 !important; color: #0a0a0a !important; border: 1px solid #e5e5e5; }
+[data-mobic] .paper .md table { border-collapse: collapse; }
+[data-mobic] .paper .md :is(th, td) { border: 1px solid #a3a3a3; padding: 2px 8px; }
+@media print {
+  html, body { background: #fff !important; }
+  [data-mobic] { display: block !important; height: auto !important; }
+  [data-mobic] main, [data-mobic] .m-scroll { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
+  [data-mobic] .paper { border: 0 !important; box-shadow: none !important; max-width: none !important; padding: 0 !important; }
+  [data-mobic] .m-q { break-inside: avoid; }
+}
 `;
 
 /**
@@ -333,6 +363,92 @@ const fixTex = (s: string): string =>
 
 const katexOpts = { strict: false, throwOnError: false };
 
+/* ---------- Exam papers: data helpers ---------- */
+
+type NPart = { label: string; text: string; marks: number };
+type NQ = {
+  key: string;
+  topic: string;
+  year: number;
+  marks: number;
+  stem: string;
+  parts: NPart[];
+  model: string;
+  ms: string[];
+};
+type PaperMeta = { subject: Subject; year: Year; topics: string[]; total: number };
+
+const asText = (v: unknown): string =>
+  typeof v === "string" ? v : Array.isArray(v) ? v.map(String).join("\n\n") : v == null ? "" : String(v);
+const asLines = (v: unknown): string[] =>
+  Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === "string" ? v.split(/\n+/).filter(Boolean) : [];
+const asNum = (v: unknown): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Reads a bank question into one flat shape. Tolerant of optional fields (parts, totalMarks, ...). */
+const toNQ = (q: ExamQuestion, i: number): NQ => {
+  const r = q as unknown as Record<string, unknown>;
+  const rawParts = r.parts ?? r.subParts ?? r.subparts;
+  const parts: NPart[] = Array.isArray(rawParts)
+    ? rawParts.map((p, j) => {
+        const o = (p ?? {}) as Record<string, unknown>;
+        const raw = asText(o.label ?? o.part ?? o.id).trim() || String.fromCharCode(97 + j);
+        return {
+          label: raw.replace(/^\(?([^)]*)\)?$/, "($1)"),
+          text: asText(o.question ?? o.text ?? o.stem ?? o.prompt),
+          marks: asNum(o.marks),
+        };
+      })
+    : [];
+  const y = asNum(r.year);
+  return {
+    key: `${asText(r.id) || "q"}-${i}`,
+    topic: asText(r.topic).trim(),
+    year: y === 1 ? 12 : y === 2 ? 13 : y || 12,
+    marks: asNum(r.marks ?? r.totalMarks) || parts.reduce((s, p) => s + p.marks, 0),
+    stem: asText(r.question ?? r.stem ?? r.text ?? r.prompt),
+    parts,
+    model: asText(r.modelAnswer),
+    ms: asLines(r.markScheme),
+  };
+};
+
+/** Biology uses the topic number (3.1-3.4 = Year 12, 3.1-3.8 = Year 13); other subjects use the year field. */
+const inYear = (subject: Subject, year: Year, q: NQ): boolean => {
+  if (subject === "aqa-biology") {
+    const m = /^\s*3\.(\d+)/.exec(q.topic);
+    if (m) return Number(m[1]) <= (year === 12 ? 4 : 8);
+  }
+  return q.year <= year;
+};
+
+const shuffled = <T,>(a: T[]): T[] => {
+  const x = [...a];
+  for (let i = x.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [x[i], x[j]] = [x[j], x[i]];
+  }
+  return x;
+};
+
+/** ~25% short (1-2 marks), ~50% medium (3-4), ~25% long (5+); tops up from what is left; sorted low to high marks. */
+const buildPaper = (pool: NQ[], n: number): NQ[] => {
+  const want = Math.min(n, pool.length);
+  const short = shuffled(pool.filter((q) => q.marks <= 2));
+  const medium = shuffled(pool.filter((q) => q.marks >= 3 && q.marks <= 4));
+  const long = shuffled(pool.filter((q) => q.marks >= 5));
+  const nS = Math.round(want * 0.25);
+  const nL = Math.round(want * 0.25);
+  const nM = want - nS - nL;
+  const picked = [...short.splice(0, nS), ...medium.splice(0, nM), ...long.splice(0, nL)];
+  if (picked.length < want) picked.push(...shuffled([...short, ...medium, ...long]).slice(0, want - picked.length));
+  return picked.sort((a, b) => a.marks - b.marks);
+};
+
+/* ---------- Shared UI ---------- */
+
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
 const Brand = ({ theme }: { theme: Theme }) => (
   <>
@@ -375,6 +491,30 @@ const Md = ({ children, className = "" }: { children: string; className?: string
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
       components={mdComponents}
+    >
+      {fixTex(children)}
+    </ReactMarkdown>
+  </div>
+);
+
+/** Exam-sheet Markdown: always black serif ink on white, whatever the app theme. */
+const paperComponents: Components = {
+  h1: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
+  h2: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
+  h3: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
+  h4: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
+  p: ({ children }) => <p className="!mb-0 !mt-2 whitespace-pre-line first:!mt-0">{children}</p>,
+  ul: ({ children }) => <ul className="!mb-0 !mt-2 list-disc space-y-1 pl-5 first:!mt-0">{children}</ul>,
+  ol: ({ children }) => <ol className="!mb-0 !mt-2 list-decimal space-y-1 pl-5 first:!mt-0">{children}</ol>,
+  li: ({ children }) => <li className="!mb-0">{children}</li>,
+};
+
+const PaperMd = ({ children, className = "" }: { children: string; className?: string }) => (
+  <div className={`md font-serif !text-[16.5px] !font-normal !leading-[1.65] !text-black ${className}`}>
+    <ReactMarkdown
+      remarkPlugins={[remarkMath]}
+      rehypePlugins={[[rehypeKatex, katexOpts]]}
+      components={paperComponents}
     >
       {fixTex(children)}
     </ReactMarkdown>
@@ -535,7 +675,7 @@ function SettingsModal({ theme, onTheme, onClose }: { theme: Theme; onTheme: (t:
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:hidden"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -619,9 +759,330 @@ function SettingsModal({ theme, onTheme, onClose }: { theme: Theme; onTheme: (t:
   );
 }
 
+/* ---------- Exam Papers view ---------- */
+
+const sheetBtn =
+  "rounded border border-neutral-300 bg-white px-3 py-1 font-sans text-[13px] text-neutral-700 transition hover:bg-neutral-100 print:hidden";
+
+const Marks = ({ n }: { n: number }) =>
+  n > 0 ? (
+    <span className="shrink-0 whitespace-nowrap pl-2 font-serif text-[15px] text-black">
+      [{n} mark{n === 1 ? "" : "s"}]
+    </span>
+  ) : null;
+
+function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year: Year; onSwitchToBiology: () => void }) {
+  const bank = BANKS[subject];
+  const subjectName = SUBJECTS.find((s) => s.id === subject)?.label ?? "";
+  const [allTopics, setAllTopics] = useState(true);
+  const [sel, setSel] = useState<string[]>([]);
+  const [count, setCount] = useState(8);
+  const [paper, setPaper] = useState<NQ[] | null>(null);
+  const [meta, setMeta] = useState<PaperMeta | null>(null);
+  const [showModel, setShowModel] = useState<Record<string, boolean>>({});
+  const [showMS, setShowMS] = useState<Record<string, boolean>>({});
+  const [score, setScore] = useState("");
+
+  const pool = useMemo(() => bank.map(toNQ).filter((q) => inYear(subject, year, q)), [bank, subject, year]);
+  const topics = useMemo(
+    () =>
+      Array.from(new Set(pool.map((q) => q.topic).filter(Boolean))).sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true }),
+      ),
+    [pool],
+  );
+  const filtered = allTopics ? pool : pool.filter((q) => sel.includes(q.topic));
+
+  if (bank.length === 0) {
+    return (
+      <div className="mx-auto flex min-h-full max-w-md flex-col justify-center">
+        <div className="rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-6 py-8 text-center">
+          <h2 className="text-lg font-semibold text-[color:var(--m-heading)]">Exam Papers</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-[color:var(--m-muted)]">
+            The {subjectName} question bank is being populated soon. Check back shortly.
+          </p>
+          <button
+            onClick={onSwitchToBiology}
+            className="mt-5 cursor-pointer rounded-lg border border-[#2997FF] bg-[#2997FF] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            Switch to Biology ({BIOLOGY_BANK.length} questions ready)
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const toggleTopic = (t: string) => {
+    const next = sel.includes(t) ? sel.filter((x) => x !== t) : [...sel, t];
+    setSel(next);
+    setAllTopics(next.length === 0);
+  };
+
+  const generate = () => {
+    const p = buildPaper(filtered, count);
+    setPaper(p);
+    setMeta({
+      subject,
+      year,
+      topics: allTopics ? [] : sel,
+      total: p.reduce((s, q) => s + q.marks, 0),
+    });
+    setShowModel({});
+    setShowMS({});
+    setScore("");
+  };
+
+  const total = meta?.total ?? 0;
+  const scoreNum = score === "" ? null : Math.max(0, Math.min(Number(score) || 0, total));
+  const pct = scoreNum !== null && total > 0 ? (scoreNum / total) * 100 : null;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      <div className="space-y-5 print:hidden">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Exam Papers</h2>
+          <p className="mt-1 text-sm text-[color:var(--m-muted)]">
+            {SUBJECT_LABEL[subject]} · {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
+          </p>
+        </div>
+
+        <div>
+          <Label>Topics</Label>
+          <div className="flex flex-wrap gap-2">
+            <Pill
+              on={allTopics}
+              onClick={() => {
+                setAllTopics(true);
+                setSel([]);
+              }}
+            >
+              All Topics
+            </Pill>
+            {topics.map((t) => (
+              <Pill key={t} on={!allTopics && sel.includes(t)} onClick={() => toggleTopic(t)}>
+                {t}
+              </Pill>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-[color:var(--m-faint)]">
+            {filtered.length} question{filtered.length === 1 ? "" : "s"} available
+          </p>
+        </div>
+
+        <div>
+          <Label>Number of questions</Label>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1 rounded-lg border border-[color:var(--m-border)] bg-[color:var(--m-surface)]">
+              <button
+                onClick={() => setCount((c) => Math.max(1, c - 1))}
+                aria-label="Fewer questions"
+                className="px-3 py-1.5 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]"
+              >
+                −
+              </button>
+              <span className="w-8 text-center text-sm font-medium text-[color:var(--m-text)]" aria-live="polite">
+                {count}
+              </span>
+              <button
+                onClick={() => setCount((c) => Math.min(20, c + 1))}
+                aria-label="More questions"
+                className="px-3 py-1.5 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]"
+              >
+                +
+              </button>
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={20}
+              value={count}
+              onChange={(e) => setCount(Number(e.target.value))}
+              aria-label="Number of questions"
+              className="min-w-[140px] flex-1 accent-[#2997FF]"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={generate}
+            disabled={filtered.length === 0}
+            className="cursor-pointer rounded-lg border border-[#2997FF] bg-[#2997FF] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
+          >
+            {paper ? "New Paper" : "Generate Paper"}
+          </button>
+          <button
+            onClick={() => window.print()}
+            disabled={!paper}
+            className="cursor-pointer rounded-lg border border-[color:var(--m-border)] px-4 py-2 text-sm text-[color:var(--m-text)] transition hover:border-[color:var(--m-border-strong)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Print / Save PDF
+          </button>
+        </div>
+      </div>
+
+      {paper && meta && (
+        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
+          <header className="border-b-2 border-black pb-4 text-center font-serif">
+            <div className="text-[13px] uppercase tracking-widest text-neutral-600">{SUBJECT_LABEL[meta.subject]}</div>
+            <h2 className="mt-1 text-2xl font-bold text-black">Practice Paper</h2>
+            <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[14px] text-black">
+              <span>{meta.year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}</span>
+              <span>
+                {meta.topics.length === 0
+                  ? "All topics"
+                  : meta.topics.length <= 3
+                    ? meta.topics.join(", ")
+                    : `${meta.topics.length} topics`}
+              </span>
+              <span>
+                {paper.length} question{paper.length === 1 ? "" : "s"}
+              </span>
+              <span className="font-semibold">Total: {meta.total} marks</span>
+              <span>Suggested time: ~{Math.round(meta.total * 1.2)} mins</span>
+            </div>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button
+                className={sheetBtn}
+                onClick={() => setShowMS(Object.fromEntries(paper.map((q) => [q.key, true])))}
+              >
+                Reveal All Mark Schemes
+              </button>
+              <button
+                className={sheetBtn}
+                onClick={() => {
+                  setShowMS({});
+                  setShowModel({});
+                }}
+              >
+                Hide All
+              </button>
+            </div>
+          </header>
+
+          {paper.length < count && (
+            <p className="mt-4 font-sans text-[13px] text-neutral-600 print:hidden">
+              Only {paper.length} matching question{paper.length === 1 ? "" : "s"} available for this selection.
+            </p>
+          )}
+
+          <ol className="mt-8 space-y-9">
+            {paper.map((q, i) => (
+              <li key={q.key} className="m-q">
+                <div className="flex gap-3">
+                  <span className="w-7 shrink-0 font-serif text-[16.5px] font-bold text-black">{i + 1}.</span>
+                  <div className="min-w-0 flex-1 space-y-3">
+                    {q.stem ? (
+                      <div className="flex items-start justify-between gap-3">
+                        <PaperMd className="min-w-0 flex-1">{q.stem}</PaperMd>
+                        {q.parts.every((p) => p.marks === 0) && <Marks n={q.marks} />}
+                      </div>
+                    ) : q.parts.length === 0 ? (
+                      <p className="font-serif text-[15px] italic text-neutral-500">Question text unavailable.</p>
+                    ) : null}
+
+                    {q.parts.map((p, j) => (
+                      <div key={j} className="flex items-start gap-3">
+                        <span className="w-8 shrink-0 font-serif text-[16.5px] text-black">{p.label}</span>
+                        <PaperMd className="min-w-0 flex-1">{p.text}</PaperMd>
+                        <Marks n={p.marks} />
+                      </div>
+                    ))}
+
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        className={sheetBtn}
+                        aria-expanded={!!showModel[q.key]}
+                        onClick={() => setShowModel((s) => ({ ...s, [q.key]: !s[q.key] }))}
+                      >
+                        {showModel[q.key] ? "Hide Model Answer" : "Show Model Answer"}
+                      </button>
+                      <button
+                        className={sheetBtn}
+                        aria-expanded={!!showMS[q.key]}
+                        onClick={() => setShowMS((s) => ({ ...s, [q.key]: !s[q.key] }))}
+                      >
+                        {showMS[q.key] ? "Hide Mark Scheme" : "Show Mark Scheme"}
+                      </button>
+                    </div>
+
+                    {showModel[q.key] && (
+                      <div className="rounded border border-neutral-200 bg-neutral-50 px-4 py-3">
+                        <div className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                          Model answer
+                        </div>
+                        {q.model ? (
+                          <PaperMd>{q.model}</PaperMd>
+                        ) : (
+                          <p className="font-serif text-[15px] italic text-neutral-500">No model answer available.</p>
+                        )}
+                      </div>
+                    )}
+
+                    {showMS[q.key] && (
+                      <div className="rounded border border-neutral-200 border-l-4 border-l-neutral-800 bg-neutral-50 px-4 py-3">
+                        <div className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                          Mark scheme
+                        </div>
+                        {q.ms.length > 0 ? (
+                          <ul className="space-y-1.5">
+                            {q.ms.map((pt, k) => (
+                              <li key={k} className="flex gap-2">
+                                <span aria-hidden className="mt-[11px] h-1 w-1 shrink-0 rounded-full bg-neutral-600" />
+                                <PaperMd className="min-w-0 flex-1">{pt}</PaperMd>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="font-serif text-[15px] italic text-neutral-500">No mark scheme available.</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <section className="mt-10 border-t-2 border-black pt-5 font-sans print:hidden">
+            <div className="text-[12px] font-semibold uppercase tracking-wider text-neutral-600">
+              Score &amp; June 2026 predicted grade
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <label className="flex items-center gap-2 text-[14px] text-black">
+                Your score
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={meta.total}
+                  value={score}
+                  onChange={(e) => setScore(e.target.value)}
+                  className="w-20 rounded border border-neutral-300 bg-white px-2 py-1 text-center text-black outline-none focus:border-[#2997FF]"
+                />
+                <span className="text-neutral-600">/ {meta.total}</span>
+              </label>
+              <span className="text-[14px] text-black">{pct !== null ? `${pct.toFixed(1)}%` : "—"}</span>
+              <span className="text-[14px] text-black">
+                Predicted grade:{" "}
+                <span className="ml-1 text-2xl font-bold">{pct !== null ? gradeFor(meta.subject, pct) : "—"}</span>
+              </span>
+            </div>
+            <p className="mt-3 text-[12px] leading-relaxed text-neutral-500">
+              Your percentage is compared with the June 2026 {SUBJECT_LABEL[meta.subject]} grade boundaries. This is an indicative
+              estimate only, because a practice paper is not a real exam.
+            </p>
+          </section>
+        </article>
+      )}
+    </div>
+  );
+}
+
 export default function Page() {
   const [subject, setSubject] = useState<Subject>("aqa-biology");
   const [year, setYear] = useState<Year>(13);
+  const [view, setView] = useState<View>("chat");
   const [marks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
   const [shuffle, setShuffle] = useState(0);
@@ -643,6 +1104,7 @@ export default function Page() {
   const activeRef = useRef<string | null>(null);
   const draftRef = useRef(0); // bumps when the draft is cleared, so late photos are dropped
   const scrollRef = useRef<HTMLDivElement>(null);
+  const hasContent = !!input.trim() || imgs.length > 0;
 
   const setActive = (id: string | null) => {
     activeRef.current = id;
@@ -700,6 +1162,7 @@ export default function Page() {
     if (ready) setStarters((prev) => samplePrompts(PROMPT_BANK[subject], prev));
   }, [subject, shuffle, ready]);
   useEffect(() => {
+    if (view !== "chat") return;
     const last = msgs[msgs.length - 1];
     if (!last) {
       scrollRef.current?.scrollTo({ top: 0 });
@@ -712,7 +1175,7 @@ export default function Page() {
       // reply arrived (or chat opened): stop at the START of the answer
       document.getElementById(`msg-${last.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, [msgs]);
+  }, [msgs, view]);
 
   const stats = useMemo(
     () =>
@@ -757,6 +1220,7 @@ export default function Page() {
   };
 
   const onPaste = (e: ClipboardEvent) => {
+    if (view !== "chat") return;
     const f = Array.from(e.clipboardData.items)
       .filter((i) => i.type.startsWith("image/"))
       .map((i) => i.getAsFile())
@@ -768,11 +1232,11 @@ export default function Page() {
   };
 
   const onDragOver = (e: DragEvent) => {
-    if (Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault();
+    if (view === "chat" && Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault();
   };
 
   const onDrop = (e: DragEvent) => {
-    if (!e.dataTransfer.files.length) return;
+    if (view !== "chat" || !e.dataTransfer.files.length) return;
     e.preventDefault();
     addFiles(Array.from(e.dataTransfer.files));
   };
@@ -787,9 +1251,10 @@ export default function Page() {
     setShuffle((n) => n + 1);
   };
 
-  /** Back to the welcome screen. Subject, year and theme are kept. */
+  /** Back to the Chat welcome screen. Subject, year and theme are kept. */
   const newChat = () => {
     reset();
+    setView("chat");
     setNav(false);
     setSettingsOpen(false);
   };
@@ -808,6 +1273,7 @@ export default function Page() {
 
   const openChat = (c: SavedChat) => {
     draftRef.current++;
+    setView("chat");
     setSubject(c.subject);
     setMsgs(c.messages);
     setInput("");
@@ -824,6 +1290,7 @@ export default function Page() {
 
   const openEntry = (e: GradedEntry) => {
     draftRef.current++;
+    setView("chat");
     setSubject(e.subject);
     setInput("");
     setImgs([]);
@@ -943,7 +1410,7 @@ export default function Page() {
 
   const sidebar = (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 print:hidden ${
         nav ? "translate-x-0" : "-translate-x-full"
       }`}
     >
@@ -1088,17 +1555,34 @@ export default function Page() {
     <div data-mobic data-theme={theme} style={THEMES[theme] as CSSProperties} className="flex h-dvh bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
       <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
       {sidebar}
-      {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden" onClick={() => setNav(false)} />}
+      {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
 
       <main className="flex min-w-0 flex-1 flex-col" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
-        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[color:var(--m-divider)] px-4">
+        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[color:var(--m-divider)] px-4 print:hidden">
           <button onClick={() => setNav(true)} className="text-[color:var(--m-muted)] md:hidden" aria-label="Open menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div className="min-w-0 truncate text-sm">{SUBJECT_LABEL[subject]}</div>
-          <span className="hidden text-xs text-[color:var(--m-faint)] sm:inline">
+          <div role="tablist" aria-label="View" className="grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-[color:var(--m-surface)] p-0.5">
+            {(["chat", "exam"] as View[]).map((v) => (
+              <button
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={`cursor-pointer whitespace-nowrap rounded-md px-3 py-1 text-xs transition ${
+                  view === v
+                    ? "bg-[color:var(--m-canvas)] font-medium text-[color:var(--m-text)] shadow-sm"
+                    : "text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                }`}
+              >
+                {v === "chat" ? "Chat" : "Exam Papers"}
+              </button>
+            ))}
+          </div>
+          <div className="hidden min-w-0 truncate text-sm lg:block">{SUBJECT_LABEL[subject]}</div>
+          <span className="hidden text-xs text-[color:var(--m-faint)] xl:inline">
             {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -1116,8 +1600,17 @@ export default function Page() {
           </div>
         </header>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-8">
-          <div className={`mx-auto flex max-w-3xl flex-col gap-7 ${msgs.length === 0 ? "min-h-full justify-center" : ""}`}>
+        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8">
+          <div className={view === "exam" ? "" : "hidden"}>
+            <ExamView
+              key={`${subject}-${year}`}
+              subject={subject}
+              year={year}
+              onSwitchToBiology={() => pick("aqa-biology")}
+            />
+          </div>
+
+          <div className={`mx-auto max-w-3xl flex-col gap-7 ${view === "chat" ? "flex" : "hidden"} ${msgs.length === 0 ? "min-h-full justify-center" : ""}`}>
             {msgs.length === 0 && (
               <div className="text-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1200,80 +1693,86 @@ export default function Page() {
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-3">
-          <div className="mx-auto max-w-3xl space-y-2.5">
-            {error && <div className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">{error}</div>}
+        {view === "chat" && (
+          <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-3 print:hidden">
+            <div className="mx-auto max-w-3xl space-y-2.5">
+              {error && <div className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">{error}</div>}
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] uppercase tracking-wider text-[color:var(--m-faint)]">Marks</span>
-              {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] uppercase tracking-wider text-[color:var(--m-faint)]">Marks</span>
+                {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => setMarks(n)}
+                    className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                      marks === n ? "border-ice/50 bg-ice/10 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                    }`}
+                  >
+                    {n === 0 ? "Auto" : `${n}m`}
+                  </button>
+                ))}
+              </div>
+
+              {(imgs.length > 0 || pending > 0) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {imgs.map((u, i) => (
+                    <div key={i} className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-[color:var(--m-border)] object-cover" />
+                      <button
+                        onClick={() => setImgs((p) => p.filter((_, j) => j !== i))}
+                        className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[color:var(--m-border)] bg-[color:var(--m-surface)] text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                        aria-label="Remove image"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  {pending > 0 && (
+                    <span role="status" className="text-xs text-[color:var(--m-muted)]">
+                      Preparing photo...
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-end gap-2 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-2 transition-all duration-200 focus-within:border-[#2997FF]/60 focus-within:ring-4 focus-within:ring-[#2997FF]/10">
+                <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+                <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="9" cy="9" r="1.5" />
+                    <path d="m21 15-4.5-4.5L6 21" />
+                  </svg>
+                </button>
+                <textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      send();
+                    }
+                  }}
+                  rows={2}
+                  placeholder="Ask a question, paste an exam question, or add your answer to get it marked..."
+                  className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
+                />
                 <button
-                  key={n}
-                  onClick={() => setMarks(n)}
-                  className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                    marks === n ? "border-ice/50 bg-ice/10 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                  onClick={() => send()}
+                  disabled={loading || pending > 0 || !hasContent}
+                  className={`rounded-lg border px-4 py-2 text-sm font-medium transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
+                    hasContent
+                      ? "border-[#2997FF] bg-[#2997FF] text-white"
+                      : "border-[color:var(--m-border)] bg-[color:var(--m-btn)] text-[color:var(--m-btn-text)]"
                   }`}
                 >
-                  {n === 0 ? "Auto" : `${n}m`}
+                  Send
                 </button>
-              ))}
-            </div>
-
-            {(imgs.length > 0 || pending > 0) && (
-              <div className="flex flex-wrap items-center gap-2">
-                {imgs.map((u, i) => (
-                  <div key={i} className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-[color:var(--m-border)] object-cover" />
-                    <button
-                      onClick={() => setImgs((p) => p.filter((_, j) => j !== i))}
-                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[color:var(--m-border)] bg-[color:var(--m-surface)] text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
-                      aria-label="Remove image"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-                {pending > 0 && (
-                  <span role="status" className="text-xs text-[color:var(--m-muted)]">
-                    Preparing photo...
-                  </span>
-                )}
               </div>
-            )}
-
-            <div className="flex items-end gap-2 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-2 focus-within:border-[color:var(--m-border-strong)]">
-              <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-              <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <circle cx="9" cy="9" r="1.5" />
-                  <path d="m21 15-4.5-4.5L6 21" />
-                </svg>
-              </button>
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    send();
-                  }
-                }}
-                rows={2}
-                placeholder="Ask a question, paste an exam question, or add your answer to get it marked..."
-                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
-              />
-              <button
-                onClick={() => send()}
-                disabled={loading || pending > 0 || (!input.trim() && !imgs.length)}
-                className="rounded-lg border border-[color:var(--m-border)] bg-[color:var(--m-btn)] px-4 py-2 text-sm font-medium text-[color:var(--m-btn-text)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
-              >
-                Send
-              </button>
             </div>
           </div>
-        </div>
+        )}
       </main>
       {settingsOpen && <SettingsModal theme={theme} onTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
     </div>
