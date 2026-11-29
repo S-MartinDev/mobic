@@ -214,7 +214,6 @@ function cleanTexFields(d: ExaminerResponse): ExaminerResponse {
     ...d,
     explanation: d.explanation ? wrapBareTex(d.explanation) : d.explanation,
     working: d.working ? wrapBareTex(d.working) : d.working,
-    workedExample: d.workedExample ? wrapBareTex(d.workedExample) : d.workedExample,
     summary: d.summary ? wrapBareTex(d.summary) : d.summary,
     markScheme: d.markScheme?.map(wrapBareTex) ?? [],
     examinerTraps: d.examinerTraps?.map(wrapBareTex) ?? [],
