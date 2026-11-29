@@ -947,7 +947,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 7,
     question: "Given that $I=\\\\int \\\\ln(x^2+1)\\\\,\\\\mathrm{d}x$, (a) use integration by parts to obtain an expression for $I$. [4 marks] (b) Hence evaluate $\\\\int_0^1\\\\ln(x^2+1)\\\\,\\\\mathrm{d}x$ exactly. [3 marks]",
     modelAnswer: "(a) Let $u=\\\\ln(x^2+1)$ and $\\\\mathrm{d}v=\\\\mathrm{d}x$. Then $I=x\\\\ln(x^2+1)-2\\\\int\\\\frac{x^2}{x^2+1}\\\\,\\\\mathrm{d}x=x\\\\ln(x^2+1)-2x+2\\\\tan^{-1}x+C$. (b) The required integral is $\\\\ln2-2+\\\\frac{\\\\pi}{2}$.",
-    markScheme": [
+    markScheme: [
       "M1: Correct integration by parts.",
       "A1: Obtains $x\\\\ln(x^2+1)-2\\\\int\\\\frac{x^2}{x^2+1}\\\\,\\\\mathrm{d}x$.",
       "M1: Correct algebraic division and integration.",
@@ -964,7 +964,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 8,
     question: "Evaluate $\\\\int\\\\frac{3x+7}{(x+1)(x+2)^2}\\\\,\\\\mathrm{d}x$ using partial fractions. [8 marks]",
     modelAnswer: "Let $\\\\frac{3x+7}{(x+1)(x+2)^2}=\\\\frac{A}{x+1}+\\\\frac{B}{x+2}+\\\\frac{C}{(x+2)^2}$. Comparing coefficients gives $A=4$, $B=-4$, $C=-1$. Therefore the integral is $4\\\\ln|x+1|-4\\\\ln|x+2|+\\\\frac1{x+2}+C$.",
-    markScheme": [
+    markScheme: [
       "M1: Correct partial fraction decomposition.",
       "M1: Clears denominators.",
       "A1: Obtains $A=4$.",
@@ -982,7 +982,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 9,
     question: "A curve is defined parametrically by $x=t^2+1$ and $y=t^3-3t$. (a) Find an expression for the area between the curve, the $x$-axis and the lines $t=0$ and $t=\\\\sqrt3$. [5 marks] (b) Determine the exact value of this area. [4 marks]",
     modelAnswer: "The area is $\\\\int y\\\\frac{\\\\mathrm{d}x}{\\\\mathrm{d}t}\\\\,\\\\mathrm{d}t=\\\\int_0^{\\\\sqrt3}(t^3-3t)(2t)\\\\,\\\\mathrm{d}t=\\\\int_0^{\\\\sqrt3}(2t^4-6t^2)\\\\,\\\\mathrm{d}t$. An antiderivative is $\\\\frac25t^5-2t^3$. Its value is $\\\\frac{18\\\\sqrt3}{5}-6\\\\sqrt3=-\\\\frac{12\\\\sqrt3}{5}$. The geometric area is $\\\\frac{12\\\\sqrt3}{5}$.",
-    markScheme": [
+    markScheme: [
       "M1: Uses $\\\\int y\\\\frac{\\\\mathrm{d}x}{\\\\mathrm{d}t}\\\\,\\\\mathrm{d}t$.",
       "A1: Correct transformed integrand.",
       "M1: Correct integration.",
@@ -999,7 +999,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     question: "The curves $y=x^2$ and $y=2x+3$ intersect at two points. (a) Find their points of intersection. [3 marks] (b) Calculate the exact area enclosed between the curves. [4 marks] (c) Find the value of $k$ for which the line $y=k$ divides this enclosed area into two equal areas. [3 marks]",
     svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><path d=\"M25 170 L300 170 M55 185 L55 15\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M55 120 Q115 -15 175 120 Q205 185 250 120\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M55 155 L250 20\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M95 127 L95 127\" fill=\"#e5e5e5\"/><text x=\"285\" y=\"185\" font-size=\"12\" fill=\"#000000\">x</text><text x=\"42\" y=\"17\" font-size=\"12\" fill=\"#000000\">y</text><text x=\"220\" y=\"35\" font-size=\"12\" fill=\"#000000\">y=2x+3</text><text x=\"185\" y=\"115\" font-size=\"12\" fill=\"#000000\">y=x²</text></svg>",
     modelAnswer: "(a) $x^2=2x+3$ gives $x=-1,3$, so the intersections are $(-1,1)$ and $(3,9)$. (b) Area $=\\\\int_{-1}^3(2x+3-x^2)\\\\,\\\\mathrm{d}x=\\\\frac{32}{3}$. (c) The question requires solving $\\\\int_{-1}^{a}(2x+3-x^2)\\\\,\\\\mathrm{d}x=\\\\frac{16}{3}$ and then setting $k=2a+3$ or $k=a^2$ at the appropriate horizontal cut. This is not a well-defined horizontal division because the line intersects the curves differently across the region.",
-    markScheme": [
+    markScheme: [
       "M1: Forms the intersection equation.",
       "A1: Correct intersection coordinates.",
       "M1: Correct area integral.",
@@ -1016,7 +1016,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 8,
     question: "A particle moves along a straight line such that its displacement $x$ metres from a fixed point at time $t$ seconds satisfies $\\\\frac{\\\\mathrm{d}x}{\\\\mathrm{d}t}=\\\\frac{6t}{x+2}$. Given that $x=2$ when $t=0$, (a) find $x$ in terms of $t$. [5 marks] (b) Find the velocity when $t=2$. [3 marks]",
     modelAnswer: "(a) Separating gives $(x+2)\\\\,\\\\mathrm{d}x=6t\\\\,\\\\mathrm{d}t$. Integrating: $\\\\frac{x^2}{2}+2x=3t^2+C$. At $t=0,x=2$, so $C=6$. Hence $(x+2)^2=6t^2+10$ and $x=\\\\sqrt{6t^2+10}-2$. (b) Velocity is $\\\\frac{12}{\\\\sqrt{34}}=\\\\frac{6\\\\sqrt{34}}{17}$ m s$^{-1}$.",
-    markScheme": [
+    markScheme: [
       "M1: Separates variables.",
       "M1: Integrates both sides.",
       "A1: Correct integrated equation.",
@@ -1034,7 +1034,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 9,
     question: "A population $P$ satisfies the differential equation $\\\\frac{\\\\mathrm{d}P}{\\\\mathrm{d}t}=kP(1-\\\\frac{P}{1000})$, where $k>0$. (a) Separate the variables and obtain a partial fraction decomposition. [4 marks] (b) Given that $P=100$ when $t=0$, show that $P=\\\\frac{1000}{1+9\\\\mathrm{e}^{-kt}}$. [3 marks] (c) Explain the limiting behaviour as $t\\\\to\\\\infty$. [2 marks]",
     modelAnswer: "(a) $\\\\frac{1000}{P(1000-P)}\\\\,\\\\mathrm{d}P=k\\\\,\\\\mathrm{d}t$. The fraction equals $\\\\frac1P+\\\\frac1{1000-P}$. (b) Integration gives $\\\\ln\\\\frac{P}{1000-P}=kt+C$. The initial condition gives $C=-\\\\ln9$. Rearrangement gives $P=\\\\frac{1000}{1+9e^{-kt}}$. (c) As $t\\\\to\\\\infty$, $e^{-kt}\\\\to0$, so $P\\\\to1000$.",
-    markScheme": [
+    markScheme: [
       "M1: Correct separation.",
       "M1: Partial fraction decomposition.",
       "A1: Correct logarithmic integration.",
@@ -1052,7 +1052,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 8,
     question: "A substance decays according to $\\\\frac{\\\\mathrm{d}N}{\\\\mathrm{d}t}=-kN^2$, where $k>0$. Initially $N=40$. After 3 hours, $N=10$. (a) Find $k$. [4 marks] (b) Determine the time taken for $N$ to decrease to 2. [4 marks]",
     modelAnswer: "Separating gives $N^{-2}\\\\,\\\\mathrm{d}N=-k\\\\,\\\\mathrm{d}t$. Integration gives $-1/N=-kt+C$, so $1/N=kt+1/40$. At $t=3,N=10$: $1/10=3k+1/40$, hence $k=1/40$. For $N=2$, $1/2=t/40+1/40$, so $t=19$ hours.",
-    markScheme": [
+    markScheme: [
       "M1: Separates variables.",
       "M1: Integrates correctly.",
       "A1: Uses initial condition.",
@@ -1070,7 +1070,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 9,
     question: "The rate of change of temperature $T$ of an object in surroundings of constant temperature $20^\\\\circ$C is modelled by $\\\\frac{\\\\mathrm{d}T}{\\\\mathrm{d}t}=-k(T-20)$. Initially $T=100$. After 5 minutes, $T=60$. (a) Find an expression for $T$ in terms of $t$. [5 marks] (b) Find the time at which the temperature reaches $30^\\\\circ$C. [2 marks] (c) Explain why the model predicts that the temperature never reaches $20^\\\\circ$C in finite time. [2 marks]",
     modelAnswer: "(a) $T-20=80e^{-kt}$. Since $40=80e^{-5k}$, $k=\\\\frac{\\\\ln2}{5}$. Thus $T=20+80e^{-t\\\\ln2/5}$. (b) $10=80e^{-t\\\\ln2/5}$, giving $t=15$ minutes. (c) For every finite $t$, $e^{-kt}>0$, so $T>20$.",
-    markScheme": [
+    markScheme: [
       "M1: Separates variables.",
       "M1: Integrates.",
       "A1: Correct general solution.",
@@ -1089,7 +1089,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 10,
     question: "A curve satisfies $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}x}=\\\\frac{1+y^2}{1+x^2}$. Given that $y=0$ when $x=1$, (a) solve the differential equation. [6 marks] (b) Determine the first positive value of $x$ for which $y=1$. [2 marks] (c) State the domain on which your solution is valid. [2 marks]",
     modelAnswer: "(a) $\\\\frac{\\\\mathrm{d}y}{1+y^2}=\\\\frac{\\\\mathrm{d}x}{1+x^2}$. Hence $\\\\tan^{-1}y=\\\\tan^{-1}x+C$. At $(1,0)$, $C=-\\\\pi/4$. Thus $y=\\\\tan(\\\\tan^{-1}x-\\\\pi/4)=\\\\frac{x-1}{x+1}$. (b) Setting $y=1$ gives $x-1=x+1$, which is impossible. (c) The rational expression is defined for $x\\\\ne-1$.",
-    markScheme": [
+    markScheme: [
       "M1: Separates variables.",
       "M1: Integrates inverse tangent forms.",
       "A1: Obtains the integration constant.",
@@ -1108,7 +1108,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 8,
     question: "A particle moves in three dimensions. Its position vector at time $t$ is $\\\\mathbf r=(2t+1)\\\\mathbf i+(t^2-3)\\\\mathbf j+(4-t)\\\\mathbf k$. (a) Find its velocity vector. [2 marks] (b) Find the speed when $t=2$. [2 marks] (c) Find the acute angle between its velocity vector at $t=2$ and the vector $\\\\mathbf a=2\\\\mathbf i+\\\\mathbf j-2\\\\mathbf k$. [4 marks]",
     modelAnswer: "(a) $\\\\mathbf v=2\\\\mathbf i+2t\\\\mathbf j-\\\\mathbf k$. (b) At $t=2$, $\\\\mathbf v=2\\\\mathbf i+4\\\\mathbf j-\\\\mathbf k$, so speed $=\\\\sqrt{21}$. (c) Dot product $=4+4+2=10$. Magnitudes are $\\\\sqrt{21}$ and $3$. Thus $\\\\cos\\\\theta=\\\\frac{10}{3\\\\sqrt{21}}$.",
-    markScheme": [
+    markScheme: [
       "M1: Differentiates position vector.",
       "A1: Correct velocity.",
       "M1: Substitutes $t=2$ and calculates magnitude.",
@@ -1127,7 +1127,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 9,
     question: "The points $A$, $B$ and $C$ have position vectors $2\\\\mathbf i-\\\\mathbf j+3\\\\mathbf k$, $5\\\\mathbf i+2\\\\mathbf j-\\\\mathbf k$ and $-\\\\mathbf i+5\\\\mathbf j+5\\\\mathbf k$ respectively. (a) Show that $A$, $B$ and $C$ are collinear. [4 marks] (b) Find the ratio in which $B$ divides $AC$. [3 marks] (c) Find the position vector of the midpoint of $AC$. [2 marks]",
     modelAnswer: "(a) $\\\\overrightarrow{AB}=3\\\\mathbf i+3\\\\mathbf j-4\\\\mathbf k$. $\\\\overrightarrow{AC}=-3\\\\mathbf i+6\\\\mathbf j+2\\\\mathbf k$. These are not scalar multiples, so the points are not collinear. (b) No division ratio exists. (c) Midpoint position vector is $\\\\frac12(\\\\mathbf a+\\\\mathbf c)=\\\\frac12\\\\mathbf i+2\\\\mathbf j+4\\\\mathbf k$.",
-    markScheme": [
+    markScheme: [
       "M1: Calculates $\\\\overrightarrow{AB}$.",
       "M1: Calculates $\\\\overrightarrow{AC}$.",
       "A1: Correctly tests scalar proportionality.",
@@ -1145,7 +1145,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 10,
     question: "In a tetrahedron $OABC$, the position vectors of $A$, $B$ and $C$ are $\\\\mathbf a$, $\\\\mathbf b$ and $\\\\mathbf c$. Point $P$ divides $AB$ in the ratio $2:1$, and point $Q$ divides $OC$ in the ratio $1:2$. (a) Express $\\\\overrightarrow{OP}$ and $\\\\overrightarrow{OQ}$ in terms of $\\\\mathbf a$, $\\\\mathbf b$ and $\\\\mathbf c$. [4 marks] (b) Find the position vector of the midpoint of $PQ$. [2 marks] (c) Given $\\\\mathbf a=2\\\\mathbf i$, $\\\\mathbf b=3\\\\mathbf j$ and $\\\\mathbf c=6\\\\mathbf k$, find the length of $PQ$. [4 marks]",
     modelAnswer: "(a) $\\\\overrightarrow{OP}=\\\\frac13\\\\mathbf a+\\\\frac23\\\\mathbf b$, and $\\\\overrightarrow{OQ}=\\\\frac13\\\\mathbf c$. (b) Midpoint is $\\\\frac16\\\\mathbf a+\\\\frac13\\\\mathbf b+\\\\frac16\\\\mathbf c$. (c) $P=(\\\\frac23,2,0)$ and $Q=(0,0,2)$. Therefore $PQ=\\\\sqrt{\\\\frac49+4+4}=\\\\frac{\\\\sqrt{76}}3=\\\\frac{2\\\\sqrt{19}}3$.",
-    markScheme": [
+    markScheme: [
       "M1: Correct section formula for $P$.",
       "A1: $\\\\frac13\\\\mathbf a+\\\\frac23\\\\mathbf b$.",
       "A1: $\\\\frac13\\\\mathbf c$.",
@@ -1165,7 +1165,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     question: "A parallelogram $OABC$ has adjacent sides $\\\\overrightarrow{OA}=3\\\\mathbf i+\\\\mathbf j-2\\\\mathbf k$ and $\\\\overrightarrow{OC}=\\\\mathbf i+4\\\\mathbf j+\\\\mathbf k$. (a) Find the position vector of $B$. [2 marks] (b) Find the angle $AOC$. [3 marks] (c) Find the area of the parallelogram. [4 marks]",
     svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><path d=\"M55 150 L150 115 L255 145 L160 180 Z\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"#e5e5e5\"/><path d=\"M55 150 L255 145 M55 150 L150 115\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><text x=\"42\" y=\"165\" font-size=\"12\" fill=\"#000000\">O</text><text x=\"147\" y=\"108\" font-size=\"12\" fill=\"#000000\">A</text><text x=\"260\" y=\"150\" font-size=\"12\" fill=\"#000000\">B</text><text x=\"160\" y=\"194\" font-size=\"12\" fill=\"#000000\">C</text></svg>",
     modelAnswer: "(a) $\\\\overrightarrow{OB}=4\\\\mathbf i+5\\\\mathbf j-\\\\mathbf k$. (b) Dot product $=3+4-2=5$. Magnitudes are $\\\\sqrt{14}$ and $\\\\sqrt{18}$. Hence $\\\\cos\\\\theta=\\\\frac5{\\\\sqrt{252}}=\\\\frac5{6\\\\sqrt7}$. (c) Area $=|\\\\mathbf a||\\\\mathbf c|\\\\sin\\\\theta=\\\\sqrt{252-25}=\\\\sqrt{227}$.",
-    markScheme": [
+    markScheme: [
       "M1: Adds adjacent vectors.",
       "A1: Correct position vector.",
       "M1: Calculates dot product and magnitudes.",
@@ -1184,7 +1184,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 10,
     question: "The lines $l_1$ and $l_2$ have vector equations $\\\\mathbf r=(1,2,-1)+\\\\lambda(2,-1,3)$ and $\\\\mathbf r=(5,-2,5)+\\\\mu(1,2,-1)$. (a) Determine whether the lines intersect. [5 marks] (b) If they intersect, find the exact point of intersection and the acute angle between the lines. [5 marks]",
     modelAnswer: "(a) Equating coordinates gives $1+2\\\\lambda=5+\\\\mu$, $2-\\\\lambda=-2+2\\\\mu$, $-1+3\\\\lambda=5-\\\\mu$. Solving gives $\\\\lambda=2$, $\\\\mu=1$. (b) The point is $(5,0,5)$. Direction vectors have dot product $2-2-3=-3$, and magnitudes $\\\\sqrt{14}$ and $\\\\sqrt6$. Thus $\\\\cos\\\\theta=\\\\frac3{\\\\sqrt{84}}=\\\\frac3{2\\\\sqrt{21}}$.",
-    markScheme": [
+    markScheme: [
       "M1: Equates corresponding components.",
       "M1: Forms simultaneous equations.",
       "A1: Obtains $\\\\lambda=2$.",
@@ -1204,7 +1204,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 7,
     question: "The parametric equations of a curve are $x=2\\\\cos t$ and $y=3\\\\sin t$, where $0\\\\leq t\\\\leq\\\\pi$. (a) Eliminate the parameter to obtain a Cartesian equation. [3 marks] (b) State the domain and range of the curve. [2 marks] (c) Find the gradient at $t=\\\\frac{\\\\pi}{4}$. [2 marks]",
     modelAnswer: "(a) $\\\\frac{x^2}{4}+\\\\frac{y^2}{9}=1$. (b) $-2\\\\leq x\\\\leq2$ and $0\\\\leq y\\\\leq3$. (c) $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}x}=\\\\frac{3\\\\cos t}{-2\\\\sin t}=-\\\\frac32\\\\cot t$, giving $-\\\\frac32$.",
-    markScheme": [
+    markScheme: [
       "M1: Uses $\\\\sin^2t+\\\\cos^2t=1$.",
       "A1: Correct Cartesian equation.",
       "A1: Correct restrictions.",
@@ -1220,7 +1220,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 8,
     question: "A curve is defined by $x=2\\\\tan t$ and $y=3\\\\sec t$, where $-\\\\frac{\\\\pi}{2}<t<\\\\frac{\\\\pi}{2}$. (a) Eliminate the parameter. [3 marks] (b) State the Cartesian domain and range. [2 marks] (c) Find the equations of the tangent and normal at $t=\\\\frac{\\\\pi}{4}$. [3 marks]",
     modelAnswer: "(a) $\\\\frac{y^2}{9}-\\\\frac{x^2}{4}=1$. (b) $x\\\\in\\\\mathbb R$ and $y\\\\geq3$. (c) At $t=\\\\pi/4$, the point is $(2,3\\\\sqrt2)$. The gradient is $\\\\frac{3\\\\sec t\\\\tan t}{2\\\\sec^2t}=\\\\frac32\\\\sin t=\\\\frac{3\\\\sqrt2}{4}$. Tangent: $y-3\\\\sqrt2=\\\\frac{3\\\\sqrt2}{4}(x-2)$. Normal gradient $=-\\\\frac{4}{3\\\\sqrt2}$.",
-    markScheme": [
+    markScheme: [
       "M1: Uses $\\\\sec^2t-\\\\tan^2t=1$.",
       "A1: Correct Cartesian equation.",
       "A1: Correct domain and range.",
@@ -1238,7 +1238,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 9,
     question: "The curve $C$ has parametric equations $x=t^2-4t$ and $y=t^3-3t^2$. (a) Find the coordinates of the points where $C$ intersects the coordinate axes. [4 marks] (b) Find the equation of the tangent at the point corresponding to $t=2$. [3 marks] (c) Determine whether the tangent is parallel to the line $3x-y+5=0$. [2 marks]",
     modelAnswer: "(a) $x=0$ gives $t=0,4$, producing $(0,0)$ and $(0,16)$. $y=0$ gives $t=0,3$, producing $(0,0)$ and $(-3,0)$. (b) At $t=2$, $(x,y)=(-4,-4)$. $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}x}=\\\\frac{3t^2-6t}{2t-4}$, which is undefined at $t=2$. The tangent is vertical: $x=-4$. (c) The given line has gradient $3$, so they are not parallel.",
-    markScheme": [
+    markScheme: [
       "M1: Solves $x=0$.",
       "A1: Correct points on the $y$-axis.",
       "M1: Solves $y=0$.",
@@ -1257,7 +1257,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 10,
     question: "A curve is defined by $x=\\\\mathrm{e}^{2t}$ and $y=t\\\\mathrm{e}^{-t}$. (a) Eliminate the parameter to obtain $y$ as a function of $x$. [3 marks] (b) Find the exact coordinates of the stationary point. [3 marks] (c) Determine whether the stationary point is a maximum or minimum. [4 marks]",
     modelAnswer: "(a) $t=\\\\frac12\\\\ln x$, so $y=\\\\frac{\\\\ln x}{2\\\\sqrt{x}}$. (b) Differentiating gives $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}x}=\\\\frac14x^{-3/2}(2-\\\\ln x)$. Thus $\\\\ln x=2$, $x=e^2$ and $y=e^{-1}$. (c) Differentiating again and evaluating at $x=e^2$ gives $\\\\frac{\\\\mathrm{d}^2y}{\\\\mathrm{d}x^2}=-\\\\frac1{4e^5}<0$, so the point is a maximum.",
-    markScheme": [
+    markScheme: [
       "M1: Eliminates parameter.",
       "A1: Correct Cartesian expression.",
       "M1: Differentiates correctly.",
@@ -1276,7 +1276,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 8,
     question: "The curve $C$ is given by $x=3t-t^3$ and $y=3t^2$. (a) Find all values of $t$ for which the tangent to $C$ is horizontal. [3 marks] (b) Determine whether any points on $C$ have a vertical tangent. [3 marks] (c) Explain the behaviour of the curve at $t=1$. [2 marks]",
     modelAnswer: "(a) $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}x}=\\\\frac{6t}{3-3t^2}$. The gradient is zero when $t=0$, giving $(0,0)$. (b) The denominator is zero when $t=\\\\pm1$, while the numerator is non-zero. Thus vertical tangents occur at $t=1$ and $t=-1$. (c) At $t=1$, the point is $(2,3)$ and the tangent is vertical.",
-    markScheme": [
+    markScheme: [
       "M1: Forms derivative ratio.",
       "A1: Finds horizontal tangent condition.",
       "A1: $t=0$.",
@@ -1294,7 +1294,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 9,
     question: "Express $\\\\frac{2x^3+5x^2+4x+7}{(x-1)(x^2+1)}$ in partial fractions, in the form $A+\\\\frac{B}{x-1}+\\\\frac{Cx+D}{x^2+1}$. [9 marks]",
     modelAnswer: "Polynomial division gives quotient $2x+7$ and remainder $13x+14$. Decomposing the remainder gives $\\\\frac{13x+14}{(x-1)(x^2+1)}=\\\\frac{27/2}{x-1}+\\\\frac{-11x/2-13/2}{x^2+1}$. Therefore $A=2x+7$, $B=27/2$, $C=-11/2$, $D=-13/2$.",
-    markScheme": [
+    markScheme: [
       "M1: Recognises improper fraction.",
       "M1: Performs polynomial division.",
       "A1: Quotient $2x+7$.",
@@ -1313,7 +1313,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     marks: 10,
     question: "Given that $f(x)=2x^3+ax^2+bx+6$ has a factor $(x-2)$ and leaves remainder $-6$ when divided by $(x+1)$, (a) determine $a$ and $b$. [5 marks] (b) Factorise $f(x)$ completely. [3 marks] (c) Hence solve $f(x)=0$. [2 marks]",
     modelAnswer: "(a) $f(2)=0$ gives $2a+b=-10$. $f(-1)=-6$ gives $a-b=2$. Solving gives $a=-8/3$ and $b=-14/3$. (b) $f(x)=2x^3-\\\\frac83x^2-\\\\frac{14}3x+6=\\\\frac23(3x-2)(x-3)(x+1)$. (c) $x=\\\\frac23,3,-1$.",
-    markScheme": [
+    markScheme: [
       "M1: Uses factor theorem.",
       "A1: Correct first equation.",
       "M1: Uses remainder theorem.",
@@ -1330,9 +1330,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 8,
-    question": "Find the partial fraction decomposition of $\\\\frac{3x^2+5x+4}{(x-1)^2(x+2)}$, expressing your answer in the form $\\\\frac{A}{x-1}+\\\\frac{B}{(x-1)^2}+\\\\frac{C}{x+2}$. [8 marks]",
+    question: "Find the partial fraction decomposition of $\\\\frac{3x^2+5x+4}{(x-1)^2(x+2)}$, expressing your answer in the form $\\\\frac{A}{x-1}+\\\\frac{B}{(x-1)^2}+\\\\frac{C}{x+2}$. [8 marks]",
     modelAnswer: "Let the expression equal the required decomposition. Clearing denominators and substituting $x=1$ gives $B=4/3$. Substituting $x=-2$ gives $C=2/3$. Comparing the coefficient of $x^2$ gives $A=7/3$. Therefore the decomposition is $\\\\frac{7}{3(x-1)}+\\\\frac4{3(x-1)^2}+\\\\frac2{3(x+2)}$.",
-    markScheme": [
+    markScheme: [
       "M1: Sets up decomposition.",
       "M1: Clears denominators.",
       "A1: Finds $B=4/3$.",
@@ -1348,9 +1348,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 9,
-    question": "The function $f(x)=x^3-4x-1$ has a root in the interval $(2,3)$. (a) Verify that the interval contains a root using a change-of-sign argument. [2 marks] (b) Starting with $x_0=2.1$, perform two Newton-Raphson iterations to obtain $x_2$ to 5 decimal places. [4 marks] (c) Explain why Newton-Raphson iteration may fail if an initial approximation is chosen sufficiently close to a stationary point of $f$. [3 marks]",
+    question: "The function $f(x)=x^3-4x-1$ has a root in the interval $(2,3)$. (a) Verify that the interval contains a root using a change-of-sign argument. [2 marks] (b) Starting with $x_0=2.1$, perform two Newton-Raphson iterations to obtain $x_2$ to 5 decimal places. [4 marks] (c) Explain why Newton-Raphson iteration may fail if an initial approximation is chosen sufficiently close to a stationary point of $f$. [3 marks]",
     modelAnswer: "(a) $f(2)=-1$ and $f(3)=14$, so a root lies in $(2,3)$. (b) $f'(x)=3x^2-4$. $x_1=2.1-\\\\frac{f(2.1)}{f'(2.1)}=2.1-\\\\frac{-0.139}{9.23}=2.11506$. Then $x_2=2.11506-\\\\frac{f(2.11506)}{f'(2.11506)}\\\\approx2.11491$. (c) If $f'(x_n)$ is close to zero, the Newton-Raphson correction becomes very large, potentially sending the next approximation far from the root or causing divergence.",
-    markScheme": [
+    markScheme: [
       "M1: Evaluates function at endpoints.",
       "A1: Correct sign change.",
       "M1: Differentiates correctly.",
@@ -1368,9 +1368,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 8,
-    question": "Consider the iteration $x_{n+1}=g(x_n)$, where $g(x)=\\\\frac12(\\\\cos x+2)$. (a) Show that any fixed point satisfies $2x=\\\\cos x+2$. [2 marks] (b) Show that the iteration is convergent for all initial values in $[0,2]$. [4 marks] (c) Explain why the fixed point is unique in this interval. [2 marks]",
+    question: "Consider the iteration $x_{n+1}=g(x_n)$, where $g(x)=\\\\frac12(\\\\cos x+2)$. (a) Show that any fixed point satisfies $2x=\\\\cos x+2$. [2 marks] (b) Show that the iteration is convergent for all initial values in $[0,2]$. [4 marks] (c) Explain why the fixed point is unique in this interval. [2 marks]",
     modelAnswer: "(a) At a fixed point $x=g(x)$, giving $2x=\\\\cos x+2$. (b) $g'(x)=-\\\\frac12\\\\sin x$, so $|g'(x)|\\\\leq\\\\frac12<1$. Also $g([0,2])\\\\subset[0,2]$, so the iteration converges. (c) Since $g$ is a contraction on the interval, it has at most one fixed point.",
-    markScheme": [
+    markScheme: [
       "M1: Uses fixed-point condition.",
       "A1: Correct equation.",
       "M1: Differentiates $g$.",
@@ -1386,9 +1386,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 9,
-    question": "The equation $x^3-2x-5=0$ has a root in $(2,3)$. (a) Show that the root lies in $(2,3)$. [2 marks] (b) Use the Newton-Raphson method with initial value $x_0=2.1$ to calculate $x_2$ to 6 decimal places. [5 marks] (c) Explain why choosing $x_0$ such that $f'(x_0)=0$ makes the iteration undefined. [2 marks]",
+    question: "The equation $x^3-2x-5=0$ has a root in $(2,3)$. (a) Show that the root lies in $(2,3)$. [2 marks] (b) Use the Newton-Raphson method with initial value $x_0=2.1$ to calculate $x_2$ to 6 decimal places. [5 marks] (c) Explain why choosing $x_0$ such that $f'(x_0)=0$ makes the iteration undefined. [2 marks]",
     modelAnswer: "(a) $f(2)=-1$ and $f(3)=16$. (b) $f'(x)=3x^2-2$. $x_1=2.1-\\\\frac{-1.439}{11.23}=2.228139$. Then $x_2=2.228139-\\\\frac{(2.228139)^3-2(2.228139)-5}{3(2.228139)^2-2}\\\\approx2.094552$. (c) The iteration requires division by $f'(x_0)$, so a zero derivative gives division by zero.",
-    markScheme": [
+    markScheme: [
       "M1: Evaluates endpoints.",
       "A1: Correct sign change.",
       "M1: Finds derivative.",
@@ -1405,9 +1405,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 8,
-    question": "An iterative process is defined by $x_{n+1}=\\\\frac12(x_n+\\\\frac6{x_n})$. (a) Show that the positive fixed point is $\\\\sqrt6$. [2 marks] (b) Show that $x_{n+1}^2-6=\\\\frac{(x_n^2-6)^2}{4x_n^2}$. [3 marks] (c) Hence explain why the iteration converges to $\\\\sqrt6$ for all $x_0>0$. [3 marks]",
+    question: "An iterative process is defined by $x_{n+1}=\\\\frac12(x_n+\\\\frac6{x_n})$. (a) Show that the positive fixed point is $\\\\sqrt6$. [2 marks] (b) Show that $x_{n+1}^2-6=\\\\frac{(x_n^2-6)^2}{4x_n^2}$. [3 marks] (c) Hence explain why the iteration converges to $\\\\sqrt6$ for all $x_0>0$. [3 marks]",
     modelAnswer: "(a) $x=\\\\frac12(x+6/x)$ gives $x^2=6$. (b) Squaring the iteration gives $x_{n+1}^2=\\\\frac14(x_n^2+12+36/x_n^2)$. Subtracting 6 gives $\\\\frac{(x_n^2-6)^2}{4x_n^2}$. (c) The error in the squared values is non-negative and decreases rapidly near the fixed point. The iteration is the Babylonian method for $\\\\sqrt6$, which converges for positive initial values.",
-    markScheme": [
+    markScheme: [
       "M1: Applies fixed-point condition.",
       "A1: $x=\\\\sqrt6$.",
       "M1: Squares iteration.",
@@ -1423,10 +1423,10 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 12,
     topic: "Pure Mathematics",
     marks: 7,
-    question": "A sector of a circle has radius $6$ cm and angle $\\\\frac{2\\\\pi}{3}$ radians. (a) Find the arc length and perimeter of the sector. [3 marks] (b) Find the area of the sector. [2 marks] (c) Find the area and perimeter of the minor segment formed by the chord joining the endpoints of the arc. [2 marks]",
+    question: "A sector of a circle has radius $6$ cm and angle $\\\\frac{2\\\\pi}{3}$ radians. (a) Find the arc length and perimeter of the sector. [3 marks] (b) Find the area of the sector. [2 marks] (c) Find the area and perimeter of the minor segment formed by the chord joining the endpoints of the arc. [2 marks]",
     svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><path d=\"M85 155 L205 155 A120 120 0 0 0 25 51 Z\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"#e5e5e5\"/><path d=\"M85 155 L205 155 M85 155 L25 51\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><text x=\"91\" y=\"174\" font-size=\"12\" fill=\"#000000\">6 cm</text><text x=\"111\" y=\"128\" font-size=\"12\" fill=\"#000000\">2π/3</text><text x=\"15\" y=\"40\" font-size=\"12\" fill=\"#000000\">A</text><text x=\"211\" y=\"159\" font-size=\"12\" fill=\"#000000\">B</text></svg>",
     modelAnswer: "(a) Arc length $=6\\\\times\\\\frac{2\\\\pi}{3}=4\\\\pi$. Perimeter $=12+4\\\\pi$. (b) Sector area $=\\\\frac12(36)(\\\\frac{2\\\\pi}{3})=12\\\\pi$. (c) Chord length $=2(6)\\\\sin(\\\\pi/3)=6\\\\sqrt3$. Minor segment area $=12\\\\pi-\\\\frac12(36)\\\\sin(2\\\\pi/3)=12\\\\pi-9\\\\sqrt3$. Segment perimeter $=4\\\\pi+6\\\\sqrt3$.",
-    markScheme": [
+    markScheme: [
       "M1: Arc length formula.",
       "A1: $4\\\\pi$.",
       "A1: Perimeter $12+4\\\\pi$.",
@@ -1442,9 +1442,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 12,
     topic: "Pure Mathematics",
     marks: 8,
-    question": "A circle has radius $10$ cm. A chord subtends an angle of $\\\\frac{\\pi}{3}$ radians at the centre. (a) Find the exact length of the chord. [2 marks] (b) Find the area of the minor segment. [3 marks] (c) Find the perimeter of the minor segment. [3 marks]",
+    question: "A circle has radius $10$ cm. A chord subtends an angle of $\\\\frac{\\pi}{3}$ radians at the centre. (a) Find the exact length of the chord. [2 marks] (b) Find the area of the minor segment. [3 marks] (c) Find the perimeter of the minor segment. [3 marks]",
     modelAnswer: "(a) Chord length $=20\\\\sin(\\\\pi/6)=10$ cm. (b) Sector area $=\\\\frac12(100)(\\\\pi/3)=50\\\\pi/3$. Triangle area $=\\\\frac12(100)\\\\sin(\\\\pi/3)=25\\\\sqrt3$. Segment area $=\\\\frac{50\\\\pi}{3}-25\\\\sqrt3$. (c) Perimeter $=10+10\\\\pi/3$.",
-    markScheme": [
+    markScheme: [
       "M1: Uses chord formula.",
       "A1: $10$ cm.",
       "M1: Sector area.",
@@ -1460,10 +1460,10 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 9,
-    question": "A circle with centre $O$ and radius $8$ cm has a chord $AB$ of length $8\\\\sqrt3$ cm. (a) Find the angle $AOB$ in radians. [3 marks] (b) Find the area of the major segment. [3 marks] (c) Find the perimeter of the major segment. [3 marks]",
+    question: "A circle with centre $O$ and radius $8$ cm has a chord $AB$ of length $8\\\\sqrt3$ cm. (a) Find the angle $AOB$ in radians. [3 marks] (b) Find the area of the major segment. [3 marks] (c) Find the perimeter of the major segment. [3 marks]",
     svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><circle cx=\"145\" cy=\"100\" r=\"75\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M107.5 35 L182.5 35 L145 100 Z\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"#e5e5e5\"/><path d=\"M145 100 L107.5 35 M145 100 L182.5 35\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><text x=\"138\" y=\"115\" font-size=\"12\" fill=\"#000000\">O</text><text x=\"93\" y=\"32\" font-size=\"12\" fill=\"#000000\">A</text><text x=\"186\" y=\"32\" font-size=\"12\" fill=\"#000000\">B</text></svg>",
     modelAnswer: "(a) $8\\\\sqrt3=16\\\\sin(\\\\theta/2)$, so $\\\\theta=2\\\\sin^{-1}(\\\\sqrt3/2)=\\\\frac{2\\\\pi}{3}$. (b) Major sector area $=64\\\\pi-\\\\frac12(64)(\\\\frac{2\\\\pi}{3})=\\\\frac{160\\\\pi}{3}$. Triangle area $=32\\\\sin(2\\\\pi/3)=16\\\\sqrt3$. Major segment area $=\\\\frac{160\\\\pi}{3}+16\\\\sqrt3$. (c) Major arc length $=8(\\\\frac{4\\\\pi}{3})=\\\\frac{32\\\\pi}{3}$. Perimeter $=\\\\frac{32\\\\pi}{3}+8\\\\sqrt3$.",
-    markScheme": [
+    markScheme: [
       "M1: Applies chord formula.",
       "A1: Correct half-angle.",
       "A1: $\\\\frac{2\\\\pi}{3}$.",
@@ -1481,10 +1481,10 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 10,
-    question": "Two circles have equal radius $5$ cm and centres $A$ and $B$, where $AB=5$ cm. (a) Find the area of the lens-shaped region common to both circles. [6 marks] (b) Find the perimeter of the lens. [4 marks]",
+    question: "Two circles have equal radius $5$ cm and centres $A$ and $B$, where $AB=5$ cm. (a) Find the area of the lens-shaped region common to both circles. [6 marks] (b) Find the perimeter of the lens. [4 marks]",
     svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><path d=\"M110 100 A65 65 0 0 1 240 100 A65 65 0 0 1 110 100\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"#e5e5e5\"/><circle cx=\"110\" cy=\"100\" r=\"65\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><circle cx=\"175\" cy=\"100\" r=\"65\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><text x=\"102\" y=\"116\" font-size=\"12\" fill=\"#000000\">A</text><text x=\"176\" y=\"116\" font-size=\"12\" fill=\"#000000\">B</text></svg>",
     modelAnswer: "The common chord subtends an angle $2\\\\cos^{-1}(1/2)=2\\\\pi/3$ at each centre. The lens consists of two identical minor segments. Area $=2(\\\\frac{25\\\\pi}{3}-\\\\frac{25\\\\sqrt3}{4})=\\\\frac{50\\\\pi}{3}-\\\\frac{25\\\\sqrt3}{2}$. Perimeter $=2(5\\\\times\\\\frac{2\\\\pi}{3})=\\\\frac{20\\\\pi}{3}$.",
-    markScheme": [
+    markScheme: [
       "M1: Uses symmetry and centre distance.",
       "M1: Finds the subtended angle.",
       "A1: $2\\\\pi/3$.",
@@ -1502,9 +1502,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 8,
-    question": "A circular track has radius $r$ metres. A runner travels along an arc of length $12$ metres, subtending an angle of $\\\\frac34$ radians. (a) Find the radius of the track. [2 marks] (b) Find the area of the corresponding sector. [2 marks] (c) Find the area of the triangle formed by the two radii and the chord. [2 marks] (d) Find the area and perimeter of the minor segment. [2 marks]",
+    question: "A circular track has radius $r$ metres. A runner travels along an arc of length $12$ metres, subtending an angle of $\\\\frac34$ radians. (a) Find the radius of the track. [2 marks] (b) Find the area of the corresponding sector. [2 marks] (c) Find the area of the triangle formed by the two radii and the chord. [2 marks] (d) Find the area and perimeter of the minor segment. [2 marks]",
     modelAnswer: "(a) $12=\\\\frac34r$, so $r=16$. (b) Sector area $=\\\\frac12(256)(\\\\frac34)=96$. (c) Triangle area $=128\\\\sin(\\\\frac34)$. (d) Segment area $=96-128\\\\sin(\\\\frac34)$ and perimeter $=12+32\\\\sin(\\\\frac38)$.",
-    markScheme": [
+    markScheme: [
       "M1: Uses arc length.",
       "A1: $16$ metres.",
       "M1: Sector area formula.",
@@ -1521,10 +1521,10 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 10,
-    question": "The curve $y=\\\\mathrm{e}^{-x}$ is considered on the interval $0\\\\leq x\\\\leq2$. (a) Use the trapezium rule with 4 equal strips to estimate $\\\\int_0^2\\\\mathrm{e}^{-x}\\\\,\\\\mathrm{d}x$. [4 marks] (b) Determine whether the estimate is an overestimate or underestimate, justifying your answer using the second derivative. [3 marks] (c) Calculate the percentage error using the exact integral. [3 marks]",
+    question: "The curve $y=\\\\mathrm{e}^{-x}$ is considered on the interval $0\\\\leq x\\\\leq2$. (a) Use the trapezium rule with 4 equal strips to estimate $\\\\int_0^2\\\\mathrm{e}^{-x}\\\\,\\\\mathrm{d}x$. [4 marks] (b) Determine whether the estimate is an overestimate or underestimate, justifying your answer using the second derivative. [3 marks] (c) Calculate the percentage error using the exact integral. [3 marks]",
     svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><path d=\"M30 170 L290 170 M30 180 L30 20\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M30 35 Q90 120 150 145 T290 165\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M30 35 L95 125 L160 150 L225 162 L290 165 L290 170 L30 170 Z\" stroke=\"#000000\" stroke-width=\"1\" fill=\"#e5e5e5\"/><path d=\"M30 35 L95 125 L160 150 L225 162 L290 165\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><text x=\"295\" y=\"185\" font-size=\"12\" fill=\"#000000\">x</text><text x=\"10\" y=\"20\" font-size=\"12\" fill=\"#000000\">y</text></svg>",
     modelAnswer: "(a) $h=0.5$. Values are $1,0.60653,0.36788,0.22313,0.13534$. Estimate $=\\\\frac{0.5}{2}[1+0.13534+2(0.60653+0.36788+0.22313)]=0.799$ approximately. (b) $f''(x)=e^{-x}>0$, so the curve is convex and the trapezium rule overestimates. (c) Exact integral $=1-e^{-2}=0.864665$. Percentage error $=\\\\frac{0.799-0.864665}{0.864665}\\\\times100\\\\approx7.60\\\\%$.",
-    markScheme": [
+    markScheme: [
       "M1: Correct interval width.",
       "M1: Evaluates ordinates.",
       "A1: Correct trapezium rule expression.",
@@ -1542,9 +1542,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 9,
-    question": "The function $f(x)=\\\\ln(1+x^2)$ is defined for $0\\\\leq x\\\\leq2$. (a) Use the trapezium rule with 4 equal strips to estimate the integral. [4 marks] (b) Determine whether the estimate is an overestimate or underestimate, justifying your answer by calculating $f''(x)$. [3 marks] (c) Explain why the concavity changes within the interval. [2 marks]",
+    question: "The function $f(x)=\\\\ln(1+x^2)$ is defined for $0\\\\leq x\\\\leq2$. (a) Use the trapezium rule with 4 equal strips to estimate the integral. [4 marks] (b) Determine whether the estimate is an overestimate or underestimate, justifying your answer by calculating $f''(x)$. [3 marks] (c) Explain why the concavity changes within the interval. [2 marks]",
     modelAnswer: "(a) $h=0.5$. The ordinates are $0$, $\\\\ln1.25$, $\\\\ln2$, $\\\\ln3.25$, $\\\\ln5$. The trapezium estimate is $\\\\frac14[0+\\\\ln5+2(\\\\ln1.25+\\\\ln2+\\\\ln3.25)]$. (b) $f''(x)=\\\\frac{2(1-x^2)}{(1+x^2)^2}$. It is positive for $0\\\\leq x<1$ and negative for $x>1$. (c) The second derivative changes sign at $x=1$, so the curve changes from convex to concave.",
-    markScheme": [
+    markScheme: [
       "M1: Correct strip width.",
       "M1: Correct ordinates.",
       "A1: Correct trapezium expression.",
@@ -1561,9 +1561,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 10,
-    question": "The curve $y=x^3-3x+2$ is considered on $0\\\\leq x\\\\leq2$. (a) Use the trapezium rule with 4 equal strips to estimate the area under the curve. [4 marks] (b) Find the exact area. [3 marks] (c) Calculate the percentage error and explain whether the estimate is an overestimate or underestimate. [3 marks]",
+    question: "The curve $y=x^3-3x+2$ is considered on $0\\\\leq x\\\\leq2$. (a) Use the trapezium rule with 4 equal strips to estimate the area under the curve. [4 marks] (b) Find the exact area. [3 marks] (c) Calculate the percentage error and explain whether the estimate is an overestimate or underestimate. [3 marks]",
     modelAnswer: "(a) $h=0.5$. Ordinates are $2,0.625,0,0.125,4$. Estimate $=0.25[2+4+2(0.625+0+0.125)]=1.875$. (b) Integral $=[\\\\frac{x^4}{4}-\\\\frac{3x^2}{2}+2x]_0^2=2$. (c) Percentage error $=\\\\frac{0.125}{2}\\\\times100=6.25\\\\%$. Since the estimate is smaller, it is an underestimate.",
-    markScheme": [
+    markScheme: [
       "M1: Calculates strip width and ordinates.",
       "M1: Applies trapezium rule.",
       "A1: Correct estimate $1.875$.",
@@ -1581,9 +1581,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 9,
-    question": "A curve is parametrised by $x=t^3-3t$ and $y=t^2-1$. (a) Find $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}x}$. [3 marks] (b) Determine all values of $t$ for which the gradient is undefined. [2 marks] (c) Explain why the point corresponding to $t=1$ is a singular point of the parametrisation and determine whether it is a cusp. [4 marks]",
+    question: "A curve is parametrised by $x=t^3-3t$ and $y=t^2-1$. (a) Find $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}x}$. [3 marks] (b) Determine all values of $t$ for which the gradient is undefined. [2 marks] (c) Explain why the point corresponding to $t=1$ is a singular point of the parametrisation and determine whether it is a cusp. [4 marks]",
     modelAnswer: "(a) $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}x}=\\\\frac{2t}{3t^2-3}$. (b) The denominator vanishes at $t=\\\\pm1$. (c) At $t=1$, $x=-2,y=0$, and both $\\\\frac{\\\\mathrm{d}x}{\\\\mathrm{d}t}$ and $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}t}$ are not both zero: $\\\\frac{\\\\mathrm{d}x}{\\\\mathrm{d}t}=0$ and $\\\\frac{\\\\mathrm{d}y}{\\\\mathrm{d}t}=2$. Therefore it is a vertical tangent, not a singular point or cusp.",
-    markScheme": [
+    markScheme: [
       "M1: Differentiates both parametric expressions.",
       "A1: Correct derivative ratio.",
       "A1: Correct undefined values.",
@@ -1600,9 +1600,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 12,
     topic: "Pure Mathematics",
     marks: 7,
-    question": "For small positive $x$, consider $f(x)=\\\\frac{\\\\sin 3x}{x(1+2x)}$. (a) Use small-angle approximations to obtain an approximation for $f(x)$ up to and including the term in $x$. [4 marks] (b) Hence find $\\\\lim_{x\\\\to0^+}f(x)$. [3 marks]",
+    question: "For small positive $x$, consider $f(x)=\\\\frac{\\\\sin 3x}{x(1+2x)}$. (a) Use small-angle approximations to obtain an approximation for $f(x)$ up to and including the term in $x$. [4 marks] (b) Hence find $\\\\lim_{x\\\\to0^+}f(x)$. [3 marks]",
     modelAnswer: "(a) $\\\\sin3x\\\\approx3x-\\\\frac{27x^3}{6}$. Also $(1+2x)^{-1}\\\\approx1-2x$. Hence $f(x)\\\\approx3(1-2x)+O(x^2)=3-6x+O(x^2)$. (b) The limit is $3$.",
-    markScheme": [
+    markScheme: [
       "M1: Uses correct sine expansion.",
       "A1: Correct expansion through required order.",
       "M1: Expands reciprocal factor.",
@@ -1617,9 +1617,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 12,
     topic: "Pure Mathematics",
     marks: 8,
-    question": "For small $\\\\theta$, the expression $\\\\frac{1-\\\\cos2\\\\theta}{\\\\theta\\\\sin\\\\theta}$ is considered. (a) Use appropriate small-angle approximations to obtain its limiting value as $\\\\theta\\\\to0$. [4 marks] (b) Find the first non-zero correction term in its expansion beyond the limiting value. [4 marks]",
+    question: "For small $\\\\theta$, the expression $\\\\frac{1-\\\\cos2\\\\theta}{\\\\theta\\\\sin\\\\theta}$ is considered. (a) Use appropriate small-angle approximations to obtain its limiting value as $\\\\theta\\\\to0$. [4 marks] (b) Find the first non-zero correction term in its expansion beyond the limiting value. [4 marks]",
     modelAnswer: "(a) $1-\\\\cos2\\\\theta\\\\approx2\\\\theta^2$ and $\\\\theta\\\\sin\\\\theta\\\\approx\\\\theta^2$, so the limit is $2$. (b) Using $1-\\\\cos2\\\\theta=2\\\\theta^2-\\\\frac23\\\\theta^4+O(\\\\theta^6)$ and $\\\\theta\\\\sin\\\\theta=\\\\theta^2-\\\\frac16\\\\theta^4+O(\\\\theta^6)$, division gives $2-\\\\frac13\\\\theta^2+O(\\\\theta^4)$.",
-    markScheme": [
+    markScheme: [
       "M1: Expands cosine correctly.",
       "M1: Expands sine correctly.",
       "A1: Correct leading terms.",
@@ -1636,9 +1636,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 9,
-    question": "A circular disc of radius $r$ is placed inside a square of side length $2r$. The area of the region inside the square but outside the circle is $A$. (a) Express $A$ in terms of $r$. [2 marks] (b) If the radius increases by a small amount $\\\\delta r$, use a first-order approximation to find the corresponding change in $A$. [4 marks] (c) Determine the percentage increase in $A$ when $r$ increases by $1\\\\%$. [3 marks]",
+    question: "A circular disc of radius $r$ is placed inside a square of side length $2r$. The area of the region inside the square but outside the circle is $A$. (a) Express $A$ in terms of $r$. [2 marks] (b) If the radius increases by a small amount $\\\\delta r$, use a first-order approximation to find the corresponding change in $A$. [4 marks] (c) Determine the percentage increase in $A$ when $r$ increases by $1\\\\%$. [3 marks]",
     modelAnswer: "(a) $A=4r^2-\\\\pi r^2=(4-\\\\pi)r^2$. (b) $\\\\mathrm{d}A=2(4-\\\\pi)r\\\\,\\\\mathrm{d}r$. Hence $\\\\Delta A\\\\approx2(4-\\\\pi)r\\\\delta r$. (c) Since $A$ is proportional to $r^2$, a 1% increase in $r$ produces approximately a 2% increase in $A$.",
-    markScheme": [
+    markScheme: [
       "M1: Finds square and circle areas.",
       "A1: $A=(4-\\\\pi)r^2$.",
       "M1: Differentiates.",
@@ -1655,10 +1655,10 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 10,
-    question": "The function $f(x)=|x^2-4x+3|$ is defined for all real $x$. (a) Sketch the graph, clearly indicating all intercepts and stationary points. [4 marks] (b) Solve $|x^2-4x+3|>2-x$. [4 marks] (c) Explain why replacing the modulus by the positive expression everywhere would give an incorrect solution. [2 marks]",
+    question: "The function $f(x)=|x^2-4x+3|$ is defined for all real $x$. (a) Sketch the graph, clearly indicating all intercepts and stationary points. [4 marks] (b) Solve $|x^2-4x+3|>2-x$. [4 marks] (c) Explain why replacing the modulus by the positive expression everywhere would give an incorrect solution. [2 marks]",
     svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><path d=\"M20 100 L300 100 M160 185 L160 15\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M40 30 Q90 160 120 100 Q160 15 200 100 Q230 160 280 30\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><text x=\"292\" y=\"115\" font-size=\"12\" fill=\"#000000\">x</text><text x=\"168\" y=\"17\" font-size=\"12\" fill=\"#000000\">y</text><text x=\"100\" y=\"93\" font-size=\"12\" fill=\"#000000\">1</text><text x=\"205\" y=\"93\" font-size=\"12\" fill=\"#000000\">3</text></svg>",
     modelAnswer: "(a) The quadratic is $(x-1)(x-3)$, with negative values between 1 and 3. The modulus reflects this section above the axis. The graph has zeros at 1 and 3 and a reflected local maximum at $x=2$, where $f(2)=1$. (b) For $x^2-4x+3\\\\geq0$, solve $x^2-4x+3>2-x$, giving $x^2-3x+1>0$. For $1<x<3$, solve $-x^2+4x-3>2-x$, giving $x^2-5x+5<0$. Combining the appropriate intervals gives $x<\\\\frac{3-\\\\sqrt5}{2}$ or $\\\\frac{3+\\\\sqrt5}{2}<x<\\\\frac{5-\\\\sqrt5}{2}$ or $x>\\\\frac{5+\\\\sqrt5}{2}$, subject to the corresponding modulus intervals.",
-    markScheme": [
+    markScheme: [
       "M1: Factorises quadratic.",
       "A1: Identifies sign intervals.",
       "M1: Reflects negative section.",
@@ -1676,10 +1676,10 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 9,
-    question": "A curve has equation $y=\\\\sqrt{4-x^2}$ and is transformed by the mapping $(x,y)\\\\mapsto(2x-1,3y+2)$. (a) Find the equation of the transformed curve in Cartesian form. [4 marks] (b) State its domain and range. [2 marks] (c) Find the coordinates of the transformed centre and describe the geometrical transformation. [3 marks]",
+    question: "A curve has equation $y=\\\\sqrt{4-x^2}$ and is transformed by the mapping $(x,y)\\\\mapsto(2x-1,3y+2)$. (a) Find the equation of the transformed curve in Cartesian form. [4 marks] (b) State its domain and range. [2 marks] (c) Find the coordinates of the transformed centre and describe the geometrical transformation. [3 marks]",
     svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><path d=\"M20 170 L300 170 M160 185 L160 15\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M90 170 A70 70 0 0 1 230 170\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"#e5e5e5\"/><text x=\"290\" y=\"185\" font-size=\"12\" fill=\"#000000\">x</text><text x=\"170\" y=\"17\" font-size=\"12\" fill=\"#000000\">y</text></svg>",
     modelAnswer: "Let $X=2x-1$ and $Y=3y+2$. Then $x=(X+1)/2$ and $y=(Y-2)/3$. Substitution gives $\\\\frac{(X+1)^2}{4}+\\\\frac{(Y-2)^2}{9}=1$. Domain $-3\\\\leq X\\\\leq1$ and range $2\\\\leq Y\\\\leq8$. The original upper semicircle is stretched horizontally by scale factor 2, vertically by scale factor 3, then translated by $(-1,2)$. The centre of the full ellipse is $(-1,2)$.",
-    markScheme": [
+    markScheme: [
       "M1: Inverts transformation.",
       "M1: Substitutes into original equation.",
       "A1: Correct transformed equation.",
@@ -1696,9 +1696,9 @@ export const MATHS_BANK: ExamQuestion[] = [
     year: 13,
     topic: "Pure Mathematics",
     marks: 10,
-    question": "The curve $y=\\\\frac{x^2-1}{x-1}$ is defined for $x\\\\ne1$. (a) Simplify the expression and state the domain of the function. [2 marks] (b) Determine whether the graph has a removable discontinuity, and state its coordinates. [3 marks] (c) Consider the function $g(x)=\\\\frac{|x^2-1|}{|x-1|}$. Simplify $g(x)$ for $x\\\\ne1$ and determine all points where it is not differentiable. [5 marks]",
+    question: "The curve $y=\\\\frac{x^2-1}{x-1}$ is defined for $x\\\\ne1$. (a) Simplify the expression and state the domain of the function. [2 marks] (b) Determine whether the graph has a removable discontinuity, and state its coordinates. [3 marks] (c) Consider the function $g(x)=\\\\frac{|x^2-1|}{|x-1|}$. Simplify $g(x)$ for $x\\\\ne1$ and determine all points where it is not differentiable. [5 marks]",
     modelAnswer: "(a) $y=x+1$ for $x\\\\ne1$. Domain $\\\\mathbb R\\\\setminus\\\\{1\\\\}$. (b) The limiting value as $x\\\\to1$ is 2, so there is a removable discontinuity at $(1,2)$. (c) $g(x)=|x+1|$ for $x\\\\ne1$. This has a corner at $x=-1$, where $g=0$. It is also undefined at $x=1$, although the limiting value is 2. Thus it is not differentiable at $x=-1$ and is not defined at $x=1$.",
-    markScheme": [
+    markScheme: [
       "M1: Factorises numerator.",
       "A1: $x+1$, with $x\\\\ne1$.",
       "M1: Evaluates limit.",
