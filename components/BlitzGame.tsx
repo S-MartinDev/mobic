@@ -1,19 +1,10 @@
 "use client";
 
 /*
- * components/BlitzGame.tsx
- *
- * Mount from app/page.tsx:
- *   {showBlitz && (
- *     <BlitzGame onAskAI={(p) => { setShowBlitz(false); send(p); }} onClose={() => setShowBlitz(false)} />
- *   )}
- *
- * Requires the "katex" package and its TypeScript types.
- * The bank adapter reads each question defensively:
- *   text: question | prompt | stem | text
- *   options: options | choices | answers
- *   correct (0-based index, letter or exact text): correctIndex | answerIndex | correctOption | correctAnswer | answer | correct
- *   optional: id, subject, topic, explanation | markScheme | rationale
+ * Mount: {show && <BlitzGame onAskAI={(p) => { setShow(false); send(p); }} onClose={() => setShow(false)} />}
+ * Bank fields read: question|prompt|stem|text, options|choices|answers,
+ * correctIndex|answerIndex|correctOption|correctAnswer|answer|correct (0-based, letter or exact text),
+ * plus optional id, subject, topic, explanation|markScheme|rationale.
  */
 
 import {
@@ -35,9 +26,7 @@ export interface BlitzGameProps {
   onClose?: () => void;
 }
 
-/* ------------------------------------------------------------------ */
-/* Types and constants                                                 */
-/* ------------------------------------------------------------------ */
+/* ---------- Types and constants ---------- */
 
 type SceneKey = "biology" | "chemistry" | "mathematics";
 type Mode = "sprint" | "sudden";
@@ -163,16 +152,14 @@ const MODE_META: Record<Mode, { label: string; rules: string[] }> = {
 };
 
 const BUTTON_BASE =
-  "select-none border-2 border-b-4 font-bold uppercase tracking-wider transition-transform duration-75 " +
+  "cursor-pointer select-none border-2 border-b-4 font-bold uppercase tracking-wider transition-transform duration-75 " +
   "active:translate-y-[2px] active:border-b-2 focus-visible:outline focus-visible:outline-2 " +
   "focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50 " +
   "disabled:active:translate-y-0 disabled:active:border-b-4";
 
 const PANEL = "border-2 border-slate-600 bg-slate-950/90 backdrop-blur-md shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]";
 
-/* ------------------------------------------------------------------ */
-/* Question bank adapter                                               */
-/* ------------------------------------------------------------------ */
+/* ---------- Question bank adapter ---------- */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -180,9 +167,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function classifyScene(value: string): SceneKey | null {
   const lower = value.trim().toLowerCase();
+  if (lower.includes("math")) return "mathematics";
   if (lower.startsWith("bio")) return "biology";
-  if (lower.startsWith("chem")) return "chemistry";
-  if (lower.startsWith("math")) return "mathematics";
+  if (lower.includes("chem")) return "chemistry";
   return null;
 }
 
@@ -278,13 +265,80 @@ function buildPool(source: unknown): PoolQuestion[] {
 
 const QUESTION_POOL: PoolQuestion[] = buildPool(BLITZ_BANK);
 
-function questionsFor(scene: SceneKey): PoolQuestion[] {
-  return QUESTION_POOL.filter((question) => question.scene === scene);
+// Used only when the bank has no readable question for a subject. The first option is the correct one.
+function starter(scene: SceneKey, topic: string, prompt: string, options: string[], explanation: string): PoolQuestion {
+  return { id: `starter-${scene}-${topic}`, scene, topic, prompt, options, correctIndex: 0, explanation };
 }
 
-/* ------------------------------------------------------------------ */
-/* Game helpers                                                        */
-/* ------------------------------------------------------------------ */
+const STARTER_QUESTIONS: PoolQuestion[] = [
+  starter(
+    "biology",
+    "DNA replication",
+    "Which enzyme joins adjacent DNA nucleotides during semi-conservative replication?",
+    ["DNA polymerase", "DNA helicase", "RNA polymerase", "Restriction endonuclease"],
+    "DNA polymerase catalyses the formation of phosphodiester bonds between adjacent nucleotides.",
+  ),
+  starter(
+    "biology",
+    "Respiration",
+    "Where does the Krebs cycle take place?",
+    ["Mitochondrial matrix", "Inner mitochondrial membrane", "Cytoplasm", "Chloroplast stroma"],
+    "The enzymes of the Krebs cycle are located in the mitochondrial matrix.",
+  ),
+  starter(
+    "chemistry",
+    "Molecular shapes",
+    "What is the shape of a $\\mathrm{CH_4}$ molecule?",
+    ["Tetrahedral", "Trigonal planar", "Pyramidal", "Square planar"],
+    "Four bonding pairs and no lone pairs repel to give a tetrahedron with $109.5^\\circ$ bond angles.",
+  ),
+  starter(
+    "chemistry",
+    "Moles",
+    "How many moles are in $11.0\\,\\mathrm{g}$ of $\\mathrm{CO_2}$ ($M_r = 44.0$)?",
+    ["$0.250$", "$0.400$", "$4.00$", "$484$"],
+    "$n = m / M = 11.0 / 44.0 = 0.250\\,\\mathrm{mol}$.",
+  ),
+  starter(
+    "chemistry",
+    "Oxidation states",
+    "What is the oxidation state of manganese in $\\mathrm{MnO_4^-}$?",
+    ["$+7$", "$+4$", "$+2$", "$-1$"],
+    "Four oxygens give $-8$ and the ion is $-1$, so manganese is $+7$.",
+  ),
+  starter(
+    "mathematics",
+    "Differentiation",
+    "Differentiate $y = \\sin 2x$ with respect to $x$.",
+    ["$2\\cos 2x$", "$\\cos 2x$", "$-2\\cos 2x$", "$\\tfrac{1}{2}\\cos 2x$"],
+    "By the chain rule, differentiate the sine and multiply by the derivative of $2x$.",
+  ),
+  starter(
+    "mathematics",
+    "Integration",
+    "Find $\\int \\frac{1}{x}\\,\\mathrm{d}x$ for $x \\neq 0$.",
+    ["$\\ln|x| + c$", "$-\\frac{1}{x^2} + c$", "$x^{-2} + c$", "$e^x + c$"],
+    "The standard result is $\\ln|x| + c$.",
+  ),
+  starter(
+    "mathematics",
+    "Exponentials",
+    "Solve $2^x = 32$.",
+    ["$x = 5$", "$x = 4$", "$x = 6$", "$x = 16$"],
+    "$32 = 2^5$, so $x = 5$.",
+  ),
+];
+
+function bankCountFor(scene: SceneKey): number {
+  return QUESTION_POOL.filter((question) => question.scene === scene).length;
+}
+
+function questionsFor(scene: SceneKey): PoolQuestion[] {
+  const source = bankCountFor(scene) > 0 ? QUESTION_POOL : STARTER_QUESTIONS;
+  return source.filter((question) => question.scene === scene);
+}
+
+/* ---------- Game helpers ---------- */
 
 function shuffle<T>(items: readonly T[]): T[] {
   const copy = items.slice();
@@ -362,9 +416,7 @@ function buildTutorPrompt(scene: SceneKey, item: MissedItem): string {
     .join("\n\n");
 }
 
-/* ------------------------------------------------------------------ */
-/* Persistence                                                         */
-/* ------------------------------------------------------------------ */
+/* ---------- Persistence ---------- */
 
 function emptyRecords(): Records {
   const blank = (): Record<Mode, BestRecord> => ({
@@ -416,9 +468,7 @@ function parseRecords(raw: string | null): Records {
   return records;
 }
 
-/* ------------------------------------------------------------------ */
-/* Web Audio engine                                                    */
-/* ------------------------------------------------------------------ */
+/* ---------- Web Audio engine ---------- */
 
 function useBlitzAudio() {
   const contextRef = useRef<AudioContext | null>(null);
@@ -510,9 +560,7 @@ function useBlitzAudio() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* KaTeX rendering                                                     */
-/* ------------------------------------------------------------------ */
+/* ---------- KaTeX rendering ---------- */
 
 type MathSegment = { kind: "text"; value: string } | { kind: "math"; html: string; display: boolean };
 
@@ -569,9 +617,7 @@ const MathText = memo(function MathText({ text }: { text: string }) {
   );
 });
 
-/* ------------------------------------------------------------------ */
-/* Pixel sprites                                                       */
-/* ------------------------------------------------------------------ */
+/* ---------- Pixel sprites ---------- */
 
 const HEART_ROWS = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
 
@@ -669,9 +715,7 @@ function PixelSprite({ rows, palette, className }: { rows: string[]; palette: Pa
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Canvas helpers                                                      */
-/* ------------------------------------------------------------------ */
+/* ---------- Canvas helpers ---------- */
 
 interface PixelScene {
   paintBase: (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
@@ -772,9 +816,7 @@ function paintGrid(
   for (let y = 0; y < height; y += step) block(ctx, 0, y, width, 1, y % (step * 5) === 0 ? major : minor);
 }
 
-/* ------------------------------------------------------------------ */
-/* Biology scene                                                       */
-/* ------------------------------------------------------------------ */
+/* ---------- Biology scene ---------- */
 
 function createBiologyScene(): PixelScene {
   const random = seededRandom(1953);
@@ -877,9 +919,7 @@ function createBiologyScene(): PixelScene {
   };
 }
 
-/* ------------------------------------------------------------------ */
-/* Chemistry scene                                                     */
-/* ------------------------------------------------------------------ */
+/* ---------- Chemistry scene ---------- */
 
 type ElementKey = "O" | "C" | "H" | "N" | "Cl";
 
@@ -1087,9 +1127,7 @@ function createChemistryScene(): PixelScene {
   };
 }
 
-/* ------------------------------------------------------------------ */
-/* Mathematics scene                                                   */
-/* ------------------------------------------------------------------ */
+/* ---------- Mathematics scene ---------- */
 
 function makeRuler(): HTMLCanvasElement {
   return makeSprite(122, 18, (ctx) => {
@@ -1231,9 +1269,11 @@ function createScene(key: SceneKey): PixelScene {
 const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
   subject,
   intensity,
+  className,
 }: {
   subject: BlitzSubject | SceneKey;
   intensity: number;
+  className: string;
 }) {
   const sceneKey = classifyScene(String(subject)) ?? "biology";
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1304,9 +1344,18 @@ const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
     };
   }, [sceneKey]);
 
+  // Inline positioning keeps this layer out of document flow even if a utility class is not generated.
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" style={{ imageRendering: "pixelated" }} />
+    <div
+      className={`${className} overflow-hidden`}
+      style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}
+      aria-hidden="true"
+    >
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 h-full w-full"
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", imageRendering: "pixelated" }}
+      />
       {sceneKey === "mathematics" &&
         MATH_GLYPHS.map((glyph, index) => (
           <div
@@ -1315,7 +1364,7 @@ const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
               glyphRefs.current[index] = node;
             }}
             className={`absolute top-0 whitespace-nowrap opacity-40 ${glyph.tone}`}
-            style={{ left: `${glyph.x}%`, fontSize: glyph.size }}
+            style={{ position: "absolute", top: 0, left: `${glyph.x}%`, fontSize: glyph.size }}
             dangerouslySetInnerHTML={{ __html: glyphHtml[index] }}
           />
         ))}
@@ -1323,9 +1372,7 @@ const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
   );
 });
 
-/* ------------------------------------------------------------------ */
-/* UI pieces                                                           */
-/* ------------------------------------------------------------------ */
+/* ---------- UI pieces ---------- */
 
 // Stops mouse clicks from leaving focus on a button, so Enter and Space keep driving the game.
 function keepFocus(event: ReactMouseEvent): void {
@@ -1353,69 +1400,69 @@ function useAnimatedNumber(target: number): number {
 }
 
 function Lobby({
-  scene,
+  selectedSubject,
   mode,
   records,
-  onScene,
+  setSelectedSubject,
   onMode,
   onStart,
 }: {
-  scene: SceneKey;
+  selectedSubject: SceneKey;
   mode: Mode;
   records: Records;
-  onScene: (scene: SceneKey) => void;
+  setSelectedSubject: (subject: SceneKey) => void;
   onMode: (mode: Mode) => void;
   onStart: () => void;
 }) {
-  const available = questionsFor(scene).length;
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <section className={`${PANEL} p-4 sm:p-5`}>
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-slate-300">1. Subject</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {SCENES.map((key) => {
-            const meta = SCENE_META[key];
-            const best = records[key][mode];
-            const active = key === scene;
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-2">
+      <section className={`${PANEL} p-3`}>
+        <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-300">1. Subject</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {SCENES.map((subj) => {
+            const meta = SCENE_META[subj];
+            const best = records[subj][mode];
+            const active = subj === selectedSubject;
+            const count = bankCountFor(subj);
             return (
               <button
-                key={key}
+                key={subj}
                 type="button"
                 aria-pressed={active}
                 onMouseDown={keepFocus}
-                onClick={() => onScene(key)}
-                className={`${BUTTON_BASE} flex flex-col items-start gap-2 p-4 text-left ${
+                onClick={() => setSelectedSubject(subj)}
+                className={`${BUTTON_BASE} relative z-20 flex min-w-0 flex-col items-center gap-1 p-2 text-center ${
                   active ? meta.selected : "border-slate-700 bg-slate-900 hover:border-slate-400"
                 }`}
               >
-                <span className="flex w-full items-center justify-between">
-                  <PixelSprite rows={meta.icon} palette={meta.palette} className="h-10 w-10" />
-                  {active && <span className="bg-white px-2 py-0.5 text-[10px] text-slate-950">Selected</span>}
-                </span>
-                <span className={`text-lg ${meta.accent}`}>{meta.label}</span>
-                <span className="font-sans text-xs font-medium normal-case tracking-normal text-slate-300">
+                <PixelSprite rows={meta.icon} palette={meta.palette} className="h-8 w-8" />
+                <span className={`text-[10px] tracking-normal sm:text-base ${meta.accent}`}>{meta.label}</span>
+                <span className="hidden font-sans text-xs font-medium normal-case tracking-normal text-slate-300 sm:block">
                   {meta.blurb}
                 </span>
-                <span className="text-xs text-white">{questionsFor(key).length} questions</span>
-                <span className="grid w-full grid-cols-2 border-t-2 border-slate-700 pt-2 text-[11px] text-slate-400">
+                <span className="text-[10px] tracking-normal text-white sm:text-xs">
+                  {count > 0
+                    ? `${count} question${count === 1 ? "" : "s"}`
+                    : `${questionsFor(subj).length} starters`}
+                </span>
+                <span className="flex w-full flex-col justify-center border-t-2 border-slate-700 pt-1 text-[10px] tracking-normal text-slate-400 sm:flex-row sm:gap-3 sm:text-xs">
                   <span>
-                    Best score
-                    <strong className="block text-base tabular-nums text-amber-300">{best.score}</strong>
+                    Best <strong className="tabular-nums text-amber-300">{best.score}</strong>
                   </span>
                   <span>
-                    Best streak
-                    <strong className="block text-base tabular-nums text-emerald-300">{best.streak}</strong>
+                    Streak <strong className="tabular-nums text-emerald-300">{best.streak}</strong>
                   </span>
                 </span>
+                {active && <span className="bg-white px-1 text-[9px] text-slate-950">Selected</span>}
               </button>
             );
           })}
         </div>
       </section>
 
-      <section className={`${PANEL} p-4 sm:p-5`}>
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-slate-300">2. Mode</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section className={`${PANEL} p-3`}>
+        <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-300">2. Mode</h2>
+        <div className="grid grid-cols-2 gap-2">
           {MODES.map((key) => (
             <button
               key={key}
@@ -1423,22 +1470,25 @@ function Lobby({
               aria-pressed={key === mode}
               onMouseDown={keepFocus}
               onClick={() => onMode(key)}
-              className={`${BUTTON_BASE} flex flex-col items-start gap-1 p-4 text-left ${
+              className={`${BUTTON_BASE} relative z-20 flex min-w-0 flex-col items-start gap-0.5 p-2 text-left ${
                 key === mode ? "border-white bg-slate-800" : "border-slate-700 bg-slate-900 hover:border-slate-400"
               }`}
             >
-              <span className="flex w-full items-center justify-between gap-2 text-base text-white">
+              <span className="flex w-full flex-wrap items-center justify-between gap-1 text-xs text-white sm:text-base">
                 {MODE_META[key].label}
                 {key === "sudden" && (
-                  <span className="flex gap-1" aria-label="3 lives">
+                  <span className="flex gap-1" role="img" aria-label="3 lives">
                     {Array.from({ length: MAX_LIVES }, (_, i) => (
-                      <PixelSprite key={i} rows={HEART_ROWS} palette={{ X: "#fb7185" }} className="h-4 w-4" />
+                      <PixelSprite key={i} rows={HEART_ROWS} palette={{ X: "#fb7185" }} className="h-3 w-3" />
                     ))}
                   </span>
                 )}
               </span>
               {MODE_META[key].rules.map((rule) => (
-                <span key={rule} className="font-sans text-sm font-medium normal-case tracking-normal text-slate-300">
+                <span
+                  key={rule}
+                  className="font-sans text-[11px] font-medium normal-case tracking-normal text-slate-300 sm:text-xs"
+                >
                   {rule}
                 </span>
               ))}
@@ -1447,22 +1497,14 @@ function Lobby({
         </div>
       </section>
 
-      <section className={`${PANEL} flex flex-col items-center gap-2 p-4`}>
-        <button
-          type="button"
-          onMouseDown={keepFocus}
-          onClick={onStart}
-          disabled={available === 0}
-          className={`${BUTTON_BASE} w-full max-w-md border-amber-200 bg-amber-400 py-4 text-2xl text-slate-950 hover:bg-amber-300`}
-        >
-          Start Blitz
-        </button>
-        <p className="text-center text-xs text-slate-400">
-          {available === 0
-            ? `No readable ${SCENE_META[scene].label} questions found in the bank.`
-            : "Enter or Space to start · 1-4 or A-D to answer · Esc to go back"}
-        </p>
-      </section>
+      <button
+        type="button"
+        onMouseDown={keepFocus}
+        onClick={onStart}
+        className={`${BUTTON_BASE} relative z-20 mx-auto w-full max-w-md border-amber-200 bg-amber-400 py-3 text-xl text-slate-950 hover:bg-amber-300`}
+      >
+        Start Blitz
+      </button>
     </div>
   );
 }
@@ -1546,7 +1588,10 @@ function Arena({
       </section>
 
       <section className={`${PANEL} relative p-4 sm:p-6`}>
-        <div className="pointer-events-none absolute inset-x-0 -top-4 z-20 flex flex-wrap justify-center gap-2" aria-live="polite">
+        <div
+          className="pointer-events-none absolute inset-x-0 -top-4 z-20 flex flex-wrap justify-center gap-2"
+          aria-live="polite"
+        >
           {popups.map((popup) => (
             <span
               key={popup.id}
@@ -1583,7 +1628,7 @@ function Arena({
                 onMouseDown={keepFocus}
                 onClick={() => onAnswer(index)}
                 aria-disabled={reveal !== null}
-                className={`flex min-h-[4rem] select-none items-center gap-3 border-2 border-b-4 p-3 text-left text-white transition-transform duration-75 active:translate-y-[2px] active:border-b-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${style}`}
+                className={`flex min-h-[4rem] cursor-pointer select-none items-center gap-3 border-2 border-b-4 p-3 text-left text-white transition-transform duration-75 active:translate-y-[2px] active:border-b-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${style}`}
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-slate-400 bg-slate-950 text-sm font-bold">
                   {isCorrect ? "✓" : isWrong ? "✕" : OPTION_LETTERS[index]}
@@ -1626,7 +1671,11 @@ function Results({
         </p>
         {summary.newBest && (
           <div className="blitz-pop flex items-center gap-3 border-2 border-amber-200 bg-amber-950 px-4 py-2">
-            <PixelSprite rows={TROPHY_ROWS} palette={{ Y: "#fbbf24", W: "#fef3c7", O: "#b45309" }} className="h-12 w-12" />
+            <PixelSprite
+              rows={TROPHY_ROWS}
+              palette={{ Y: "#fbbf24", W: "#fef3c7", O: "#b45309" }}
+              className="h-12 w-12"
+            />
             <strong className="text-lg uppercase text-amber-200">New Personal Best!</strong>
           </div>
         )}
@@ -1725,16 +1774,14 @@ const GAME_CSS = `
 }
 `;
 
-/* ------------------------------------------------------------------ */
-/* Main component                                                      */
-/* ------------------------------------------------------------------ */
+/* ---------- Main component ---------- */
 
 export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
   const audio = useBlitzAudio();
   const { unlock, playCorrect, playWrong, playTick, playVictory } = audio;
 
   const [screen, setScreen] = useState<Screen>("lobby");
-  const [scene, setScene] = useState<SceneKey>("biology");
+  const [selectedSubject, setSelectedSubject] = useState<SceneKey>("biology");
   const [mode, setMode] = useState<Mode>("sprint");
   const [countStep, setCountStep] = useState(0);
   const [view, setView] = useState<ArenaView | null>(null);
@@ -1989,14 +2036,10 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
   );
 
   const beginRun = useCallback(() => {
-    const deck = shuffle(questionsFor(scene));
-    if (deck.length === 0) {
-      setScreen("lobby");
-      return;
-    }
+    const deck = shuffle(questionsFor(selectedSubject));
     const duration = mode === "sprint" ? SPRINT_SECONDS : SUDDEN_SECONDS;
     runRef.current = {
-      scene,
+      scene: selectedSubject,
       mode,
       score: 0,
       streak: 0,
@@ -2021,10 +2064,9 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
     };
     publish();
     setScreen("playing");
-  }, [mode, publish, scene]);
+  }, [mode, publish, selectedSubject]);
 
   const startCountdown = useCallback(() => {
-    if (questionsFor(scene).length === 0) return;
     unlock();
     clearTimers();
     runRef.current = null;
@@ -2033,7 +2075,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
     setPopups([]);
     setCountStep(0);
     setScreen("countdown");
-  }, [clearTimers, scene, unlock]);
+  }, [clearTimers, unlock]);
 
   useEffect(() => {
     if (screen !== "countdown") return;
@@ -2104,16 +2146,26 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
       className="blitz-root fixed inset-0 z-[100] overflow-hidden bg-slate-950 font-mono text-slate-100 outline-none"
     >
       <style>{GAME_CSS}</style>
-      <PixelSubjectBackdrop subject={scene} intensity={intensity} />
+      <PixelSubjectBackdrop
+        subject={selectedSubject}
+        intensity={intensity}
+        className="fixed inset-0 z-0 h-full w-full pointer-events-none"
+      />
 
-      <div ref={scrollRef} className="relative z-10 h-full overflow-y-auto overscroll-contain px-3 py-3 sm:px-6 sm:py-5">
-        <header className={`${PANEL} mx-auto mb-4 flex w-full max-w-4xl items-center justify-between gap-2 px-3 py-2`}>
+      <div ref={scrollRef} className="relative z-10 flex h-dvh w-full flex-col justify-between overflow-y-auto px-4 py-3">
+        <header className={`${PANEL} mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-2 px-3 py-2`}>
           <div className="flex items-center gap-2">
             <PixelSprite rows={BOLT_ROWS} palette={{ Y: "#fbbf24" }} className="h-7 w-6" />
             <h1 className="text-xl font-black uppercase tracking-[0.25em] text-white">Blitz</h1>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onMouseDown={keepFocus} onClick={audio.toggleMute} aria-pressed={!audio.muted} className={topButton}>
+            <button
+              type="button"
+              onMouseDown={keepFocus}
+              onClick={audio.toggleMute}
+              aria-pressed={!audio.muted}
+              className={topButton}
+            >
               {audio.muted ? "Muted" : "Sound ON"}
             </button>
             {screen !== "lobby" && (
@@ -2129,13 +2181,13 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
           </div>
         </header>
 
-        <main className="pb-6">
+        <main className="my-auto w-full shrink-0 py-2">
           {screen === "lobby" && (
             <Lobby
-              scene={scene}
+              selectedSubject={selectedSubject}
               mode={mode}
               records={records}
-              onScene={setScene}
+              setSelectedSubject={setSelectedSubject}
               onMode={setMode}
               onStart={startCountdown}
             />
@@ -2145,6 +2197,12 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
             <Results summary={summary} onAskAI={onAskAI} onReplay={startCountdown} onMenu={backToLobby} />
           )}
         </main>
+
+        <footer className="shrink-0 text-center text-[11px] text-slate-200">
+          <span className="inline-block bg-slate-950/90 px-2 py-1">
+            Enter/Space start · 1-4 or A-D answer · Esc back
+          </span>
+        </footer>
       </div>
 
       {screen === "countdown" && (
@@ -2154,7 +2212,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
               {COUNTDOWN_LABELS[countStep]}
             </span>
             <span className="text-xs uppercase tracking-[0.2em] text-slate-300">
-              {SCENE_META[scene].label} · {MODE_META[mode].label}
+              {SCENE_META[selectedSubject].label} · {MODE_META[mode].label}
             </span>
           </div>
         </div>
