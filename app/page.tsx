@@ -333,26 +333,11 @@ const fixTex = (s: string): string =>
 
 const katexOpts = { strict: false, throwOnError: false };
 
-const Logo = () => (
-  <svg width="44" height="32" viewBox="0 0 48 34" fill="none" aria-hidden>
-    <defs>
-      <linearGradient id="ice" x1="0" y1="0" x2="48" y2="34" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#38BDF8" />
-        <stop offset="1" stopColor="#0284C7" />
-      </linearGradient>
-    </defs>
-    <g stroke="url(#ice)" strokeOpacity=".85" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 4H5l7 13-7 13h12" />
-      <path d="M31 4v10L24.5 27c-1.5 3 .5 4 3 4h14c2.5 0 4.5-1 3-4L38 14V4M29 4h12M28 23h13" />
-    </g>
-  </svg>
-);
-
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
 const Brand = ({ theme }: { theme: Theme }) => (
   <>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/logo.png" alt="Mobic AI" className="h-7 w-auto object-contain" />
+    <img src="/logo.png" alt="Mobic AI" className="h-7 w-auto border-0 bg-transparent object-contain" />
     <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" ? "bg-white/15" : "bg-gray-300"}`} />
     <span className="text-[17px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
       Mobic <span className="text-[#2997FF]">AI</span>
@@ -1135,10 +1120,11 @@ export default function Page() {
           <div className={`mx-auto flex max-w-3xl flex-col gap-7 ${msgs.length === 0 ? "min-h-full justify-center" : ""}`}>
             {msgs.length === 0 && (
               <div className="text-center">
-                <div className="mx-auto mb-4 flex justify-center">
-                  <Logo />
-                </div>
-                <h1 className="text-xl font-semibold tracking-tight">Mobic AI</h1>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/logo.png" alt="Mobic AI" className="mx-auto mb-4 block h-12 w-auto border-0 bg-transparent object-contain" />
+                <h1 className="text-xl font-semibold tracking-tight">
+                  Mobic <span className="text-[#2997FF]">AI</span>
+                </h1>
                 <p className="mt-1 text-sm text-[color:var(--m-muted)]">
                   {SUBJECT_LABEL[subject]} · {SPEC[subject]}
                 </p>
