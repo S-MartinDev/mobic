@@ -1245,7 +1245,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M1: Correct balanced ionic equation for iron(III) hydroxide formation. (1)",
       "A1: Chromium(III) hydroxide dissolves in excess sodium hydroxide; copper(II) forms a **deep blue complex** with excess ammonia. (1)",
       "A1: Iron(II) hydroxide is oxidised by atmospheric oxygen to iron(III) hydroxide, with correct oxidation equation. (1)"
-      },
+      ]
+  },
 {
   id: "chem-3.3-81",
   subject: "chemistry",
