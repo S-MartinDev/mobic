@@ -213,6 +213,7 @@ function cleanTexFields(d: ExaminerResponse): ExaminerResponse {
   return {
     ...d,
     explanation: d.explanation ? wrapBareTex(d.explanation) : d.explanation,
+    working: d.working ? wrapBareTex(d.working) : d.working,
     workedExample: d.workedExample ? wrapBareTex(d.workedExample) : d.workedExample,
     summary: d.summary ? wrapBareTex(d.summary) : d.summary,
     markScheme: d.markScheme?.map(wrapBareTex) ?? [],
@@ -231,7 +232,8 @@ function shapeReply(intent: Intent, data: ExaminerResponse, fallbackMax: number)
     return { ...clean, maxMarks: max, score: Math.max(0, Math.min(Math.round(clean.score), max)) };
   }
   const out: ExaminerResponse = { ...clean, score: null, maxMarks: null, summary: null };
-  if (off || intent !== "exam_question") out.markScheme = [];
+  if (off || intent !== "exam_question") {
+    out.markScheme = [];
     out.working = "";
     out.examinerTraps = [];
   }
