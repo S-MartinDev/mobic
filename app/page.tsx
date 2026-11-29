@@ -14,13 +14,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/contrib/mhchem";
-import {
-  SUBJECT_LABEL,
-  type ChatMessage,
-  type GradedEntry,
-  type GradedHistory,
-  type Subject,
-} from "@/types/mobic";
+import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
 import { BIOLOGY_BANK, type ExamQuestion } from "../data/biologybank";
 import { CHEMISTRY_BANK } from "../data/chemistrybank";
 import { MATHS_BANK } from "../data/mathsbank";
@@ -28,6 +22,7 @@ import { MATHS_BANK } from "../data/mathsbank";
 type Year = 12 | 13;
 type View = "chat" | "exam";
 type UIMsg = ChatMessage & { images?: string[] };
+type ReplyData = NonNullable<ChatMessage["data"]>;
 type Theme = "dark" | "light";
 type SavedChat = {
   id: string;
@@ -36,6 +31,18 @@ type SavedChat = {
   messages: UIMsg[];
   createdAt: number;
   updatedAt: number;
+};
+/** One saved practice paper in the grade tracker. */
+type PaperRecord = {
+  id: string;
+  subject: Subject;
+  topic: string;
+  year: Year;
+  score: number;
+  totalMarks: number;
+  percentage: number;
+  grade: string;
+  dateISO: string;
 };
 
 const SUBJECTS: { id: Subject; label: string }[] = [
@@ -67,6 +74,17 @@ const BOUNDARIES: Record<Subject, [string, number][]> = {
 };
 const gradeFor = (subject: Subject, pct: number) =>
   BOUNDARIES[subject].find(([, min]) => pct >= min)?.[0] ?? "U";
+
+/** Colour of each grade pill (used in the sidebar, the history modal and the save bar). */
+const GRADE_STYLE: Record<string, string> = {
+  "A*": "bg-emerald-500/25 text-emerald-300 border-emerald-400/70",
+  A: "bg-green-400/15 text-green-300 border-green-400/40",
+  B: "bg-yellow-400/15 text-yellow-300 border-yellow-400/45",
+  C: "bg-orange-500/20 text-orange-300 border-orange-400/45",
+  D: "bg-rose-500/20 text-rose-300 border-rose-400/45",
+  E: "bg-red-700/35 text-red-200 border-red-600/60",
+  U: "bg-red-950/90 text-red-300 border-red-800/80",
+};
 
 /** 30 starter prompts per subject (Year 12 and Year 13); four are sampled at a time. */
 const PROMPT_BANK: Record<Subject, string[]> = {
@@ -178,13 +196,14 @@ const samplePrompts = (bank: string[], avoid: string[]): string[] => {
   return pool.slice(0, PROMPTS_SHOWN);
 };
 const IMAGE_ONLY_PROMPT = "Here is my image. Answer the question in it, or mark my work if it shows my own attempt.";
-const KEY = "mobic.history.v1";
 const CHATS_KEY = "mobic.chats.v1";
 const SETTINGS_KEY = "mobic.settings.v1";
+const PAPERS_KEY = "mobic_paper_history_v1";
 const MAX_CHATS = 50;
+const MAX_PAPERS = 500;
 const MAX_IMAGES = 4;
-const MAX_IMAGE_SIDE = 1400;
-const JPEG_QUALITY = 0.78;
+const MAX_IMAGE_SIDE = 1280;
+const JPEG_QUALITY = 0.8;
 
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
   { id: "aqa-biology", name: "Biology", code: "AQA 7402" },
@@ -204,21 +223,22 @@ const CONTACTS: Contact[] = [
 const THEMES: Record<Theme, Record<string, string>> = {
   dark: {
     colorScheme: "dark",
-    "--m-canvas": "#212121",
-    "--m-sidebar": "#171717",
-    "--m-surface": "#2F2F2F",
-    "--m-text": "#ECECEC",
+    "--m-canvas": "#09090B",
+    "--m-sidebar": "#111114",
+    "--m-surface": "#111114",
+    "--m-text": "#ECECEF",
     "--m-heading": "#FFFFFF",
-    "--m-muted": "#BDBDBD",
-    "--m-faint": "#9E9E9E",
-    "--m-border": "rgba(255,255,255,0.10)",
-    "--m-border-strong": "rgba(255,255,255,0.25)",
+    "--m-muted": "#A1A1AA",
+    "--m-faint": "#8B8B94",
+    "--m-border": "rgba(255,255,255,0.08)",
+    "--m-border-strong": "rgba(255,255,255,0.22)",
     "--m-divider": "rgba(255,255,255,0.08)",
     "--m-box": "rgba(255,255,255,0.03)",
     "--m-track": "rgba(255,255,255,0.10)",
-    "--m-code-bg": "#171717",
-    "--m-btn": "#ECECEC",
-    "--m-btn-text": "#212121",
+    "--m-code-bg": "#09090B",
+    "--m-btn": "#ECECEF",
+    "--m-btn-text": "#09090B",
+    "--m-accent-text": "#60A5FA",
     "--m-error-bg": "#2A1414",
     "--m-error-border": "#5B2626",
     "--m-error-text": "#FCA5A5",
@@ -240,13 +260,14 @@ const THEMES: Record<Theme, Record<string, string>> = {
     "--m-code-bg": "#F3F4F6",
     "--m-btn": "#111827",
     "--m-btn-text": "#FFFFFF",
+    "--m-accent-text": "#1D4ED8",
     "--m-error-bg": "#FEF2F2",
     "--m-error-border": "#FECACA",
     "--m-error-text": "#991B1B",
   },
 };
 
-/** Keeps Markdown, code and KaTeX readable in both themes, keeps the exam sheet black-on-white, and sets up printing. */
+/** Keeps Markdown, code and KaTeX readable in both themes, keeps the exam sheet dark-on-white, and sets up printing. */
 const THEME_CSS = `
 [data-mobic] .md :is(p, li, strong, em, del, blockquote, th, td, a, .katex) { color: var(--m-text) !important; }
 [data-mobic] .md :is(h4, h5, h6) { color: var(--m-heading) !important; }
@@ -258,12 +279,13 @@ const THEME_CSS = `
 [data-mobic] .md pre code { background: transparent !important; border: 0; padding: 0; }
 [data-mobic] .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 [data-mobic] .paper, [data-mobic] .paper .font-sans { font-family: Arial, Helvetica, sans-serif; }
-[data-mobic] .paper .md :is(p, li, strong, em, del, blockquote, th, td, a, h4, .katex) { color: #000000 !important; }
+[data-mobic] .paper .md :is(p, li, strong, em, del, blockquote, th, td, a, h4, .katex) { color: #0a0a0a !important; }
 [data-mobic] .paper .md strong { font-weight: 700; }
-[data-mobic] .paper .md li::marker { color: #000000; }
-[data-mobic] .paper .md code { background: #f5f5f5 !important; color: #000000 !important; border: 1px solid #e5e5e5; }
+[data-mobic] .paper .md li::marker { color: #0a0a0a; }
+[data-mobic] .paper .md code { background: #f5f5f5 !important; color: #0a0a0a !important; border: 1px solid #e5e5e5; }
 [data-mobic] .paper .md table { border-collapse: collapse; }
 [data-mobic] .paper .md :is(th, td) { border: 1px solid #a3a3a3; padding: 2px 8px; }
+[data-theme="light"] .m-grade { background-color: #111114 !important; }
 @media print {
   html, body { background: #fff !important; }
   [data-mobic] { display: block !important; height: auto !important; }
@@ -274,7 +296,7 @@ const THEME_CSS = `
 `;
 
 /**
- * Resizes to at most 1400px on the longest side and re-encodes as JPEG (quality 0.78),
+ * Resizes to at most 1280px on the longest side and re-encodes as JPEG (quality 0.8),
  * so each photo is roughly 150-250 KB and four always fit in one request.
  */
 const compressImage = (file: File): Promise<string> =>
@@ -313,15 +335,19 @@ const copyText = async (text: string): Promise<boolean> => {
     return true;
   } catch {}
   // fallback for browsers that block the Clipboard API
-  const box = document.createElement("textarea");
-  box.value = text;
-  box.style.position = "fixed";
-  box.style.opacity = "0";
-  document.body.appendChild(box);
-  box.select();
-  const ok = document.execCommand("copy");
-  box.remove();
-  return ok;
+  try {
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.appendChild(box);
+    box.select();
+    const ok = document.execCommand("copy");
+    box.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 };
 const uid = () => crypto.randomUUID();
 const toInline = (u: string) => {
@@ -347,6 +373,35 @@ const TEX_N =
   "eq|u|abla|e|ot|otin|i|eg|earrow|warrow|leq|geq|less|gtr|mid|parallel|subseteq|supseteq|subset|supset|sim|cong|vdash|Vdash|atural|ewline|ormalsize|o|exists|prec|succ|leftarrow|rightarrow|Leftarrow|Rightarrow|leftrightarrow|Leftrightarrow|plus";
 const LITERAL_NL = new RegExp(`\\\\n(?!(?:${TEX_N})(?![a-zA-Z]))`, "g");
 
+/** Bare LaTeX command names that are repaired inside $...$ and $$...$$. */
+const TEX_WORDS =
+  "frac|sqrt|pi|theta|alpha|beta|gamma|delta|Delta|sigma|mu|lambda|omega|sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|ln|log|int|sum|prod|lim|infty|times|div|pm|mp|leq|geq|le|ge|neq|approx|equiv|propto|cdot|ldots|cdots|mathrm|text|mathbf|bar|hat|vec|left|right";
+const BARE_CMD = new RegExp(`(?<!\\\\)\\b(${TEX_WORDS})\\b`, "g");
+/** "$...$" (not currency such as "$5") and "$$...$$". */
+const MATH_SPAN = /\$\$[\s\S]*?\$\$|\$(?=\S)[^$\n]*?(?<=\S)\$(?!\d)/g;
+/** Text inside these commands is prose or chemistry, so bare words there are left alone. */
+const TEX_PROSE = /\\(?:text|textbf|textit|mathrm|ce)\{[^{}]*\}/g;
+/** "frac2pi3" -> numerator "2pi", denominator "3". */
+const COLLAPSED_FRAC = /(?<![a-zA-Z])\\?frac(\d+pi|\d+|pi|[a-zA-Z])(\d+pi|\d+|pi|[a-zA-Z])(?![a-zA-Z0-9{])/g;
+const fracPart = (t: string): string => t.replace(/pi$/, "\\pi");
+
+/** Repairs one math span: control characters, collapsed fractions and bare commands. */
+const fixMath = (span: string): string => {
+  const kept: string[] = [];
+  let s = span
+    // inside maths a control character can only be a mangled "\f", "\b", "\a", "\t" or "\r"
+    .replace(/\x0c/g, "\\f")
+    .replace(/\x08/g, "\\b")
+    .replace(/\x07/g, "\\a")
+    .replace(/\t(?=[a-zA-Z])/g, "\\t")
+    .replace(/\r(?=[a-zA-Z])/g, "\\r");
+  s = s.replace(TEX_PROSE, (x) => `\u0000${kept.push(x) - 1}\u0000`);
+  s = s.replace(COLLAPSED_FRAC, (_m, a: string, b: string) => `\\frac{${fracPart(a)}}{${fracPart(b)}}`);
+  s = s.replace(/(\d)pi(?![a-zA-Z])/g, "$1\\pi");
+  s = s.replace(BARE_CMD, "\\$1");
+  return s.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)]);
+};
+
 /** Restores LaTeX commands eaten by JSON escapes and turns literal "\n" text into real line breaks. */
 const fixTex = (s: string): string =>
   s
@@ -357,6 +412,8 @@ const fixTex = (s: string): string =>
     .replace(/\r(?=ightarrow|ightleftharpoons|ho(?![a-z])|ight|ceil|m\{)/g, "\\r")
     .replace(/\x07(?=lpha|pprox|ngle|rrow)/g, "\\a")
     .replace(/\n(?=eq(?![a-z])|abla)/g, "\\n")
+    // inside $...$ and $$...$$: remaining control characters, bare commands, collapsed fractions
+    .replace(MATH_SPAN, (m) => fixMath(m))
     // broken commands, with or without a stray backslash: ext{ \ext{ rac{ \rac{ ce{
     .replace(/(^|[^a-zA-Z\\])\\*ext\{/g, "$1\\text{")
     .replace(/(^|[^a-zA-Z\\])\\*rac\{/g, "$1\\frac{")
@@ -378,6 +435,7 @@ const katexOpts = { strict: false, throwOnError: false };
 type NPart = { label: string; text: string; marks: number };
 type NQ = {
   key: string;
+  id: string;
   topic: string;
   year: number;
   marks: number;
@@ -414,8 +472,10 @@ const toNQ = (q: ExamQuestion, i: number): NQ => {
       })
     : [];
   const y = asNum(r.year);
+  const bankId = asText(r.id);
   return {
-    key: `${asText(r.id) || "q"}-${i}`,
+    key: `${bankId || "q"}-${i}`,
+    id: bankId || `q-${i}`,
     topic: asText(r.topic).trim(),
     year: y === 1 ? 12 : y === 2 ? 13 : y || 12,
     marks: asNum(r.marks ?? r.totalMarks) || parts.reduce((s, p) => s + p.marks, 0),
@@ -648,6 +708,42 @@ const toMSRows = (points: string[]): MSRow[] => {
   return rows;
 };
 
+/* ---------- Exam papers: AI tutor helpers ---------- */
+
+type TutorMsg = { role: "user" | "assistant"; content: string; hidden?: boolean };
+type Tutor = { open: boolean; loading: boolean; error: string | null; msgs: TutorMsg[]; draft: string };
+const EMPTY_TUTOR: Tutor = { open: false, loading: false, error: null, msgs: [], draft: "" };
+
+/** The hidden first message: the full question, model answer and mark scheme. */
+const buildExplainPrompt = (q: NQ, n: number, year: Year): string => {
+  const question = [
+    cleanText(q.stem),
+    ...q.parts.map((p) => `${p.label} ${cleanText(p.text)}${p.marks ? ` [${p.marks} marks]` : ""}`),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return [
+    `[Context: ${year === 12 ? "Year 12 (AS) student, keep to AS content." : "Year 13 student, full A-Level content allowed."}]`,
+    `A student is reviewing exam Question ${n} (${q.marks} marks${q.topic ? `, topic ${q.topic}` : ""}) and wants it explained. Do NOT mark any answer. Walk through the solution step by step in clear English, explain why each mark in the mark scheme is awarded, and warn about the common exam traps students fall into on this question. Use LaTeX for any maths or chemical equations.`,
+    `QUESTION:\n${question || "(question text unavailable)"}`,
+    `MODEL ANSWER:\n${q.model || "(none supplied)"}`,
+    `MARK SCHEME:\n${q.ms.join("\n") || "(none supplied)"}`,
+  ].join("\n\n");
+};
+
+/** Turns a structured API reply into one Markdown string for the tutor drawer. */
+const tutorText = (d: ReplyData): string => {
+  const traps = Array.isArray(d.examinerTraps) ? d.examinerTraps : [];
+  const text = [
+    d.explanation,
+    d.working ? `**Step-by-step working**\n\n${d.working}` : "",
+    traps.length ? `**Examiner traps**\n\n${traps.map((t) => `- ${t}`).join("\n")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return text || d.summary || "No explanation was returned. Please try again.";
+};
+
 /* ---------- Shared UI ---------- */
 
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
@@ -657,7 +753,7 @@ const Brand = ({ theme }: { theme: Theme }) => (
     <img src="/logo.png" alt="Mobic AI" className="h-7 w-auto border-0 bg-transparent object-contain" />
     <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" ? "bg-white/15" : "bg-gray-300"}`} />
     <span className="text-[17px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
-      Mobic <span className="text-[#2997FF]">AI</span>
+      Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
     </span>
   </>
 );
@@ -666,6 +762,16 @@ const Bar = ({ pct }: { pct: number }) => (
   <div className="h-[3px] w-full rounded-full bg-[color:var(--m-track)]">
     <div className="h-full rounded-full bg-ok" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
   </div>
+);
+
+const GradePill = ({ grade, className = "" }: { grade: string; className?: string }) => (
+  <span
+    className={`m-grade inline-flex shrink-0 items-center justify-center rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-none ${
+      GRADE_STYLE[grade] ?? GRADE_STYLE.U
+    } ${className}`}
+  >
+    {grade}
+  </span>
 );
 
 const Label = ({ children }: { children: ReactNode }) => (
@@ -698,7 +804,7 @@ const Md = ({ children, className = "" }: { children: string; className?: string
   </div>
 );
 
-/** Exam-sheet Markdown: always black sans-serif ink on white, whatever the app theme. */
+/** Exam-sheet Markdown: always dark sans-serif ink on white, whatever the app theme. */
 const paperComponents: Components = {
   h1: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
   h2: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
@@ -721,7 +827,7 @@ const PaperMd = ({
   size?: string;
   leading?: string;
 }) => (
-  <div className={`md font-sans !font-normal !text-black ${leading} ${size} ${className}`}>
+  <div className={`md font-sans !font-normal !text-neutral-950 ${leading} ${size} ${className}`}>
     <ReactMarkdown
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
@@ -737,7 +843,7 @@ const Options = ({ options, className = "" }: { options: Segment[]; className?: 
   <>
     {options.map((o) => (
       <div key={o.label} className={`mt-2 flex items-start leading-relaxed ${className}`}>
-        <span className="w-7 shrink-0 font-sans text-[15.25px] font-bold leading-relaxed text-black">{o.label}</span>
+        <span className="w-7 shrink-0 font-sans text-[15.25px] font-bold leading-relaxed text-neutral-950">{o.label}</span>
         <PaperMd className="min-w-0 flex-1" leading="!leading-relaxed">
           {o.text}
         </PaperMd>
@@ -754,7 +860,7 @@ const ModelAnswer = ({ text }: { text: string }) => {
       {stem && <PaperMd leading="!leading-relaxed">{stem}</PaperMd>}
       {parts.map((p) => (
         <div key={p.label} className="flex items-start">
-          <span className="w-7 shrink-0 font-sans text-[15.25px] leading-relaxed text-black">{p.label}</span>
+          <span className="w-7 shrink-0 font-sans text-[15.25px] leading-relaxed text-neutral-950">{p.label}</span>
           <PaperMd className="min-w-0 flex-1" leading="!leading-relaxed">
             {p.text}
           </PaperMd>
@@ -772,11 +878,16 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 );
 
 function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: string) => void }) {
-  const d = m.data!;
+  const d = m.data;
+  if (!d) return null;
+  // Defensive: chats saved by older versions may be missing some arrays.
+  const markScheme = d.markScheme ?? [];
+  const traps = d.examinerTraps ?? [];
+  const nextSteps = d.nextSteps ?? [];
   const off = d.specTag === "OFF_TOPIC";
   const showTag = !!d.specTag && !off && d.specTag !== "General";
-  const pct = d.score !== null && d.maxMarks ? Math.round((d.score / d.maxMarks) * 100) : null;
-  const exFirst = d.markScheme.length === 0;
+  const pct = d.score !== null && d.score !== undefined && d.maxMarks ? Math.round((d.score / d.maxMarks) * 100) : null;
+  const exFirst = markScheme.length === 0;
 
   const explanation = d.explanation && <Md>{d.explanation}</Md>;
 
@@ -798,11 +909,11 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
           {d.summary && <Md>{d.summary}</Md>}
         </div>
       )}
-      {d.markScheme.length > 0 && (
+      {markScheme.length > 0 && (
         <div className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-box)] px-5 py-4">
           <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Mark scheme</div>
           <ul className="space-y-5">
-            {d.markScheme.map((p, i) => (
+            {markScheme.map((p, i) => (
               <li key={i} className="flex gap-3">
                 <span className="mt-[13px] h-1 w-1 shrink-0 rounded-full bg-[color:var(--m-faint)]" />
                 <Md className="min-w-0 flex-1">{p}</Md>
@@ -817,10 +928,10 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
           <Md>{d.working}</Md>
         </Section>
       )}
-      {d.examinerTraps.length > 0 && (
+      {traps.length > 0 && (
         <Section title="Examiner traps">
           <ul className="space-y-5">
-            {d.examinerTraps.map((t, i) => (
+            {traps.map((t, i) => (
               <li key={i} className="flex gap-3">
                 <span className="mt-[15px] h-px w-2 shrink-0 bg-[color:var(--m-faint)]" />
                 <Md className="min-w-0 flex-1">{t}</Md>
@@ -830,14 +941,14 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
         </Section>
       )}
       {!exFirst && explanation && <div className="border-t border-[color:var(--m-divider)] pt-6">{explanation}</div>}
-      {d.nextSteps.length > 0 && (
+      {nextSteps.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {d.nextSteps.map((s, i) => (
+          {nextSteps.map((s, i) => (
             <button
               key={i}
               disabled={busy}
               onClick={() => onStep(s)}
-              className="rounded-full border border-[color:var(--m-border)] px-3.5 py-2 text-left text-[13px] leading-snug text-[color:var(--m-muted)] transition hover:border-ice/50 hover:text-[color:var(--m-text)] disabled:opacity-40"
+              className="rounded-full border border-[color:var(--m-border)] px-3.5 py-2 text-left text-[13px] leading-snug text-[color:var(--m-muted)] transition hover:border-[#3B82F6]/50 hover:text-[color:var(--m-text)] disabled:opacity-40"
             >
               {s}
             </button>
@@ -852,7 +963,7 @@ const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick:
   <button
     onClick={onClick}
     className={`rounded-lg border px-3 py-1.5 text-[13px] transition ${
-      on ? "border-ice/50 bg-ice/10 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
+      on ? "border-[#3B82F6]/50 bg-[#2563EB]/15 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
     } ${className}`}
   >
     {children}
@@ -874,6 +985,44 @@ const PaperIcon = ({ size = 14 }: { size?: number }) => (
   </svg>
 );
 
+const ChatIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+  </svg>
+);
+
+/** Big navigation button used at the top of the sidebar. */
+const NavItem = ({
+  active,
+  onClick,
+  icon,
+  children,
+  accent = false,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  children: ReactNode;
+  accent?: boolean;
+}) => (
+  <button
+    onClick={onClick}
+    aria-current={active ? "page" : undefined}
+    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition ${
+      active
+        ? accent
+          ? "border-[#2563EB] bg-[#2563EB] font-semibold text-white shadow-sm"
+          : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] font-medium text-[color:var(--m-text)]"
+        : accent
+          ? "border-[#3B82F6]/40 bg-[#2563EB]/15 font-semibold text-[color:var(--m-accent-text)] hover:border-[#3B82F6] hover:bg-[#2563EB]/25"
+          : "border-transparent text-[color:var(--m-muted)] hover:bg-[color:var(--m-surface)] hover:text-[color:var(--m-text)]"
+    }`}
+  >
+    {icon}
+    {children}
+  </button>
+);
+
 function ContactRow({ label, value, href, external }: Contact) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -890,7 +1039,7 @@ function ContactRow({ label, value, href, external }: Contact) {
           target={external ? "_blank" : undefined}
           rel={external ? "noopener noreferrer" : undefined}
           className={`block break-all text-sm underline-offset-4 hover:underline ${
-            external ? "text-[#2997FF]" : "text-[color:var(--m-text)]"
+            external ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-text)]"
           }`}
         >
           {value}
@@ -1016,10 +1165,135 @@ function SettingsModal({ theme, onTheme, onClose }: { theme: Theme; onTheme: (t:
   );
 }
 
+type HistoryFilter = "all" | Subject;
+
+/** Dated list of every saved practice paper, filterable by subject, with per-entry delete. */
+function HistoryModal({
+  records,
+  initial,
+  onDelete,
+  onClose,
+}: {
+  records: PaperRecord[];
+  initial: HistoryFilter;
+  onDelete: (id: string) => void;
+  onClose: () => void;
+}) {
+  const [filter, setFilter] = useState<HistoryFilter>(initial);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      before?.focus();
+    };
+  }, []);
+
+  const shown = useMemo(
+    () =>
+      records
+        .filter((r) => filter === "all" || r.subject === filter)
+        .sort((a, b) => b.dateISO.localeCompare(a.dateISO)),
+    [records, filter],
+  );
+  const filters: { id: HistoryFilter; label: string }[] = [{ id: "all", label: "All" }, ...SUBJECTS];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:hidden"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="history-title"
+        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3.5">
+          <h2 id="history-title" className="text-base font-semibold text-[color:var(--m-heading)]">
+            Paper history
+          </h2>
+          <button
+            ref={closeRef}
+            onClick={onClose}
+            aria-label="Close paper history"
+            className="cursor-pointer rounded-lg p-1.5 text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-surface)] hover:text-[color:var(--m-text)]"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap gap-2 border-b border-[color:var(--m-divider)] px-5 py-3">
+          {filters.map((f) => (
+            <Pill key={f.id} on={filter === f.id} onClick={() => setFilter(f.id)}>
+              {f.label}
+            </Pill>
+          ))}
+        </div>
+
+        <div className="overflow-y-auto px-5 py-4">
+          {shown.length === 0 ? (
+            <p className="py-8 text-center text-sm text-[color:var(--m-faint)]">
+              No papers saved yet. Mark a practice paper and choose Save Score to Tracker.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {shown.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex items-center gap-3 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-3 py-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm text-[color:var(--m-text)]">
+                      {SUBJECTS.find((s) => s.id === r.subject)?.label} · {r.topic}
+                    </div>
+                    <div className="truncate text-[11px] text-[color:var(--m-faint)]">
+                      {new Date(r.dateISO).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}{" "}
+                      · {r.year === 12 ? "Year 12 (AS)" : "Year 13"}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right text-sm text-[color:var(--m-text)]">
+                    <div className="font-medium">
+                      {r.score} / {r.totalMarks}
+                    </div>
+                    <div className="text-[11px] text-[color:var(--m-muted)]">{r.percentage.toFixed(1)}%</div>
+                  </div>
+                  <GradePill grade={r.grade} className="w-9" />
+                  <button
+                    onClick={() => onDelete(r.id)}
+                    aria-label="Delete this saved paper"
+                    className="shrink-0 cursor-pointer rounded-lg p-1.5 text-[color:var(--m-faint)] transition hover:bg-[color:var(--m-box)] hover:text-[color:var(--m-text)]"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                      <path d="M6 6l12 12M18 6 6 18" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Exam Papers view ---------- */
 
 const sheetBtn =
   "rounded border border-neutral-300 bg-white px-3 py-1 font-sans text-[13px] text-neutral-700 transition hover:bg-neutral-100 print:hidden";
+const explainBtn =
+  "rounded border border-[#2563EB]/40 bg-[#2563EB]/10 px-3 py-1 font-sans text-[13px] font-medium text-[#1D4ED8] transition hover:bg-[#2563EB]/20 print:hidden";
 
 const markLabel = (n: number) => `[${n} mark${n === 1 ? "" : "s"}]`;
 
@@ -1027,7 +1301,7 @@ const markLabel = (n: number) => `[${n} mark${n === 1 ? "" : "s"}]`;
 const Marks = ({ n }: { n: number }) =>
   n > 0 ? (
     <div className="mt-1 text-right">
-      <span className="whitespace-nowrap font-sans text-[15.25px] font-bold text-black">{markLabel(n)}</span>
+      <span className="whitespace-nowrap font-sans text-[15.25px] font-bold text-neutral-950">{markLabel(n)}</span>
     </div>
   ) : null;
 
@@ -1054,7 +1328,7 @@ function MarkSchemeTable({ number, q }: { number: number; q: NQ }) {
     else groups.push([row]);
   }
   return (
-    <table className="mt-3 w-full table-fixed border-collapse border border-neutral-400 font-sans text-[13.5px] text-black">
+    <table className="mt-3 w-full table-fixed border-collapse border border-neutral-400 font-sans text-[13.5px] text-neutral-950">
       <caption className="sr-only">Mark scheme for question {number}</caption>
       <thead>
         <tr className="bg-neutral-100">
@@ -1108,7 +1382,102 @@ function MarkSchemeTable({ number, q }: { number: number; q: NQ }) {
   );
 }
 
-function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year: Year; onSwitchToBiology: () => void }) {
+/** Inline AI tutor shown directly under an exam question. */
+function TutorDrawer({
+  n,
+  t,
+  onDraft,
+  onAsk,
+  onRetry,
+  onClose,
+}: {
+  n: number;
+  t: Tutor;
+  onDraft: (v: string) => void;
+  onAsk: () => void;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
+  const visible = t.msgs.filter((m) => !m.hidden);
+  return (
+    <div className="rounded border border-[#2563EB]/30 bg-neutral-50 px-4 py-3 print:hidden">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[#1D4ED8]">AI tutor · Q{n}</div>
+        <button onClick={onClose} aria-label={`Close tutor for question ${n}`} className="font-sans text-[12px] text-neutral-600 hover:text-neutral-950">
+          Close
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        {visible.map((m, i) =>
+          m.role === "user" ? (
+            <div key={i} className="flex justify-end">
+              <div className="max-w-[90%] rounded-lg bg-white px-3 py-1.5 font-sans text-[14px] text-neutral-950 ring-1 ring-neutral-300">{m.content}</div>
+            </div>
+          ) : (
+            <PaperMd key={i} leading="!leading-relaxed">
+              {m.content}
+            </PaperMd>
+          ),
+        )}
+        {t.loading && (
+          <div role="status" className="flex items-center gap-2 font-sans text-[13px] text-neutral-600">
+            <span className="flex gap-1" aria-hidden>
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-500 [animation-delay:-0.3s]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-500 [animation-delay:-0.15s]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-neutral-500" />
+            </span>
+            Thinking...
+          </div>
+        )}
+        {t.error && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded border border-red-300 bg-red-50 px-3 py-2 font-sans text-[13px] text-red-800">
+            <span className="min-w-0 flex-1">{t.error}</span>
+            <button onClick={onRetry} className={sheetBtn}>
+              Try again
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 flex items-center gap-2">
+        <input
+          value={t.draft}
+          onChange={(e) => onDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              onAsk();
+            }
+          }}
+          disabled={t.loading}
+          placeholder={`Ask a follow-up about Q${n}...`}
+          aria-label={`Ask a follow-up about question ${n}`}
+          className="min-w-0 flex-1 rounded border border-neutral-300 bg-white px-3 py-1.5 font-sans text-[14px] text-neutral-950 outline-none placeholder:text-neutral-500 focus:border-[#2563EB] disabled:opacity-60"
+        />
+        <button
+          onClick={onAsk}
+          disabled={t.loading || !t.draft.trim()}
+          className="rounded border border-[#2563EB] bg-[#2563EB] px-3 py-1.5 font-sans text-[13px] font-medium text-white transition hover:bg-[#3B82F6] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Ask
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ExamView({
+  subject,
+  year,
+  onSwitchToBiology,
+  onSavePaper,
+}: {
+  subject: Subject;
+  year: Year;
+  onSwitchToBiology: () => void;
+  onSavePaper: (r: PaperRecord) => void;
+}) {
   const bank = BANKS[subject];
   const subjectName = SUBJECTS.find((s) => s.id === subject)?.label ?? "";
   const [allTopics, setAllTopics] = useState(true);
@@ -1118,7 +1487,9 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
   const [meta, setMeta] = useState<PaperMeta | null>(null);
   const [showModel, setShowModel] = useState<Record<string, boolean>>({});
   const [showMS, setShowMS] = useState<Record<string, boolean>>({});
-  const [score, setScore] = useState("");
+  const [scores, setScores] = useState<Record<string, string>>({}); // per-question self-marks, by q.key
+  const [saved, setSaved] = useState(false);
+  const [tutor, setTutor] = useState<Record<string, Tutor>>({}); // cached by bank question id
 
   const pool = useMemo(() => bank.map(toNQ).filter((q) => inYear(subject, year, q)), [bank, subject, year]);
   const topics = useMemo(
@@ -1130,6 +1501,62 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
   );
   const filtered = allTopics ? pool : pool.filter((q) => sel.includes(q.topic));
 
+  const patchTutor = (id: string, fn: (t: Tutor) => Tutor) =>
+    setTutor((s) => ({ ...s, [id]: fn(s[id] ?? EMPTY_TUTOR) }));
+
+  /** Sends the conversation so far to /api/chat and appends the tutor's reply. */
+  const runTutor = async (q: NQ, msgs: TutorMsg[]) => {
+    patchTutor(q.id, (t) => ({ ...t, msgs, loading: true, error: null }));
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: msgs.map(({ role, content }) => ({ role, content })),
+          subject,
+          marks: Math.min(20, q.marks),
+          images: [],
+        }),
+      });
+      if (!(res.headers.get("content-type") ?? "").includes("application/json")) {
+        patchTutor(q.id, (t) => ({ ...t, loading: false, error: `The server returned HTTP ${res.status}. Please try again.` }));
+        return;
+      }
+      const r = await res.json();
+      if (!r.ok || !r.data) {
+        patchTutor(q.id, (t) => ({ ...t, loading: false, error: r.error?.message ?? `Server error (HTTP ${res.status}). Please try again.` }));
+        return;
+      }
+      const reply: TutorMsg = { role: "assistant", content: tutorText(r.data as ReplyData) };
+      patchTutor(q.id, (t) => ({ ...t, loading: false, msgs: [...msgs, reply] }));
+    } catch (e) {
+      patchTutor(q.id, (t) => ({
+        ...t,
+        loading: false,
+        error: e instanceof TypeError ? "Network problem. Check your connection and try again." : "Something went wrong. Please try again.",
+      }));
+    }
+  };
+
+  const toggleTutor = (q: NQ, n: number) => {
+    const t = tutor[q.id];
+    if (t?.open) {
+      patchTutor(q.id, (x) => ({ ...x, open: false }));
+      return;
+    }
+    patchTutor(q.id, (x) => ({ ...x, open: true }));
+    // cached: reopening an answered question is instant and sends nothing
+    if (!t || t.msgs.length === 0) runTutor(q, [{ role: "user", content: buildExplainPrompt(q, n, year), hidden: true }]);
+  };
+
+  const askFollowUp = (q: NQ) => {
+    const t = tutor[q.id];
+    const text = t?.draft.trim();
+    if (!t || !text || t.loading) return;
+    runTutor(q, [...t.msgs, { role: "user", content: text }]);
+    patchTutor(q.id, (x) => ({ ...x, draft: "" }));
+  };
+
   if (bank.length === 0) {
     return (
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center">
@@ -1140,7 +1567,7 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
           </p>
           <button
             onClick={onSwitchToBiology}
-            className="mt-5 cursor-pointer rounded-lg border border-[#2997FF] bg-[#2997FF] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+            className="mt-5 cursor-pointer rounded-lg border border-[#2563EB] bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#3B82F6]"
           >
             Switch to Biology ({BIOLOGY_BANK.length} questions ready)
           </button>
@@ -1166,12 +1593,36 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
     });
     setShowModel({});
     setShowMS({});
-    setScore("");
+    setScores({});
+    setSaved(false);
+  };
+
+  const setMark = (key: string, v: string) => {
+    setScores((s) => ({ ...s, [key]: v }));
+    setSaved(false);
   };
 
   const total = meta?.total ?? 0;
-  const scoreNum = score === "" ? null : Math.max(0, Math.min(Number(score) || 0, total));
-  const pct = scoreNum !== null && total > 0 ? (scoreNum / total) * 100 : null;
+  const markedCount = paper ? paper.filter((q) => scores[q.key] !== undefined && scores[q.key] !== "").length : 0;
+  const earned = paper ? paper.reduce((n, q) => n + (Number(scores[q.key]) || 0), 0) : 0;
+  const pct = total > 0 ? (earned / total) * 100 : 0;
+  const grade = meta ? gradeFor(meta.subject, pct) : "U";
+
+  const savePaper = () => {
+    if (!meta || markedCount === 0) return;
+    onSavePaper({
+      id: uid(),
+      subject: meta.subject,
+      topic: meta.topics.length === 0 ? "All Topics" : meta.topics.join(", "),
+      year: meta.year,
+      score: earned,
+      totalMarks: total,
+      percentage: Math.round(pct * 10) / 10,
+      grade,
+      dateISO: new Date().toISOString(),
+    });
+    setSaved(true);
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -1235,7 +1686,7 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
               value={count}
               onChange={(e) => setCount(Number(e.target.value))}
               aria-label="Number of questions"
-              className="min-w-[140px] flex-1 accent-[#2997FF]"
+              className="min-w-[140px] flex-1 accent-[#2563EB]"
             />
           </div>
         </div>
@@ -1244,7 +1695,7 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
           <button
             onClick={generate}
             disabled={filtered.length === 0}
-            className="cursor-pointer rounded-lg border border-[#2997FF] bg-[#2997FF] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
+            className="cursor-pointer rounded-lg border border-[#2563EB] bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:border-[#3B82F6] hover:bg-[#3B82F6] disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
           >
             {paper ? "New Paper" : "Generate Paper"}
           </button>
@@ -1259,10 +1710,10 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
       </div>
 
       {paper && meta && (
-        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 font-sans text-black shadow-sm [color-scheme:light] sm:p-10">
+        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 font-sans text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
           <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-black pb-3 font-sans">
             <div className="min-w-0">
-              <h2 className="text-[17px] font-bold uppercase leading-snug text-black">{EXAM_TITLE[meta.subject][meta.year]}</h2>
+              <h2 className="text-[17px] font-bold uppercase leading-snug text-neutral-950">{EXAM_TITLE[meta.subject][meta.year]}</h2>
               <p className="mt-0.5 text-[13px] text-neutral-700">
                 Custom Practice Paper ·{" "}
                 {meta.topics.length === 0
@@ -1272,7 +1723,7 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
                     : "Selected Topics"}
               </p>
             </div>
-            <div className="shrink-0 border border-black px-3 py-1.5 font-sans text-xs leading-relaxed text-black">
+            <div className="shrink-0 border border-black px-3 py-1.5 font-sans text-xs leading-relaxed text-neutral-950">
               <div>Total marks: {meta.total}</div>
               <div>Time allowed: {Math.round(meta.total * 1.2)} minutes</div>
             </div>
@@ -1305,9 +1756,10 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
           <ol className="space-y-9">
             {paper.map((q, i) => {
               const { stem, options, parts, endMarks } = layoutQuestion(q);
+              const t = tutor[q.id];
               return (
                 <li key={q.key} className="m-q">
-                  <div className="mb-1.5 font-sans text-[15.5px] font-bold text-black">Q{i + 1}.</div>
+                  <div className="mb-1.5 font-sans text-[15.5px] font-bold text-neutral-950">Q{i + 1}.</div>
                   <div className="min-w-0">
                     {stem ? (
                       <PaperMd className="mb-3 pl-6" leading="!leading-relaxed">
@@ -1325,13 +1777,13 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
 
                     {parts.map((p, j) => (
                       <div key={j} className="mt-2.5 flex items-start justify-between gap-4 pl-6 leading-relaxed">
-                        <span className="w-7 shrink-0 font-sans text-[15.25px] leading-relaxed text-black">{p.label}</span>
+                        <span className="w-7 shrink-0 font-sans text-[15.25px] leading-relaxed text-neutral-950">{p.label}</span>
                         <div className="min-w-0 flex-1">
                           <PaperMd leading="!leading-relaxed">{p.text}</PaperMd>
                           <Options options={p.options} />
                         </div>
                         {p.marks > 0 && (
-                          <span className="shrink-0 self-end whitespace-nowrap font-sans text-[15.25px] font-bold leading-relaxed text-black">
+                          <span className="shrink-0 self-end whitespace-nowrap font-sans text-[15.25px] font-bold leading-relaxed text-neutral-950">
                             {markLabel(p.marks)}
                           </span>
                         )}
@@ -1342,7 +1794,7 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
                   </div>
 
                   <div className="mt-3 space-y-3 pl-6">
-                    <div className="flex flex-wrap gap-2 pt-1 print:hidden">
+                    <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
                       <button
                         className={sheetBtn}
                         aria-expanded={!!showModel[q.key]}
@@ -1357,6 +1809,28 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
                       >
                         {showMS[q.key] ? "Hide Mark Scheme" : "Show Mark Scheme"}
                       </button>
+                      <button className={explainBtn} aria-expanded={!!t?.open} onClick={() => toggleTutor(q, i + 1)}>
+                        Explain with AI
+                      </button>
+                      {q.marks > 0 && (
+                        <label className="ml-auto flex items-center gap-1.5 font-sans text-[13px] text-neutral-700 print:hidden">
+                          Mark:
+                          <select
+                            value={scores[q.key] ?? ""}
+                            onChange={(e) => setMark(q.key, e.target.value)}
+                            aria-label={`Your mark for question ${i + 1}`}
+                            className="rounded border border-neutral-300 bg-white px-1.5 py-1 text-[13px] text-neutral-950 outline-none focus:border-[#2563EB]"
+                          >
+                            <option value="">–</option>
+                            {Array.from({ length: q.marks + 1 }, (_, k) => (
+                              <option key={k} value={k}>
+                                {k}
+                              </option>
+                            ))}
+                          </select>
+                          / {q.marks}
+                        </label>
+                      )}
                     </div>
 
                     {showModel[q.key] && (
@@ -1373,6 +1847,17 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
                     )}
 
                     {showMS[q.key] && <MarkSchemeTable number={i + 1} q={q} />}
+
+                    {t?.open && (
+                      <TutorDrawer
+                        n={i + 1}
+                        t={t}
+                        onDraft={(v) => patchTutor(q.id, (x) => ({ ...x, draft: v }))}
+                        onAsk={() => askFollowUp(q)}
+                        onRetry={() => runTutor(q, t.msgs)}
+                        onClose={() => patchTutor(q.id, (x) => ({ ...x, open: false }))}
+                      />
+                    )}
                   </div>
                 </li>
               );
@@ -1380,33 +1865,35 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
           </ol>
 
           <section className="mt-10 border-t-2 border-black pt-5 font-sans print:hidden">
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-neutral-600">
-              Score &amp; June 2026 predicted grade
+            <div className="rounded-lg bg-[#111114] p-4 text-white">
+              <div className="text-[12px] font-semibold uppercase tracking-wider text-neutral-400">Save paper score</div>
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <div className="text-2xl font-semibold">
+                  {earned} <span className="text-base font-normal text-neutral-400">/ {meta.total}</span>
+                </div>
+                <div className="text-[15px] text-neutral-200">{markedCount > 0 ? `${pct.toFixed(1)}%` : "—"}</div>
+                <div className="flex items-center gap-2 text-[14px] text-neutral-200">
+                  Predicted grade
+                  {markedCount > 0 ? <GradePill grade={grade} className="min-w-[2.25rem] px-2.5 py-1 text-sm" /> : <span>—</span>}
+                </div>
+                <button
+                  onClick={savePaper}
+                  disabled={markedCount === 0 || saved}
+                  className={`ml-auto cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed ${
+                    saved
+                      ? "border-emerald-400/70 bg-emerald-500/25 text-emerald-300"
+                      : "border-[#2563EB] bg-[#2563EB] text-white hover:border-[#3B82F6] hover:bg-[#3B82F6] disabled:border-white/10 disabled:bg-white/10 disabled:text-neutral-500"
+                  }`}
+                >
+                  {saved ? "Saved!" : "Save Score to Tracker"}
+                </button>
+              </div>
+              <p className="mt-3 text-[12px] leading-relaxed text-neutral-400">
+                {markedCount} of {paper.length} questions marked. Choose a mark under each question as you check its mark scheme. Your
+                percentage is compared with the June 2026 {SUBJECT_LABEL[meta.subject]} grade boundaries. This is an indicative estimate
+                only, because a practice paper is not a real exam.
+              </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <label className="flex items-center gap-2 text-[14px] text-black">
-                Your score
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={meta.total}
-                  value={score}
-                  onChange={(e) => setScore(e.target.value)}
-                  className="w-20 rounded border border-neutral-300 bg-white px-2 py-1 text-center text-black outline-none focus:border-[#2997FF]"
-                />
-                <span className="text-neutral-600">/ {meta.total}</span>
-              </label>
-              <span className="text-[14px] text-black">{pct !== null ? `${pct.toFixed(1)}%` : "—"}</span>
-              <span className="text-[14px] text-black">
-                Predicted grade:{" "}
-                <span className="ml-1 text-2xl font-bold">{pct !== null ? gradeFor(meta.subject, pct) : "—"}</span>
-              </span>
-            </div>
-            <p className="mt-3 text-[12px] leading-relaxed text-neutral-500">
-              Your percentage is compared with the June 2026 {SUBJECT_LABEL[meta.subject]} grade boundaries. This is an indicative
-              estimate only, because a practice paper is not a real exam.
-            </p>
           </section>
         </article>
       )}
@@ -1423,13 +1910,15 @@ export default function Page() {
   const [shuffle, setShuffle] = useState(0);
   const [theme, setTheme] = useState<Theme>("dark");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState<HistoryFilter | null>(null);
   const [pending, setPending] = useState(0); // photos still being compressed
   const [msgs, setMsgs] = useState<UIMsg[]>([]);
   const [input, setInput] = useState("");
   const [imgs, setImgs] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingId, setLoadingId] = useState<string | null>(null); // which chat the pending request belongs to
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<GradedHistory>([]);
+  const [papers, setPapers] = useState<PaperRecord[]>([]);
   const [chats, setChats] = useState<SavedChat[]>([]);
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -1449,8 +1938,24 @@ export default function Page() {
   // Load everything from localStorage after mount (SSR-safe).
   useEffect(() => {
     try {
-      const h = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-      if (Array.isArray(h)) setHistory(h);
+      const p = JSON.parse(localStorage.getItem(PAPERS_KEY) ?? "[]");
+      if (Array.isArray(p)) {
+        // drop corrupt entries so the sidebar can never crash or divide by zero
+        setPapers(
+          p.filter(
+            (x) =>
+              x &&
+              typeof x.id === "string" &&
+              SUBJECTS.some((s) => s.id === x.subject) &&
+              typeof x.dateISO === "string" &&
+              typeof x.grade === "string" &&
+              Number.isFinite(x.score) &&
+              Number.isFinite(x.totalMarks) &&
+              x.totalMarks > 0 &&
+              Number.isFinite(x.percentage),
+          ),
+        );
+      }
     } catch {}
     try {
       const c = JSON.parse(localStorage.getItem(CHATS_KEY) ?? "[]");
@@ -1475,9 +1980,9 @@ export default function Page() {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(history.slice(0, 100)));
+      localStorage.setItem(PAPERS_KEY, JSON.stringify(papers.slice(0, MAX_PAPERS)));
     } catch {}
-  }, [history, ready]);
+  }, [papers, ready]);
   useEffect(() => {
     if (ready) persistChats(chats);
   }, [chats, ready]);
@@ -1496,6 +2001,15 @@ export default function Page() {
   useEffect(() => {
     if (ready) setStarters((prev) => samplePrompts(PROMPT_BANK[subject], prev));
   }, [subject, shuffle, ready]);
+  // Escape closes the mobile menu.
+  useEffect(() => {
+    if (!nav) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNav(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [nav]);
   useEffect(() => {
     if (view !== "chat") return;
     const last = msgs[msgs.length - 1];
@@ -1512,15 +2026,15 @@ export default function Page() {
     }
   }, [msgs, view]);
 
-  const stats = useMemo(
+  /** Average percentage of the saved practice papers for each subject. */
+  const paperStats = useMemo(
     () =>
       SUBJECTS.map((s) => {
-        const e = history.filter((h) => h.subject === s.id);
-        const sc = e.reduce((a, b) => a + b.score, 0);
-        const mx = e.reduce((a, b) => a + b.maxMarks, 0);
-        return { ...s, n: e.length, pct: mx ? Math.round((sc / mx) * 100) : 0, avg: e.length ? sc / e.length : 0, avgMax: e.length ? mx / e.length : 0 };
+        const e = papers.filter((p) => p.subject === s.id);
+        const avg = e.length ? e.reduce((a, b) => a + b.percentage, 0) / e.length : 0;
+        return { ...s, n: e.length, avg, grade: e.length ? gradeFor(s.id, avg) : "" };
       }),
-    [history],
+    [papers],
   );
 
   const saveChat = (id: string, messages: UIMsg[], subj: Subject) =>
@@ -1586,18 +2100,18 @@ export default function Page() {
     setShuffle((n) => n + 1);
   };
 
+  /** Switch between Chat and Exam Papers (sidebar and header both use this). Keeps the current chat. */
+  const goView = (v: View) => {
+    setView(v);
+    setNav(false);
+    setSettingsOpen(false);
+    if (v === "exam") scrollRef.current?.scrollTo({ top: 0 });
+  };
+
   /** Back to the Chat welcome screen. Subject, year and theme are kept. */
   const newChat = () => {
     reset();
-    setView("chat");
-    setNav(false);
-    setSettingsOpen(false);
-  };
-
-  /** Welcome-screen banner: open Exam Papers at the top of the page. */
-  const openExams = () => {
-    setView("exam");
-    scrollRef.current?.scrollTo({ top: 0 });
+    goView("chat");
   };
 
   /** Subject cards on the welcome screen: keeps anything already typed or attached. */
@@ -1629,42 +2143,9 @@ export default function Page() {
     if (activeRef.current === id) reset();
   };
 
-  const openEntry = (e: GradedEntry) => {
-    draftRef.current++;
-    setView("chat");
-    setSubject(e.subject);
-    setInput("");
-    setImgs([]);
+  const openHistory = (f: HistoryFilter) => {
     setNav(false);
-    setError(null);
-    setActive(null);
-    setMsgs([
-      {
-        id: uid(),
-        role: "user",
-        // entries saved by the old grader mode kept the attempt separately
-        content: e.studentAnswer ? `${e.question}\n\nMy answer:\n${e.studentAnswer}` : e.question,
-        createdAt: e.timestamp,
-      },
-      {
-        id: uid(),
-        role: "assistant",
-        content: e.summary,
-        model: e.model,
-        createdAt: e.timestamp,
-        data: {
-          specTag: e.specTag,
-          score: e.score,
-          maxMarks: e.maxMarks,
-          summary: e.summary,
-          markScheme: [],
-          working: "",
-          examinerTraps: [],
-          explanation: "",
-          nextSteps: ["Test me with another question on this topic", "Explain where I lost marks", "Give me a harder version of this question"],
-        },
-      },
-    ]);
+    setHistoryOpen(f);
   };
 
   const send = async (override?: string) => {
@@ -1686,6 +2167,7 @@ export default function Page() {
     }
     setError(null);
     setLoading(true);
+    setLoadingId(chatId);
 
     const ctx = `[Context: ${year === 12 ? "Year 12 (AS) student, keep to AS content." : "Year 13 student, full A-Level content allowed."}]\n`;
     // Past turns are text only: photos are sent once, with the message they belong to.
@@ -1697,7 +2179,7 @@ export default function Page() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: payload,
-          subject,
+          subject: subj,
           marks,
           images: im.map(toInline).filter(Boolean),
         }),
@@ -1713,12 +2195,15 @@ export default function Page() {
         return;
       }
       const r = await res.json();
-      if (!r.ok) {
+      if (!r.ok || !r.data) {
         if (activeRef.current === chatId) setError(r.error?.message ?? `Server error (HTTP ${res.status}). Please try again.`);
         return;
       }
       const d = r.data;
-      const { score, maxMarks } = d;
+      // normalise so the UI never meets a missing array
+      d.markScheme = Array.isArray(d.markScheme) ? d.markScheme : [];
+      d.examinerTraps = Array.isArray(d.examinerTraps) ? d.examinerTraps : [];
+      d.nextSteps = Array.isArray(d.nextSteps) ? d.nextSteps : [];
       const reply: UIMsg = {
         id: uid(),
         role: "assistant",
@@ -1731,12 +2216,6 @@ export default function Page() {
       const final = [...next, reply];
       saveChat(chatId, final, subj);
       if (activeRef.current === chatId) setMsgs(final);
-      if (d.specTag !== "OFF_TOPIC" && score !== null && maxMarks) {
-        setHistory((h) => [
-          { id: uid(), timestamp: Date.now(), subject, question: text, studentAnswer: "", score, maxMarks, summary: d.summary ?? "", specTag: d.specTag, model: r.model },
-          ...h,
-        ]);
-      }
     } catch (e) {
       if (activeRef.current === chatId)
         setError(
@@ -1746,8 +2225,11 @@ export default function Page() {
         );
     } finally {
       setLoading(false);
+      setLoadingId(null);
     }
   };
+
+  const showLoading = loading && loadingId === activeId;
 
   const sidebar = (
     <aside
@@ -1760,6 +2242,15 @@ export default function Page() {
           <Brand theme={theme} />
         </button>
       </div>
+
+      <nav aria-label="Main" className="space-y-1 px-5 pb-4">
+        <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={16} />}>
+          Chat
+        </NavItem>
+        <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={16} />} accent>
+          Exam Papers
+        </NavItem>
+      </nav>
 
       <div className="flex-1 space-y-6 overflow-y-auto px-5 pb-6">
         <div>
@@ -1810,7 +2301,7 @@ export default function Page() {
                   <button
                     onClick={() => openChat(c)}
                     className={`w-full rounded-lg border px-3 py-2 pr-8 text-left transition ${
-                      c.id === activeId ? "border-ice/50 bg-ice/10" : "border-[color:var(--m-border)] hover:border-[color:var(--m-border-strong)]"
+                      c.id === activeId ? "border-[#3B82F6]/50 bg-[#2563EB]/15" : "border-[color:var(--m-border)] hover:border-[color:var(--m-border-strong)]"
                     }`}
                   >
                     <div className="truncate text-[13px] text-[color:var(--m-text)]">{c.title}</div>
@@ -1835,56 +2326,38 @@ export default function Page() {
         </div>
 
         <div>
-          <Label>Live averages</Label>
-          <div className="space-y-3 rounded-xl border border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] p-3">
-            {stats.map((s) => (
-              <div key={s.id} className="space-y-1.5">
-                <div className="flex items-baseline justify-between text-xs">
+          <div className="mb-2 flex items-center justify-between">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Paper averages</div>
+            <button
+              onClick={() => openHistory("all")}
+              className="text-[11px] text-[color:var(--m-faint)] hover:text-[color:var(--m-muted)]"
+            >
+              View History
+            </button>
+          </div>
+          <div className="space-y-1 rounded-xl border border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] p-1.5">
+            {paperStats.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => openHistory(s.id)}
+                aria-label={`${s.label} paper history`}
+                className="w-full cursor-pointer space-y-1.5 rounded-lg px-2 py-2 text-left transition hover:bg-[color:var(--m-surface)]"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="text-[color:var(--m-text)]">{s.label}</span>
-                  <span className="text-[color:var(--m-muted)]">
-                    {s.n ? `${s.pct}% · ${s.avg.toFixed(1)}/${s.avgMax.toFixed(1)} marks` : "No graded work"}
-                  </span>
+                  {s.n ? (
+                    <span className="flex items-center gap-2 text-[color:var(--m-muted)]">
+                      {Math.round(s.avg)}%
+                      <GradePill grade={s.grade} className="w-8" />
+                    </span>
+                  ) : (
+                    <span className="text-[color:var(--m-faint)]">No papers saved</span>
+                  )}
                 </div>
-                <Bar pct={s.pct} />
-              </div>
+                <Bar pct={s.n ? s.avg : 0} />
+              </button>
             ))}
           </div>
-        </div>
-
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Graded history</div>
-            {history.length > 0 && (
-              <button onClick={() => confirm("Clear all graded history?") && setHistory([])} className="text-[11px] text-[color:var(--m-faint)] hover:text-[color:var(--m-muted)]">
-                Clear
-              </button>
-            )}
-          </div>
-          {history.length === 0 ? (
-            <div className="text-xs text-[color:var(--m-faint)]">Answers you get marked will appear here.</div>
-          ) : (
-            <ul className="space-y-2">
-              {history.slice(0, 30).map((h) => {
-                const pct = Math.round((h.score / h.maxMarks) * 100);
-                return (
-                  <li key={h.id}>
-                    <button onClick={() => openEntry(h)} className="w-full space-y-1.5 rounded-lg border border-[color:var(--m-border)] p-2.5 text-left transition hover:border-[color:var(--m-border-strong)]">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate text-[color:var(--m-text)]">{h.question.replace(/\s+/g, " ")}</span>
-                        <span className="shrink-0 text-[color:var(--m-muted)]">
-                          {h.score}/{h.maxMarks}
-                        </span>
-                      </div>
-                      <div className="truncate text-[11px] text-[color:var(--m-faint)]">{h.summary || h.specTag}</div>
-                      <div className="h-[2px] w-full rounded-full bg-[color:var(--m-track)]">
-                        <div className="h-full rounded-full bg-ok" style={{ width: `${pct}%` }} />
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
         </div>
       </div>
 
@@ -1911,12 +2384,12 @@ export default function Page() {
                 key={v}
                 role="tab"
                 aria-selected={view === v}
-                onClick={() => setView(v)}
+                onClick={() => goView(v)}
                 className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-1 text-xs transition ${
                   v === "exam"
                     ? view === v
-                      ? "border-[#2997FF] bg-[#2997FF] font-semibold text-white shadow-sm"
-                      : "border-[#2997FF]/40 bg-[#2997FF]/10 font-semibold text-[#2997FF] hover:border-[#2997FF] hover:bg-[#2997FF]/20"
+                      ? "border-[#2563EB] bg-[#2563EB] font-semibold text-white shadow-sm"
+                      : "border-[#3B82F6]/40 bg-[#2563EB]/15 font-semibold text-[color:var(--m-accent-text)] hover:border-[#3B82F6] hover:bg-[#2563EB]/25"
                     : view === v
                       ? "border-transparent bg-[color:var(--m-canvas)] font-medium text-[color:var(--m-text)] shadow-sm"
                       : "border-transparent text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
@@ -1953,6 +2426,7 @@ export default function Page() {
               subject={subject}
               year={year}
               onSwitchToBiology={() => pick("aqa-biology")}
+              onSavePaper={(r) => setPapers((p) => [r, ...p])}
             />
           </div>
 
@@ -1962,7 +2436,7 @@ export default function Page() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/logo.png" alt="Mobic AI" className="mx-auto mb-4 block h-12 w-auto border-0 bg-transparent object-contain" />
                 <h1 className="text-xl font-semibold tracking-tight">
-                  Mobic <span className="text-[#2997FF]">AI</span>
+                  Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
                 </h1>
                 <p className="mt-1 text-sm text-[color:var(--m-muted)]">
                   {SUBJECT_LABEL[subject]} · {SPEC[subject]}
@@ -1978,8 +2452,8 @@ export default function Page() {
                       onClick={() => chooseSubject(c.id)}
                       className={`cursor-pointer rounded-2xl border px-2 py-3 text-center transition sm:py-4 ${
                         subject === c.id
-                          ? "border-ice bg-ice/10 ring-1 ring-ice"
-                          : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] hover:border-ice/50"
+                          ? "border-[#3B82F6] bg-[#2563EB]/15 ring-1 ring-[#3B82F6]"
+                          : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] hover:border-[#3B82F6]/50"
                       }`}
                     >
                       <span className="block text-[15px] font-semibold text-[color:var(--m-text)]">{c.name}</span>
@@ -1988,10 +2462,10 @@ export default function Page() {
                   ))}
                 </div>
                 <button
-                  onClick={openExams}
-                  className="mx-auto mt-3 flex w-full max-w-xl cursor-pointer items-center gap-3 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left transition hover:border-[#2997FF]/50"
+                  onClick={() => goView("exam")}
+                  className="mx-auto mt-3 flex w-full max-w-xl cursor-pointer items-center gap-3 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left transition hover:border-[#3B82F6]/50"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#2997FF]/40 bg-[#2997FF]/10 text-[#2997FF]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B82F6]/40 bg-[#2563EB]/15 text-[color:var(--m-accent-text)]">
                     <PaperIcon size={18} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -2000,13 +2474,13 @@ export default function Page() {
                       Build a custom 1–20 question AQA/Edexcel paper with mark schemes &amp; 2026 grade predictor
                     </span>
                   </span>
-                  <span aria-hidden className="shrink-0 text-lg text-[#2997FF]">
+                  <span aria-hidden className="shrink-0 text-lg text-[color:var(--m-accent-text)]">
                     →
                   </span>
                 </button>
                 <div className="mx-auto mt-4 grid max-w-xl gap-2">
                   {starters.map((s) => (
-                    <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-ice/50 hover:text-[color:var(--m-text)] disabled:opacity-40">
+                    <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-[#3B82F6]/50 hover:text-[color:var(--m-text)] disabled:opacity-40">
                       {s}
                     </button>
                   ))}
@@ -2042,7 +2516,7 @@ export default function Page() {
               </div>
             ))}
 
-            {loading && (
+            {showLoading && (
               <div role="status" className="flex items-center gap-3 text-[15px] text-[color:var(--m-muted)]">
                 <span className="flex gap-1" aria-hidden>
                   <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:-0.3s]" />
@@ -2059,7 +2533,7 @@ export default function Page() {
         {view === "chat" && (
           <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-3 print:hidden">
             <div className="mx-auto max-w-3xl space-y-2.5">
-              {error && <div className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">{error}</div>}
+              {error && <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">{error}</div>}
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-[11px] uppercase tracking-wider text-[color:var(--m-faint)]">Marks</span>
@@ -2068,7 +2542,7 @@ export default function Page() {
                     key={n}
                     onClick={() => setMarks(n)}
                     className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                      marks === n ? "border-ice/50 bg-ice/10 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                      marks === n ? "border-[#3B82F6]/50 bg-[#2563EB]/15 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
                     }`}
                   >
                     {n === 0 ? "Auto" : `${n}m`}
@@ -2099,7 +2573,7 @@ export default function Page() {
                 </div>
               )}
 
-              <div className="flex items-end gap-2 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-2 transition-all duration-200 focus-within:border-[#2997FF]/60 focus-within:ring-4 focus-within:ring-[#2997FF]/10">
+              <div className="flex items-end gap-2 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-2 transition-all duration-200 focus-within:border-[#2563EB]/70 focus-within:ring-4 focus-within:ring-[#2563EB]/20">
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
                 <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -2112,7 +2586,8 @@ export default function Page() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    // ignore Enter while an IME (e.g. Japanese/Chinese keyboard) is composing text
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault();
                       send();
                     }
@@ -2124,9 +2599,9 @@ export default function Page() {
                 <button
                   onClick={() => send()}
                   disabled={loading || pending > 0 || !hasContent}
-                  className={`rounded-lg border px-4 py-2 text-sm font-medium transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
+                  className={`rounded-lg border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
                     hasContent
-                      ? "border-[#2997FF] bg-[#2997FF] text-white"
+                      ? "border-[#2563EB] bg-[#2563EB] text-white hover:border-[#3B82F6] hover:bg-[#3B82F6]"
                       : "border-[color:var(--m-border)] bg-[color:var(--m-btn)] text-[color:var(--m-btn-text)]"
                   }`}
                 >
@@ -2138,6 +2613,15 @@ export default function Page() {
         )}
       </main>
       {settingsOpen && <SettingsModal theme={theme} onTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
+      {historyOpen && (
+        <HistoryModal
+          key={historyOpen}
+          records={papers}
+          initial={historyOpen}
+          onDelete={(id) => setPapers((p) => p.filter((r) => r.id !== id))}
+          onClose={() => setHistoryOpen(null)}
+        />
+      )}
     </div>
   );
 }
