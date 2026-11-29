@@ -7,12 +7,15 @@ export const metadata: Metadata = {
     template: "%s | Mobic AI",
   },
   description:
-    "Step-by-step UK A-Level AI tutor and custom AQA & Edexcel past-paper generator with full mark schemes, model answers, and 2026 grade boundaries for Biology (7402), Chemistry (7405), and Mathematics (9MA0).",
+    "Step-by-step UK A-Level AI tutor and custom AQA & Edexcel past-paper generator founded by Omar Hawamda, featuring mark schemes, model answers, and 2026 grade boundaries for Biology (7402), Chemistry (7405), and Mathematics (9MA0).",
   applicationName: "Mobic AI",
   keywords: [
     "Mobic",
     "Mobic AI",
     "MobicAI",
+    "Omar Hawamda",
+    "Omar Hawamda Mobic AI",
+    "Founder of Mobic AI",
     "A-Level AI tutor",
     "UK A-Level revision",
     "A-Level past paper generator",
@@ -46,7 +49,7 @@ export const metadata: Metadata = {
     "A-Level Economics revision",
     "A-Level Further Mathematics",
   ],
-  authors: [{ name: "Omar Hawamda" }],
+  authors: [{ name: "Omar Hawamda", url: "https://vercel.app" }],
   creator: "Omar Hawamda",
   publisher: "Mobic AI",
   robots: {
@@ -65,13 +68,13 @@ export const metadata: Metadata = {
     siteName: "Mobic AI",
     title: "Mobic AI — UK A-Level AI Tutor & Past Paper Generator",
     description:
-      "Instant step-by-step A-Level tutoring and custom 1–20 question AQA & Edexcel practice papers with mark schemes and 2026 grade boundaries.",
+      "Founded by Omar Hawamda. Instant step-by-step A-Level tutoring and custom 1–20 question AQA & Edexcel practice papers with mark schemes and 2026 grade boundaries.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Mobic AI — UK A-Level AI Tutor & Past Paper Generator",
     description:
-      "Custom AQA & Edexcel past-paper practice with mark schemes, 2026 grade boundaries, and photo-working AI tutoring.",
+      "Founded by Omar Hawamda. Custom AQA & Edexcel past-paper practice with mark schemes, 2026 grade boundaries, and photo-working AI tutoring.",
   },
 };
 
@@ -88,8 +91,43 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en-GB">
-      <body className="bg-canvas text-ink antialiased">{children}</body>
+      <body className="bg-canvas text-ink antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Person",
+                  name: "Omar Hawamda",
+                  jobTitle: "Founder of Mobic AI",
+                  description:
+                    "Founder of Mobic AI and UK A-Level student studying Biology, Chemistry, and Mathematics.",
+                  url: "https://vercel.app",
+                  sameAs: [
+                    "https://linkedin.com[YOUR-LINKEDIN-HANDLE]",
+                    "https://github.com",
+                  ],
+                },
+                {
+                  "@type": "WebApplication",
+                  name: "Mobic AI",
+                  url: "https://vercel.app",
+                  applicationCategory: "EducationalApplication",
+                  founder: {
+                    "@type": "Person",
+                    name: "Omar Hawamda",
+                  },
+                  description:
+                    "UK A-Level AI tutor and custom AQA & Edexcel past-paper generator founded by Omar Hawamda.",
+                },
+              ],
+            }),
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
-
