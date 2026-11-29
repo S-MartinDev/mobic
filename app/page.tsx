@@ -53,6 +53,12 @@ const BANKS: Record<Subject, readonly ExamQuestion[]> = {
   "aqa-chemistry": CHEMISTRY_BANK,
   "edexcel-maths": MATHS_BANK,
 };
+/** Title printed at the top of the exam sheet. */
+const EXAM_TITLE: Record<Subject, Record<Year, string>> = {
+  "aqa-biology": { 12: "AQA AS BIOLOGY (7401)", 13: "AQA A-LEVEL BIOLOGY (7402)" },
+  "aqa-chemistry": { 12: "AQA AS CHEMISTRY (7404)", 13: "AQA A-LEVEL CHEMISTRY (7405)" },
+  "edexcel-maths": { 12: "EDEXCEL AS MATHEMATICS (8MA0)", 13: "EDEXCEL A-LEVEL MATHEMATICS (9MA0)" },
+};
 /** June 2026 qualification boundaries (minimum % for each grade, highest first). */
 const BOUNDARIES: Record<Subject, [string, number][]> = {
   "aqa-biology": [["A*", 76.5], ["A", 66.9], ["B", 56.2], ["C", 45.4], ["D", 34.6], ["E", 24.2]],
@@ -186,10 +192,12 @@ const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
   { id: "edexcel-maths", name: "Maths", code: "Edexcel 9MA0" },
 ];
 
+type Contact = { label: string; value: string; href: string; external?: boolean };
+
 /** Public contact details shown in Settings. Delete a line to stop showing it. */
-const CONTACTS = [
+const CONTACTS: Contact[] = [
   { label: "Email", value: "omarhawamda009@gmail.com", href: "mailto:omarhawamda009@gmail.com" },
-  { label: "Phone", value: "+44 7448 495324", href: "tel:+447448495324" },
+  { label: "LinkedIn", value: "linkedin.com/in/omarhawamda", href: "https://www.linkedin.com/in/omarhawamda/", external: true },
 ];
 
 /** Every neutral colour in the app comes from these variables. */
@@ -249,9 +257,11 @@ const THEME_CSS = `
 [data-mobic] .md pre { background: var(--m-code-bg) !important; border: 1px solid var(--m-divider); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
 [data-mobic] .md pre code { background: transparent !important; border: 0; padding: 0; }
 [data-mobic] .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
-[data-mobic] .paper .md :is(p, li, strong, em, del, blockquote, th, td, a, h4, .katex) { color: #0a0a0a !important; }
-[data-mobic] .paper .md li::marker { color: #404040; }
-[data-mobic] .paper .md code { background: #f5f5f5 !important; color: #0a0a0a !important; border: 1px solid #e5e5e5; }
+[data-mobic] .paper, [data-mobic] .paper .font-sans { font-family: Arial, Helvetica, sans-serif; }
+[data-mobic] .paper .md :is(p, li, strong, em, del, blockquote, th, td, a, h4, .katex) { color: #000000 !important; }
+[data-mobic] .paper .md strong { font-weight: 700; }
+[data-mobic] .paper .md li::marker { color: #000000; }
+[data-mobic] .paper .md code { background: #f5f5f5 !important; color: #000000 !important; border: 1px solid #e5e5e5; }
 [data-mobic] .paper .md table { border-collapse: collapse; }
 [data-mobic] .paper .md :is(th, td) { border: 1px solid #a3a3a3; padding: 2px 8px; }
 @media print {
@@ -447,6 +457,119 @@ const buildPaper = (pool: NQ[], n: number): NQ[] => {
   return picked.sort((a, b) => a.marks - b.marks);
 };
 
+/* ---------- Exam papers: layout helpers ---------- */
+
+/** A trailing "[2 marks]" / "(Total 5 marks)" written inside the question text. */
+const TEXT_MARKS =
+  /(?:^|\s+)(\*\*)?[[(]\s*(?:total\s*:?\s*)?(\d{1,2})\s*marks?\s*[\])]\1\s*$/i;
+
+/** Blank answer lines: only underscores or dot leaders, or an "Answer: ____" line. */
+const BLANK_RUN = /(?:\\?_){3}|\.{5}|…{2}/;
+const ONLY_BLANKS = /^(?:\\_|[_.…\s])+$/;
+const ANSWER_LINE = /^\s*(?:final\s+)?answer\b[^_\n]*(?:\\?_){3}/i;
+const LINE_NUMBER = /^\s*\d{1,2}[.):]?\s+/;
+const TRAILING_BLANKS = /\s*(?:(?:\\?_){5,}|\.{5,}|…{2,})\s*$/;
+
+const cleanText = (s: string): string =>
+  fixTex(s)
+    .split("\n")
+    .flatMap((line) => {
+      const tag = TEXT_MARKS.exec(line);
+      const body = tag ? line.slice(0, tag.index) : line;
+      const bare = body.replace(LINE_NUMBER, "");
+      const blank = (BLANK_RUN.test(bare) && ONLY_BLANKS.test(bare)) || ANSWER_LINE.test(body);
+      // drop the writing line, but keep any mark allocation printed on it
+      if (blank) return tag ? [tag[0].trim()] : [];
+      return [body.replace(TRAILING_BLANKS, "") + (tag ? tag[0] : "")];
+    })
+    .join("\n")
+    .trim();
+
+const splitMarks = (s: string): { text: string; marks: number } => {
+  const m = TEXT_MARKS.exec(s);
+  return m ? { text: s.slice(0, m.index).trim(), marks: Number(m[2]) } : { text: s, marks: 0 };
+};
+
+/** Splits "(a) ... (b) ..." written inside one question string. Labels must start a line and run in order. */
+const splitParts = (s: string): { stem: string; parts: NPart[] } => {
+  const stem: string[] = [];
+  const found: { label: string; lines: string[] }[] = [];
+  for (const line of s.split("\n")) {
+    const next = String.fromCharCode(97 + found.length);
+    const m = /^\s*(\*\*)?\(([a-h])\)(\1)?\s*/.exec(line);
+    if (m && m[2] === next) {
+      const reopen = m[1] && !m[3] ? "**" : "";
+      found.push({ label: `(${next})`, lines: [reopen + line.slice(m[0].length)] });
+    } else if (found.length) found[found.length - 1].lines.push(line);
+    else stem.push(line);
+  }
+  return {
+    stem: stem.join("\n").trim(),
+    parts: found.map((p) => {
+      const t = splitMarks(p.lines.join("\n").trim());
+      return { label: p.label, text: t.text, marks: t.marks };
+    }),
+  };
+};
+
+/** What the sheet prints for one question. "endMarks" is shown only when no sub-part carries its own marks. */
+const layoutQuestion = (q: NQ): { stem: string; parts: NPart[]; endMarks: number } => {
+  let stem = cleanText(q.stem);
+  let parts: NPart[] = q.parts.map((p) => {
+    const t = splitMarks(cleanText(p.text));
+    return { label: p.label, text: t.text, marks: p.marks || t.marks };
+  });
+  if (parts.length === 0) {
+    const split = splitParts(stem);
+    stem = split.stem;
+    parts = split.parts;
+  }
+  const trailing = splitMarks(stem);
+  const hasPartMarks = parts.some((p) => p.marks > 0);
+  return { stem: trailing.text, parts, endMarks: hasPartMarks ? 0 : q.marks || trailing.marks };
+};
+
+type MSRow = { part: string; guidance: string; marks: string };
+
+/** A trailing "[1]", "(2 marks)" or "**[1 mark]**" on a marking point. */
+const MS_MARKS =
+  /(?:^|\s+)(\*\*)?(?:\[\s*(\d{1,2})(?:\s*marks?)?\s*\]|\(\s*(\d{1,2})(?:\s*marks?)?\s*\))\1\.?\s*$/i;
+/** Edexcel-style codes (M1, A1, B1, dM1, A1ft) at the end or the start of a marking point. */
+const MS_CODE_END = /\s+(\*\*)?[[(]((?:d?M|A|B)\d(?:ft)?)[\])]\1\.?\s*$/;
+const MS_CODE_START = /^(?:\*\*((?:d?M|A|B)\d(?:ft)?)\s*:?\*\*\s*[:\-–—]?|((?:d?M|A|B)\d(?:ft)?)\s*[:\-–—])\s*/;
+
+/** Turns the bank's marking points into table rows. A "(a)" prefix applies until the next prefix. */
+const toMSRows = (points: string[]): MSRow[] => {
+  const rows: MSRow[] = [];
+  let part = "";
+  for (const raw of points) {
+    for (const line of cleanText(raw).split(/\n+/)) {
+      let text = line.trim().replace(/^(?:[-•]|\*(?!\*))\s+/, "");
+      const label = /^(\*\*)?(?:Part\s+)?\(([a-h])\)(?:\s*\((i{1,3}|iv|v)\))?(\s*:?\1)?\s*(?:[:\-–—](?=\s))?\s*/i.exec(text);
+      if (label) {
+        part = `(${label[2].toLowerCase()})${label[3] ? `(${label[3]})` : ""}`;
+        text = (label[1] && !label[4] ? "**" : "") + text.slice(label[0].length);
+      }
+      let marks = "";
+      const end = MS_MARKS.exec(text);
+      const codeEnd = MS_CODE_END.exec(text);
+      const codeStart = MS_CODE_START.exec(text);
+      if (end) {
+        marks = end[2] ?? end[3] ?? "";
+        text = text.slice(0, end.index);
+      } else if (codeEnd) {
+        marks = codeEnd[2];
+        text = text.slice(0, codeEnd.index);
+      } else if (codeStart) {
+        marks = codeStart[1] ?? codeStart[2] ?? "";
+        text = text.slice(codeStart[0].length);
+      }
+      if (text.trim()) rows.push({ part, guidance: text.trim(), marks });
+    }
+  }
+  return rows;
+};
+
 /* ---------- Shared UI ---------- */
 
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
@@ -497,7 +620,7 @@ const Md = ({ children, className = "" }: { children: string; className?: string
   </div>
 );
 
-/** Exam-sheet Markdown: always black serif ink on white, whatever the app theme. */
+/** Exam-sheet Markdown: always black sans-serif ink on white, whatever the app theme. */
 const paperComponents: Components = {
   h1: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
   h2: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
@@ -509,8 +632,16 @@ const paperComponents: Components = {
   li: ({ children }) => <li className="!mb-0">{children}</li>,
 };
 
-const PaperMd = ({ children, className = "" }: { children: string; className?: string }) => (
-  <div className={`md font-serif !text-[16.5px] !font-normal !leading-[1.65] !text-black ${className}`}>
+const PaperMd = ({
+  children,
+  className = "",
+  size = "!text-[15.25px]",
+}: {
+  children: string;
+  className?: string;
+  size?: string;
+}) => (
+  <div className={`md font-sans !font-normal !leading-[1.55] !text-black ${size} ${className}`}>
     <ReactMarkdown
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
@@ -624,7 +755,14 @@ const SettingsIcon = () => (
   </svg>
 );
 
-function ContactRow({ label, value, href }: { label: string; value: string; href: string }) {
+const PaperIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M9 13h6M9 17h6" />
+  </svg>
+);
+
+function ContactRow({ label, value, href, external }: Contact) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -635,12 +773,19 @@ function ContactRow({ label, value, href }: { label: string; value: string; href
     <div className="flex items-center gap-3 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <div className="text-[11px] uppercase tracking-wider text-[color:var(--m-faint)]">{label}</div>
-        <a href={href} className="block break-all text-sm text-[color:var(--m-text)] underline-offset-4 hover:underline">
+        <a
+          href={href}
+          target={external ? "_blank" : undefined}
+          rel={external ? "noopener noreferrer" : undefined}
+          className={`block break-all text-sm underline-offset-4 hover:underline ${
+            external ? "text-[#2997FF]" : "text-[color:var(--m-text)]"
+          }`}
+        >
           {value}
         </a>
       </div>
       <button
-        onClick={async () => setCopied(await copyText(value))}
+        onClick={async () => setCopied(await copyText(external ? href : value))}
         aria-label={`Copy ${label.toLowerCase()}`}
         className="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] px-2.5 py-1.5 text-xs text-[color:var(--m-muted)] transition hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
       >
@@ -764,12 +909,92 @@ function SettingsModal({ theme, onTheme, onClose }: { theme: Theme; onTheme: (t:
 const sheetBtn =
   "rounded border border-neutral-300 bg-white px-3 py-1 font-sans text-[13px] text-neutral-700 transition hover:bg-neutral-100 print:hidden";
 
+/** Right-aligned mark allocation at the end of a question or sub-part. */
 const Marks = ({ n }: { n: number }) =>
   n > 0 ? (
-    <span className="shrink-0 whitespace-nowrap pl-2 font-serif text-[15px] text-black">
-      [{n} mark{n === 1 ? "" : "s"}]
-    </span>
+    <div className="mt-1 text-right">
+      <span className="whitespace-nowrap font-sans text-[15.25px] font-bold text-black">
+        [{n} mark{n === 1 ? "" : "s"}]
+      </span>
+    </div>
   ) : null;
+
+const msCell = "border border-neutral-400 px-2 py-1.5 align-top";
+
+/** Examiner-style table: Part | Marking Guidance | Marks. */
+function MarkSchemeTable({ number, q }: { number: number; q: NQ }) {
+  const rows = toMSRows(q.ms);
+  if (rows.length === 0) {
+    return <p className="mt-3 font-sans text-[13.5px] italic text-neutral-600">No mark scheme available.</p>;
+  }
+  const { parts } = layoutQuestion(q);
+  const wholeLabel =
+    parts.length === 0
+      ? `Q${number}`
+      : parts.length === 1
+        ? parts[0].label
+        : `${parts[0].label}–${parts[parts.length - 1].label}`;
+  // Consecutive rows for the same part share one "Part" cell.
+  const groups: MSRow[][] = [];
+  for (const row of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last[0].part === row.part) last.push(row);
+    else groups.push([row]);
+  }
+  return (
+    <table className="mt-3 w-full table-fixed border-collapse border border-neutral-400 font-sans text-[13.5px] text-black">
+      <caption className="sr-only">Mark scheme for question {number}</caption>
+      <thead>
+        <tr className="bg-neutral-100">
+          <th scope="col" className={`${msCell} w-12 text-left font-bold sm:w-16`}>
+            Part
+          </th>
+          <th scope="col" className={`${msCell} text-left font-bold`}>
+            Marking Guidance
+          </th>
+          <th scope="col" className={`${msCell} w-14 text-center font-bold sm:w-16`}>
+            Marks
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {groups.map((group, g) => {
+          const part = group[0].part;
+          // If no row states its own marks, show the total for that part (or the question) once.
+          const untagged = group.every((r) => !r.marks);
+          const groupTotal = part
+            ? (parts.find((p) => p.label.toLowerCase() === part)?.marks ?? 0)
+            : groups.length === 1
+              ? q.marks
+              : 0;
+          return group.map((row, r) => (
+            <tr key={`${g}-${r}`}>
+              {r === 0 && (
+                <td rowSpan={group.length} className={`${msCell} break-words`}>
+                  {part || (groups.length === 1 ? wholeLabel : "—")}
+                </td>
+              )}
+              <td className={msCell}>
+                <PaperMd size="!text-[13.5px]" className="min-w-0 overflow-x-auto break-words">
+                  {row.guidance}
+                </PaperMd>
+              </td>
+              {untagged ? (
+                r === 0 && (
+                  <td rowSpan={group.length} className={`${msCell} text-center font-bold`}>
+                    {groupTotal || "—"}
+                  </td>
+                )
+              ) : (
+                <td className={`${msCell} text-center font-bold`}>{row.marks}</td>
+              )}
+            </tr>
+          ));
+        })}
+      </tbody>
+    </table>
+  );
+}
 
 function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year: Year; onSwitchToBiology: () => void }) {
   const bank = BANKS[subject];
@@ -922,74 +1147,75 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
       </div>
 
       {paper && meta && (
-        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
-          <header className="border-b-2 border-black pb-4 text-center font-serif">
-            <div className="text-[13px] uppercase tracking-widest text-neutral-600">{SUBJECT_LABEL[meta.subject]}</div>
-            <h2 className="mt-1 text-2xl font-bold text-black">Practice Paper</h2>
-            <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[14px] text-black">
-              <span>{meta.year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}</span>
-              <span>
+        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 font-sans text-black shadow-sm [color-scheme:light] sm:p-10">
+          <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-black pb-3 font-sans">
+            <div className="min-w-0">
+              <h2 className="text-[17px] font-bold uppercase leading-snug text-black">{EXAM_TITLE[meta.subject][meta.year]}</h2>
+              <p className="mt-0.5 text-[13px] text-neutral-700">
+                Custom Practice Paper ·{" "}
                 {meta.topics.length === 0
-                  ? "All topics"
+                  ? "All Topics"
                   : meta.topics.length <= 3
                     ? meta.topics.join(", ")
-                    : `${meta.topics.length} topics`}
-              </span>
-              <span>
-                {paper.length} question{paper.length === 1 ? "" : "s"}
-              </span>
-              <span className="font-semibold">Total: {meta.total} marks</span>
-              <span>Suggested time: ~{Math.round(meta.total * 1.2)} mins</span>
+                    : "Selected Topics"}
+              </p>
             </div>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <button
-                className={sheetBtn}
-                onClick={() => setShowMS(Object.fromEntries(paper.map((q) => [q.key, true])))}
-              >
-                Reveal All Mark Schemes
-              </button>
-              <button
-                className={sheetBtn}
-                onClick={() => {
-                  setShowMS({});
-                  setShowModel({});
-                }}
-              >
-                Hide All
-              </button>
+            <div className="shrink-0 border border-black px-3 py-1.5 font-sans text-xs leading-relaxed text-black">
+              <div>Total marks: {meta.total}</div>
+              <div>Time allowed: {Math.round(meta.total * 1.2)} minutes</div>
             </div>
           </header>
 
+          <div className="mb-6 flex flex-wrap justify-end gap-2 print:hidden">
+            <button
+              className={sheetBtn}
+              onClick={() => setShowMS(Object.fromEntries(paper.map((q) => [q.key, true])))}
+            >
+              Reveal All Mark Schemes
+            </button>
+            <button
+              className={sheetBtn}
+              onClick={() => {
+                setShowMS({});
+                setShowModel({});
+              }}
+            >
+              Hide All
+            </button>
+          </div>
+
           {paper.length < count && (
-            <p className="mt-4 font-sans text-[13px] text-neutral-600 print:hidden">
+            <p className="mb-6 font-sans text-[13px] text-neutral-600 print:hidden">
               Only {paper.length} matching question{paper.length === 1 ? "" : "s"} available for this selection.
             </p>
           )}
 
-          <ol className="mt-8 space-y-9">
-            {paper.map((q, i) => (
-              <li key={q.key} className="m-q">
-                <div className="flex gap-3">
-                  <span className="w-7 shrink-0 font-serif text-[16.5px] font-bold text-black">{i + 1}.</span>
-                  <div className="min-w-0 flex-1 space-y-3">
-                    {q.stem ? (
-                      <div className="flex items-start justify-between gap-3">
-                        <PaperMd className="min-w-0 flex-1">{q.stem}</PaperMd>
-                        {q.parts.every((p) => p.marks === 0) && <Marks n={q.marks} />}
-                      </div>
-                    ) : q.parts.length === 0 ? (
-                      <p className="font-serif text-[15px] italic text-neutral-500">Question text unavailable.</p>
+          <ol className="space-y-9">
+            {paper.map((q, i) => {
+              const { stem, parts, endMarks } = layoutQuestion(q);
+              return (
+                <li key={q.key} className="m-q">
+                  <div className="mb-1.5 font-sans text-[15.5px] font-bold text-black">Q{i + 1}.</div>
+                  <div className="min-w-0 space-y-3 pl-6">
+                    {stem ? (
+                      <PaperMd>{stem}</PaperMd>
+                    ) : parts.length === 0 ? (
+                      <p className="font-sans text-[15px] italic text-neutral-600">Question text unavailable.</p>
                     ) : null}
 
-                    {q.parts.map((p, j) => (
-                      <div key={j} className="flex items-start gap-3">
-                        <span className="w-8 shrink-0 font-serif text-[16.5px] text-black">{p.label}</span>
-                        <PaperMd className="min-w-0 flex-1">{p.text}</PaperMd>
+                    {parts.map((p, j) => (
+                      <div key={j}>
+                        <div className="flex items-start">
+                          <span className="w-8 shrink-0 font-sans text-[15.25px] leading-[1.55] text-black">{p.label}</span>
+                          <PaperMd className="min-w-0 flex-1">{p.text}</PaperMd>
+                        </div>
                         <Marks n={p.marks} />
                       </div>
                     ))}
 
-                    <div className="flex flex-wrap gap-2 pt-1">
+                    <Marks n={endMarks} />
+
+                    <div className="flex flex-wrap gap-2 pt-1 print:hidden">
                       <button
                         className={sheetBtn}
                         aria-expanded={!!showModel[q.key]}
@@ -1007,41 +1233,23 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
                     </div>
 
                     {showModel[q.key] && (
-                      <div className="rounded border border-neutral-200 bg-neutral-50 px-4 py-3">
-                        <div className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                      <div className="rounded border border-neutral-300 bg-neutral-50 px-4 py-3">
+                        <div className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wider text-neutral-600">
                           Model answer
                         </div>
                         {q.model ? (
                           <PaperMd>{q.model}</PaperMd>
                         ) : (
-                          <p className="font-serif text-[15px] italic text-neutral-500">No model answer available.</p>
+                          <p className="font-sans text-[15px] italic text-neutral-600">No model answer available.</p>
                         )}
                       </div>
                     )}
 
-                    {showMS[q.key] && (
-                      <div className="rounded border border-neutral-200 border-l-4 border-l-neutral-800 bg-neutral-50 px-4 py-3">
-                        <div className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                          Mark scheme
-                        </div>
-                        {q.ms.length > 0 ? (
-                          <ul className="space-y-1.5">
-                            {q.ms.map((pt, k) => (
-                              <li key={k} className="flex gap-2">
-                                <span aria-hidden className="mt-[11px] h-1 w-1 shrink-0 rounded-full bg-neutral-600" />
-                                <PaperMd className="min-w-0 flex-1">{pt}</PaperMd>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="font-serif text-[15px] italic text-neutral-500">No mark scheme available.</p>
-                        )}
-                      </div>
-                    )}
+                    {showMS[q.key] && <MarkSchemeTable number={i + 1} q={q} />}
                   </div>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ol>
 
           <section className="mt-10 border-t-2 border-black pt-5 font-sans print:hidden">
@@ -1257,6 +1465,12 @@ export default function Page() {
     setView("chat");
     setNav(false);
     setSettingsOpen(false);
+  };
+
+  /** Welcome-screen banner: open Exam Papers at the top of the page. */
+  const openExams = () => {
+    setView("exam");
+    scrollRef.current?.scrollTo({ top: 0 });
   };
 
   /** Subject cards on the welcome screen: keeps anything already typed or attached. */
@@ -1558,25 +1772,30 @@ export default function Page() {
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
 
       <main className="flex min-w-0 flex-1 flex-col" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
-        <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[color:var(--m-divider)] px-4 print:hidden">
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[color:var(--m-divider)] px-3 print:hidden sm:gap-3 sm:px-4">
           <button onClick={() => setNav(true)} className="text-[color:var(--m-muted)] md:hidden" aria-label="Open menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div role="tablist" aria-label="View" className="grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-[color:var(--m-surface)] p-0.5">
+          <div role="tablist" aria-label="View" className="flex shrink-0 items-center gap-1 rounded-lg bg-[color:var(--m-surface)] p-0.5">
             {(["chat", "exam"] as View[]).map((v) => (
               <button
                 key={v}
                 role="tab"
                 aria-selected={view === v}
                 onClick={() => setView(v)}
-                className={`cursor-pointer whitespace-nowrap rounded-md px-3 py-1 text-xs transition ${
-                  view === v
-                    ? "bg-[color:var(--m-canvas)] font-medium text-[color:var(--m-text)] shadow-sm"
-                    : "text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-1 text-xs transition ${
+                  v === "exam"
+                    ? view === v
+                      ? "border-[#2997FF] bg-[#2997FF] font-semibold text-white shadow-sm"
+                      : "border-[#2997FF]/40 bg-[#2997FF]/10 font-semibold text-[#2997FF] hover:border-[#2997FF] hover:bg-[#2997FF]/20"
+                    : view === v
+                      ? "border-transparent bg-[color:var(--m-canvas)] font-medium text-[color:var(--m-text)] shadow-sm"
+                      : "border-transparent text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
                 }`}
               >
+                {v === "exam" && <PaperIcon />}
                 {v === "chat" ? "Chat" : "Exam Papers"}
               </button>
             ))}
@@ -1586,7 +1805,7 @@ export default function Page() {
             {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <button onClick={newChat} className="rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]">
+            <button onClick={newChat} className="whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-2 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] sm:px-3">
               New chat
             </button>
             <button
@@ -1641,6 +1860,23 @@ export default function Page() {
                     </button>
                   ))}
                 </div>
+                <button
+                  onClick={openExams}
+                  className="mx-auto mt-3 flex w-full max-w-xl cursor-pointer items-center gap-3 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left transition hover:border-[#2997FF]/50"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#2997FF]/40 bg-[#2997FF]/10 text-[#2997FF]">
+                    <PaperIcon size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-[color:var(--m-text)]">Practice Past-Paper Style Questions</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-[color:var(--m-muted)]">
+                      Build a custom 1–20 question AQA/Edexcel paper with mark schemes &amp; 2026 grade predictor
+                    </span>
+                  </span>
+                  <span aria-hidden className="shrink-0 text-lg text-[#2997FF]">
+                    →
+                  </span>
+                </button>
                 <div className="mx-auto mt-4 grid max-w-xl gap-2">
                   {starters.map((s) => (
                     <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-ice/50 hover:text-[color:var(--m-text)] disabled:opacity-40">
