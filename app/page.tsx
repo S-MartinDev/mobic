@@ -18,9 +18,11 @@ import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
 import { BIOLOGY_BANK, type ExamQuestion } from "../data/biologybank";
 import { CHEMISTRY_BANK } from "../data/chemistrybank";
 import { MATHS_BANK } from "../data/mathsbank";
+import BlitzGame from "@/components/BlitzGame";
+
 
 type Year = 12 | 13;
-type View = "chat" | "exam";
+type View = "chat" | "exam" | "blitz";
 type UIMsg = ChatMessage & { images?: string[] };
 type ReplyData = NonNullable<ChatMessage["data"]>;
 type Theme = "dark" | "light";
@@ -2171,7 +2173,7 @@ export default function Page() {
     setView(v);
     setNav(false);
     setSettingsOpen(false);
-    if (v === "exam") scrollRef.current?.scrollTo({ top: 0 });
+   if (v === "exam" || v === "blitz") scrollRef.current?.scrollTo({ top: 0 });
   };
 
   /** Back to the Chat welcome screen. Subject, year and theme are kept. */
@@ -2316,6 +2318,9 @@ export default function Page() {
         <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={16} />} accent>
           Exam Papers
         </NavItem>
+                  <NavItem active={view === "blitz"} onClick={() => goView("blitz")} icon={<span className="text-xs font-bold">⚡</span>} accent>
+            Speed Blitz
+          </NavItem>
       </nav>
 
       <div className="flex-1 space-y-6 overflow-y-auto px-5 pb-6">
@@ -2495,6 +2500,12 @@ export default function Page() {
               onSavePaper={(r) => setPapers((p) => [r, ...p])}
             />
           </div>
+{view === "blitz" && (
+  <BlitzGame
+    onAskAI={(p) => { goView("chat"); send(p); }}
+    onClose={() => goView("chat")}
+  />
+)}
 
           <div className={`mx-auto max-w-3xl flex-col gap-7 ${view === "chat" ? "flex" : "hidden"} ${msgs.length === 0 ? "min-h-full justify-center" : ""}`}>
             {msgs.length === 0 && (
