@@ -381,6 +381,8 @@ const LITERAL_NL = new RegExp(`\\\\n(?!(?:${TEX_N})(?![a-zA-Z]))`, "g");
 const TEX_WORDS =
   "frac|sqrt|pi|theta|alpha|beta|gamma|delta|Delta|sigma|mu|lambda|omega|phi|rho|tau|epsilon|sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|ln|log|int|sum|prod|lim|infty|times|div|pm|mp|leq|geq|le|ge|neq|approx|equiv|propto|cdot|ldots|cdots|mathrm|text|mathbf|overrightarrow|bar|hat|vec|left|right";
 const BARE_CMD = new RegExp(`(?<![a-zA-Z\\\\])(${TEX_WORDS})(?![a-zA-Z])(\\d?)`, "g");
+/** "\\mathbf{i}" (two backslashes = a KaTeX line break) -> "\mathbf{i}". */
+const DOUBLE_BS = new RegExp(`(?<!\\\\)\\\\\\\\(?=(?:${TEX_WORDS}|to|ce)(?![a-zA-Z]))`, "g");
 /** "$...$" (not currency such as "$5") and "$$...$$". */
 const MATH_SPAN = /\$\$[\s\S]*?\$\$|\$(?=\S)[^$\n]*?(?<=\S)\$(?!\d)/g;
 /** Text inside these commands is prose or chemistry, so bare words there are left alone (a lost backslash is put back). */
@@ -417,6 +419,8 @@ const fixMath = (span: string): string => {
     .replace(/\x07/g, "\\a")
     .replace(/\t(?=[a-zA-Z])/g, "\\t")
     .replace(/\r(?=[a-zA-Z])/g, "\\r");
+  // "\\mathbf" / "\\mathrm" (a line break glued to a command name) -> single backslash
+  s = s.replace(DOUBLE_BS, "\\");
   // derivatives first: they contain "mathrm", which the prose guard below would otherwise freeze
   s = s.replace(
     DERIV,
@@ -463,6 +467,11 @@ const fixTex = (s: string): string =>
     .replace(/\r(?=ightarrow|ightleftharpoons|ho(?![a-z])|ight|ceil|m\{)/g, "\\r")
     .replace(/\x07(?=lpha|pprox|ngle|rrow)/g, "\\a")
     .replace(/\n(?=eq(?![a-z])|abla)/g, "\\n")
+    // "$$ ... $" (display opened with two dollars, closed with one): close it properly
+    .replace(
+      /(^|\n)([ \t]*)\$\$(?!\$)([^$]+?)\$(?!\$)[ \t]*\|?(?=[ \t]*(?:\n|$))/g,
+      (_m, nl: string, ws: string, body: string) => nl + ws + "$$" + body.trim() + "$$",
+    )
     // inside $...$ and $$...$$: control characters, lost backslashes and braces, collapsed fractions
     .replace(MATH_SPAN, (m) => (m.startsWith("$$") ? fixDisplay(fixMath(m)) : fixMath(m)))
     // broken commands, with or without a stray backslash: ext{ \ext{ rac{ \rac{ ce{
