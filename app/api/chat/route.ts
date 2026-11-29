@@ -279,23 +279,50 @@ export async function POST(req: Request) {
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const res = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
+
+    // Builds the per-model config: STRONG uses LOW thinking and no temperature,
+    // FAST uses MINIMAL thinking with an explicit temperature.
+    const configFor = (m: ModelId) => {
+      const base = {
         systemInstruction: persona(subject, marks, forceMarking),
         responseMimeType: "application/json",
         responseSchema: schema,
-        temperature: grading ? 0.2 : 0.4,
-      },
-    });
+      };
+      return m === STRONG
+        ? { ...base, thinkingConfig: { thinkingLevel: "LOW" } }
+        : { ...base, thinkingConfig: { thinkingLevel: "MINIMAL" }, temperature: grading ? 0.2 : 0.4 };
+    };
+
+    // Races a single model call against a 20-second timeout.
+    const callModel = (m: ModelId) =>
+      Promise.race([
+        ai.models.generateContent({
+          model: m,
+          contents,
+          config: configFor(m) as never,
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("MODEL_TIMEOUT")), 20000),
+        ),
+      ]);
+
+    let res: Awaited<ReturnType<typeof callModel>>;
+    let usedModel: ModelId = model;
+    try {
+      res = await callModel(model);
+    } catch (err) {
+      if (model === FAST) throw err;
+      console.error(`[mobic] ${model} failed, falling back to ${FAST}:`, err);
+      usedModel = FAST;
+      res = await callModel(FAST);
+    }
 
     const parsed = parseExaminer(res.text ?? "");
     const data =
       parsed && shapeReply(forceMarking ? "marking" : parsed.intent, parsed.data, marksIn(latest) || marks);
     if (!data) return fail("BAD_RESPONSE", "The examiner's reply was malformed. Please try again.", 502);
 
-    return NextResponse.json({ ok: true, model, data });
+    return NextResponse.json({ ok: true, model: usedModel, data });
   } catch (e) {
     if (isRateLimit(e)) {
       const s = retrySeconds(e);
