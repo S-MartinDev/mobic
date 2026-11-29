@@ -911,7 +911,7 @@ export const MATHS_BANK: ExamQuestion[] = [
     topic: "Pure Mathematics",
     marks: 8,
     question: "Evaluate $\\\\int \\\\frac{x^2}{\\\\sqrt{9-x^2}}\\\\,\\\\mathrm{d}x$ using the substitution $x=3\\\\sin\\\\theta$, where $-\\\\frac{\\\\pi}{2}<\\\\theta<\\\\frac{\\\\pi}{2}$. Give your answer in terms of $x$ and $\\\\sqrt{9-x^2}$. [8 marks]",
-    modelAnswer": "Let $x=3\\\\sin\\\\theta$. Then $\\\\mathrm{d}x=3\\\\cos\\\\theta\\\\,\\\\mathrm{d}\\\\theta$ and $\\\\sqrt{9-x^2}=3\\\\cos\\\\theta$. The integral becomes $9\\\\int\\\\sin^2\\\\theta\\\\,\\\\mathrm{d}\\\\theta=\\\\frac92(\\\\theta-\\\\sin\\\\theta\\\\cos\\\\theta)+C$. Since $\\\\theta=\\\\sin^{-1}(x/3)$, the answer is $\\\\frac92\\\\sin^{-1}(x/3)-\\\\frac{x\\\\sqrt{9-x^2}}2+C$.",
+    modelAnswer: "Let $x=3\\\\sin\\\\theta$. Then $\\\\mathrm{d}x=3\\\\cos\\\\theta\\\\,\\\\mathrm{d}\\\\theta$ and $\\\\sqrt{9-x^2}=3\\\\cos\\\\theta$. The integral becomes $9\\\\int\\\\sin^2\\\\theta\\\\,\\\\mathrm{d}\\\\theta=\\\\frac92(\\\\theta-\\\\sin\\\\theta\\\\cos\\\\theta)+C$. Since $\\\\theta=\\\\sin^{-1}(x/3)$, the answer is $\\\\frac92\\\\sin^{-1}(x/3)-\\\\frac{x\\\\sqrt{9-x^2}}2+C$.",
     markScheme: [
       "M1: Correct trigonometric substitution.",
       "M1: Correct transformation of the differential and denominator.",
