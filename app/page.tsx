@@ -385,6 +385,7 @@ type NQ = {
   parts: NPart[];
   model: string;
   ms: string[];
+  svg: string;
 };
 type PaperMeta = { subject: Subject; year: Year; topics: string[]; total: number };
 
@@ -422,6 +423,7 @@ const toNQ = (q: ExamQuestion, i: number): NQ => {
     parts,
     model: asText(r.modelAnswer),
     ms: asLines(r.markScheme),
+    svg: asText(r.svg).trim(),
   };
 };
 
@@ -734,9 +736,11 @@ const PaperMd = ({
 const Options = ({ options, className = "" }: { options: Segment[]; className?: string }) => (
   <>
     {options.map((o) => (
-      <div key={o.label} className={`mt-2 flex items-start ${className}`}>
-        <span className="w-7 shrink-0 font-sans text-[15.25px] font-bold leading-[1.55] text-black">{o.label}</span>
-        <PaperMd className="min-w-0 flex-1">{o.text}</PaperMd>
+      <div key={o.label} className={`mt-2 flex items-start leading-relaxed ${className}`}>
+        <span className="w-7 shrink-0 font-sans text-[15.25px] font-bold leading-relaxed text-black">{o.label}</span>
+        <PaperMd className="min-w-0 flex-1" leading="!leading-relaxed">
+          {o.text}
+        </PaperMd>
       </div>
     ))}
   </>
@@ -747,11 +751,13 @@ const ModelAnswer = ({ text }: { text: string }) => {
   const { stem, parts } = splitParts(fixTex(text));
   return (
     <div className="space-y-2">
-      {stem && <PaperMd>{stem}</PaperMd>}
+      {stem && <PaperMd leading="!leading-relaxed">{stem}</PaperMd>}
       {parts.map((p) => (
         <div key={p.label} className="flex items-start">
-          <span className="w-7 shrink-0 font-sans text-[15.25px] leading-[1.55] text-black">{p.label}</span>
-          <PaperMd className="min-w-0 flex-1">{p.text}</PaperMd>
+          <span className="w-7 shrink-0 font-sans text-[15.25px] leading-relaxed text-black">{p.label}</span>
+          <PaperMd className="min-w-0 flex-1" leading="!leading-relaxed">
+            {p.text}
+          </PaperMd>
         </div>
       ))}
     </div>
@@ -1311,17 +1317,21 @@ function ExamView({ subject, year, onSwitchToBiology }: { subject: Subject; year
                       <p className="pl-6 font-sans text-[15px] italic text-neutral-600">Question text unavailable.</p>
                     ) : null}
 
+                    {q.svg && (
+                      <div className="my-3.5 flex justify-center overflow-x-auto" dangerouslySetInnerHTML={{ __html: q.svg }} />
+                    )}
+
                     <Options options={options} className="pl-6" />
 
                     {parts.map((p, j) => (
-                      <div key={j} className="mt-2.5 flex items-start justify-between gap-4 pl-6">
-                        <span className="w-7 shrink-0 font-sans text-[15.25px] leading-[1.55] text-black">{p.label}</span>
+                      <div key={j} className="mt-2.5 flex items-start justify-between gap-4 pl-6 leading-relaxed">
+                        <span className="w-7 shrink-0 font-sans text-[15.25px] leading-relaxed text-black">{p.label}</span>
                         <div className="min-w-0 flex-1">
-                          <PaperMd>{p.text}</PaperMd>
+                          <PaperMd leading="!leading-relaxed">{p.text}</PaperMd>
                           <Options options={p.options} />
                         </div>
                         {p.marks > 0 && (
-                          <span className="shrink-0 self-end whitespace-nowrap font-sans text-[15.25px] font-bold leading-[1.55] text-black">
+                          <span className="shrink-0 self-end whitespace-nowrap font-sans text-[15.25px] font-bold leading-relaxed text-black">
                             {markLabel(p.marks)}
                           </span>
                         )}
