@@ -2973,25 +2973,9 @@ d) Quota sampling does not necessarily use random selection within each group.`,
   subject: "maths",
   topic: "Statistics",
   year: 13,
-  question: `A student examines the Edexcel Large Data Set and notices that rainfall values are sometimes recorded as `tr`.
-
-The student also finds missing values for visibility and daily mean temperature.
-
-(a) Explain the meaning of tr in the rainfall data. [1 mark]
-
-(b) Explain how the student should treat a missing visibility value when calculating the mean visibility. [2 marks]
-
-(c) Explain why replacing all missing temperature values with the overall mean temperature could be problematic. [2 marks]
-
-(d) The student wants to investigate whether rainfall differs between summer and winter. Identify a suitable sampling method and explain its use. [2 marks]`,
+  question: "A student examines the Edexcel Large Data Set and notices that rainfall values are sometimes recorded as tr. The student also finds missing values for visibility and daily mean temperature. (a) Explain the meaning of tr in the rainfall data. [1 mark] (b) Explain how the student should treat a missing visibility value when calculating the mean visibility. [2 marks] (c) Explain why replacing all missing temperature values with the overall mean temperature could be problematic. [2 marks] (d) The student wants to investigate whether rainfall differs between summer and winter. Identify a suitable sampling method and explain its use. [2 marks]",
   marks: 7,
-  modelAnswer: `a) tr means trace rainfall: rainfall is present but below the measurable reporting threshold.
-
-b) Treat the value as missing rather than zero, and exclude it from the mean calculation while recording the reduced sample size.
-
-c) Mean imputation artificially reduces variation and can distort relationships with other variables, especially if data is not missing at random.
-
-d) Use stratified sampling by season, randomly selecting observations from summer and winter separately.`,
+  modelAnswer: "(a) tr means trace rainfall: rainfall is present but below the measurable reporting threshold. (b) Treat the value as missing rather than zero, and exclude it from the mean calculation while recording the reduced sample size. (c) Mean imputation artificially reduces variation and can distort relationships with other variables, especially if data is not missing at random. (d) Use stratified sampling by season, randomly selecting observations from summer and winter separately.",
   markScheme: [
     "B1: Correct explanation of trace rainfall.",
     "B1: Identifies missing value as unknown.",
@@ -3001,6 +2985,7 @@ d) Use stratified sampling by season, randomly selecting observations from summe
     "B1: Identifies seasonal strata.",
     "B1: Explains random selection within strata."
   ]
+
 },
 {
   id: "math-stat-35",
