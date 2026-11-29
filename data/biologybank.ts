@@ -1610,4 +1610,6 @@ export const BIOLOGY_BANK: ExamQuestion[] = [
   question: "Explain how changes in gene expression can lead to the development of cancer and how genetic technologies may be used to investigate these changes. [8 marks]",
   modelAnswer: "Mutations in proto-oncogenes may produce proteins that stimulate excessive cell division. Mutations in tumour suppressor genes may remove proteins responsible for controlling the cell cycle. Cells with damaged DNA may therefore continue dividing. Changes in DNA methylation can also alter transcription and contribute to abnormal gene expression. Scientists can extract mRNA from cancer cells and convert it into cDNA using reverse transcriptase. Quantitative PCR can measure the expression of selected genes. DNA probes can identify specific sequences. Comparing gene expression between cancerous and healthy tissue can identify genes associated with cancer development.",
   markScheme: ["Mutations in **proto-oncogenes** may increase cell division (1).", "Activated proto-oncogenes may produce overactive proteins (1).", "Mutations in **tumour suppressor genes** remove cell-cycle control (1).", "Cells with damaged DNA may continue dividing (1).", "**DNA methylation** can alter transcription (1).", "mRNA can be converted into cDNA using reverse transcriptase (1).", "**Quantitative PCR** can measure gene expression (1).", "Comparisons between cancerous and healthy tissue identify abnormal expression (1)."]
-};
+}
+];
+
