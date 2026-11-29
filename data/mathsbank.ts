@@ -2977,7 +2977,7 @@ d) Quota sampling does not necessarily use random selection within each group.`,
 
 The student also finds missing values for visibility and daily mean temperature.
 
-(a) Explain the meaning of `tr` in the rainfall data. [1 mark]
+(a) Explain the meaning of tr in the rainfall data. [1 mark]
 
 (b) Explain how the student should treat a missing visibility value when calculating the mean visibility. [2 marks]
 
