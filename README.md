@@ -1,6 +1,3 @@
-# mobic
-AI tutor for Biology Chemistry and Maths
-# Mobic AI
 
 **[Open Mobic AI Live](https://mobicai.vercel.app)**
 # Mobic AI
