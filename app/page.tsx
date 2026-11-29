@@ -2500,12 +2500,14 @@ export default function Page() {
               onSavePaper={(r) => setPapers((p) => [r, ...p])}
             />
           </div>
-{view === "blitz" && (
-  <BlitzGame
-    onAskAI={(p) => { goView("chat"); send(p); }}
-    onClose={() => goView("chat")}
-  />
-)}
+          {view === "blitz" && (
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950">
+              <BlitzGame
+                onAskAI={(p) => { goView("chat"); send(p); }}
+                onClose={() => goView("chat")}
+              />
+            </div>
+          )}
 
           <div className={`mx-auto max-w-3xl flex-col gap-7 ${view === "chat" ? "flex" : "hidden"} ${msgs.length === 0 ? "min-h-full justify-center" : ""}`}>
             {msgs.length === 0 && (
