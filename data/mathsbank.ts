@@ -403,7 +403,6 @@ export const MATHS_BANK: ExamQuestion[] = [
     topic: "Pure Mathematics",
     marks: 8,
     question: "The equation $|2x-3|=|x+4|$ has two real solutions. (a) Find both solutions algebraically. [4 marks] (b) Solve the inequality $|2x-3|>x+4$. [3 marks] (c) Explain why the inequality has a different solution set from the equation. [1 mark]",
-    svg: "<svg viewBox=\"0 0 320 200\" xmlns=\"http://www.w3.org/2000/svg\" class=\"w-full max-w-sm\"><line x1=\"25\" y1=\"150\" x2=\"300\" y2=\"150\" stroke=\"#000000\" stroke-width=\"1.5\"/><line x1=\"65\" y1=\"20\" x2=\"65\" y2=\"180\" stroke=\"#000000\" stroke-width=\"1.5\"/><path d=\"M65 150 L140 35 L215 150\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><path d=\"M65 150 L215 35 L290 150\" stroke=\"#000000\" stroke-width=\"1.5\" fill=\"none\"/><text x=\"290\" y=\"168\" font-family=\"sans-serif\" font-size=\"12\" fill=\"#000000\">x</text><text x=\"75\" y=\"20\" font-family=\"sans-serif\" font-size=\"12\" fill=\"#000000\">y</text></svg>",
     modelAnswer: "(a) Squaring both sides gives $(2x-3)^2=(x+4)^2$. Difference of squares gives $(x-7)(3x+1)=0$. Hence $x=7$ or $x=-1/3$. (b) For $x+4\\leq0$, the inequality is automatically true because $|2x-3|\\geq0$ and $x+4\\leq0$. For $x>-4$, split at $x=3/2$. If $x<3/2$, then $3-2x>x+4$, giving $x<-1/3$. If $x\\geq3/2$, then $2x-3>x+4$, giving $x>7$. Combining gives $x<-1/3$ or $x>7$. (c) Equality occurs only at the boundary values, whereas strict inequality excludes them.",
     markScheme: [
       "M1: Squares both sides.",
