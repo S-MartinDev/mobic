@@ -184,6 +184,10 @@ const SELECTED_STYLE: CSSProperties = {
   boxShadow: "0 0 0 4px #ef4444, 0 0 22px 4px rgba(239,68,68,0.85)",
 };
 
+// Inline text colours so a light page theme can never turn the game text dark.
+const LIGHT_TEXT: CSSProperties = { color: "#f8fafc" };
+const DARK_TEXT: CSSProperties = { color: "#020617" };
+
 const ARENA_FADE: Record<SceneKey, string> = {
   biology: "rgba(4,34,48,0.94)",
   chemistry: "rgba(6,12,38,0.94)",
@@ -571,6 +575,18 @@ function useBlitzAudio() {
 
   const playTick = useCallback(() => tone(1568, 0, 0.035, "square", 0.05), [tone]);
 
+  const playCountdown = useCallback(
+    (final: boolean) => {
+      if (final) {
+        tone(880, 0, 0.12, "square", 0.1);
+        tone(1318.5, 0.1, 0.25, "square", 0.1);
+      } else {
+        tone(660, 0, 0.12, "square", 0.1);
+      }
+    },
+    [tone],
+  );
+
   const playVictory = useCallback(() => {
     [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
       tone(frequency, 0.2 + index * 0.11, index === 3 ? 0.35 : 0.1, "square", 0.09);
@@ -586,8 +602,8 @@ function useBlitzAudio() {
   }, [tone]);
 
   return useMemo(
-    () => ({ muted, unlock, toggleMute, playCorrect, playWrong, playTick, playVictory }),
-    [muted, unlock, toggleMute, playCorrect, playWrong, playTick, playVictory],
+    () => ({ muted, unlock, toggleMute, playCorrect, playWrong, playTick, playCountdown, playVictory }),
+    [muted, unlock, toggleMute, playCorrect, playWrong, playTick, playCountdown, playVictory],
   );
 }
 
@@ -678,17 +694,34 @@ const SCENE_META: Record<
     selected: "border-emerald-400 bg-emerald-950/60",
     accent: "text-emerald-300",
     icon: [
-      "EE.....RR",
-      ".EE...RR.",
-      "..EWWWR..",
-      "...EERR..",
-      "....WW...",
-      "...YYCC..",
-      "..YWWWC..",
-      ".YY...CC.",
-      "YY.....CC",
+      "GG............RR",
+      "gGG..........RRr",
+      ".gGG........RRr.",
+      "..gGGWWWWWWRRr..",
+      "...gGG....RRr...",
+      "....gGG..RRr....",
+      ".....gGGRRr.....",
+      "......gGRr......",
+      "......yYCc......",
+      ".....yYYCCc.....",
+      "....yYY..CCc....",
+      "...yYY....CCc...",
+      "..yYYWWWWWWCCc..",
+      ".yYY........CCc.",
+      "yYY..........CCc",
+      "YY............CC",
     ],
-    palette: { E: "#34d399", R: "#fb7185", Y: "#fbbf24", C: "#22d3ee", W: "#e0f2fe" },
+    palette: {
+      G: "#34d399",
+      g: "#059669",
+      R: "#fb7185",
+      r: "#be123c",
+      Y: "#fbbf24",
+      y: "#b45309",
+      C: "#22d3ee",
+      c: "#0e7490",
+      W: "#e0f2fe",
+    },
   },
   chemistry: {
     label: "Chemistry",
@@ -696,17 +729,24 @@ const SCENE_META: Record<
     selected: "border-cyan-400 bg-cyan-950/60",
     accent: "text-cyan-300",
     icon: [
-      "..WWWWW..",
-      "...W.W...",
-      "...W.W...",
-      "...W.W...",
-      "..W...W..",
-      ".WGGGGGW.",
-      ".WGLGGGW.",
-      "WGGGGLGGW",
-      "WWWWWWWWW",
+      "....WWWWWWWW....",
+      ".....wWWWWw.....",
+      "......W..W......",
+      "......W..W......",
+      "......W..W......",
+      "......W..W......",
+      ".....W....W.....",
+      "....W......W....",
+      "...W........W...",
+      "..WLLLLLLLLLLW..",
+      ".WGGGGGGGGGGGGW.",
+      ".WGLGGGGGGGGGgW.",
+      ".WGGGGGGGLGGGgW.",
+      ".WGGGGGGGGGGggW.",
+      ".WWWWWWWWWWWWWW.",
+      ".wwwwwwwwwwwwww.",
     ],
-    palette: { W: "#e2e8f0", G: "#10b981", L: "#a7f3d0" },
+    palette: { W: "#e2e8f0", w: "#94a3b8", G: "#10b981", g: "#047857", L: "#a7f3d0" },
   },
   mathematics: {
     label: "Mathematics",
@@ -714,17 +754,24 @@ const SCENE_META: Record<
     selected: "border-amber-400 bg-amber-950/60",
     accent: "text-amber-300",
     icon: [
-      "AAAAAAAAA",
-      "AA.....AA",
-      ".AA......",
-      "..AA.....",
-      "...AA....",
-      "..AA.....",
-      ".AA......",
-      "AA.....AA",
-      "AAAAAAAAA",
+      "HHHHHHHHHHHHHHHH",
+      "AAAAAAAAAAAAAAAA",
+      "AAAa..........AA",
+      ".AAAa.........AA",
+      "..AAAa..........",
+      "...AAAa.........",
+      "....AAAa........",
+      ".....AAAa.......",
+      "......AAAa......",
+      ".....AAAa.......",
+      "....AAAa........",
+      "...AAAa.........",
+      "..AAAa..........",
+      ".AAAa.........AA",
+      "AAAAAAAAAAAAAAAA",
+      "aaaaaaaaaaaaaaaa",
     ],
-    palette: { A: "#fbbf24" },
+    palette: { H: "#fef3c7", A: "#fbbf24", a: "#b45309" },
   },
 };
 
@@ -1587,19 +1634,19 @@ function Lobby({
   records,
   setSelectedSubject,
   onMode,
-  onStart,
 }: {
   selectedSubject: SceneKey;
   mode: Mode;
   records: Records;
   setSelectedSubject: (subject: SceneKey) => void;
   onMode: (mode: Mode) => void;
-  onStart: () => void;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-4">
       <section>
-        <h2 className={MENU_HEADING}>1. Subject</h2>
+        <h2 className={MENU_HEADING} style={LIGHT_TEXT}>
+          1. Subject
+        </h2>
         <div className="grid grid-cols-3 gap-3">
           {SCENES.map((subj) => {
             const meta = SCENE_META[subj];
@@ -1615,21 +1662,21 @@ function Lobby({
                   aria-pressed={active}
                   onMouseDown={keepFocus}
                   onClick={() => setSelectedSubject(subj)}
-                  style={active ? SELECTED_STYLE : undefined}
+                  style={active ? { ...LIGHT_TEXT, ...SELECTED_STYLE } : LIGHT_TEXT}
                   className={`${MENU_CARD} flex flex-col items-center gap-1 p-3.5 text-center max-[420px]:px-1 ${
                     active ? meta.selected : "border-slate-700/80 bg-slate-950/90 hover:border-slate-500"
                   }`}
                 >
-                  <PixelSprite rows={meta.icon} palette={meta.palette} className="h-9 w-9" />
+                  <PixelSprite rows={meta.icon} palette={meta.palette} className="h-12 w-12" />
                   <span className={`text-[10px] font-black uppercase sm:text-base sm:tracking-wider ${meta.accent}`}>
                     {meta.label}
                   </span>
                   <span className="hidden font-sans text-xs font-medium text-slate-300 sm:block">{meta.blurb}</span>
-                  <span className="text-[10px] font-bold text-white sm:text-xs">
+                  <span className="text-[10px] font-bold text-white sm:text-xs" style={LIGHT_TEXT}>
                     {total} {count > 0 ? "question" : "starter question"}
                     {total === 1 ? "" : "s"}
                   </span>
-                  <span className="flex w-full flex-col items-center border-t-2 border-slate-700 pt-1 text-[10px] text-slate-300 sm:text-xs">
+                  <span className="flex w-full flex-col items-center pt-1 text-[10px] text-slate-300 sm:text-xs">
                     <span>Personal Best</span>
                     <strong className="text-base tabular-nums text-amber-300">{best.score}</strong>
                     <span>
@@ -1644,7 +1691,9 @@ function Lobby({
       </section>
 
       <section>
-        <h2 className={MENU_HEADING}>2. Mode</h2>
+        <h2 className={MENU_HEADING} style={LIGHT_TEXT}>
+          2. Mode · tap to start
+        </h2>
         <div className="grid grid-cols-2 gap-3">
           {MODES.map((key) => {
             const active = key === mode;
@@ -1655,7 +1704,7 @@ function Lobby({
                   aria-pressed={active}
                   onMouseDown={keepFocus}
                   onClick={() => onMode(key)}
-                  style={active ? SELECTED_STYLE : undefined}
+                  style={active ? { ...LIGHT_TEXT, ...SELECTED_STYLE } : LIGHT_TEXT}
                   className={`${MENU_CARD} flex flex-col items-start justify-start gap-1 p-4 text-left ${
                     active
                       ? "border-amber-400 bg-amber-950/40"
@@ -1664,6 +1713,7 @@ function Lobby({
                 >
                   <span
                     className={`text-sm font-black uppercase sm:text-base ${active ? "text-amber-300" : "text-white"}`}
+                    style={active ? undefined : LIGHT_TEXT}
                   >
                     {MODE_META[key].label}
                   </span>
@@ -1676,15 +1726,6 @@ function Lobby({
           })}
         </div>
       </section>
-
-      <button
-        type="button"
-        onMouseDown={keepFocus}
-        onClick={onStart}
-        className="relative z-20 w-full cursor-pointer select-none rounded-xl border-2 border-emerald-300 bg-emerald-500 py-3.5 text-base font-black tracking-wider text-slate-950 shadow-lg transition-all hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-[2px]"
-      >
-        START BLITZ
-      </button>
     </div>
   );
 }
@@ -1801,7 +1842,10 @@ function Arena({
               </span>
             ))}
           </div>
-          <div className="min-h-[6rem] break-words font-sans text-lg font-semibold leading-relaxed text-white sm:text-xl">
+          <div
+            className="min-h-[6rem] break-words font-sans text-lg font-semibold leading-relaxed text-white sm:text-xl"
+            style={LIGHT_TEXT}
+          >
             <MathText key={view.serial} text={card.question.prompt} />
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1822,6 +1866,7 @@ function Arena({
                   onMouseDown={keepFocus}
                   onClick={() => onAnswer(index)}
                   aria-disabled={reveal !== null}
+                  style={LIGHT_TEXT}
                   className={`flex min-h-[4rem] cursor-pointer select-none items-center gap-3 rounded-xl border-2 p-3.5 text-left text-white transition-transform duration-75 active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${style}`}
                 >
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-slate-400 bg-slate-950 text-sm font-bold">
@@ -1883,7 +1928,9 @@ function Results({
           {stats.map(([label, value]) => (
             <div key={label} className="rounded-lg border border-slate-800 bg-slate-900 p-3">
               <dt className="text-[11px] uppercase text-slate-300">{label}</dt>
-              <dd className="text-xl font-bold tabular-nums text-white">{value}</dd>
+              <dd className="text-xl font-bold tabular-nums text-white" style={LIGHT_TEXT}>
+                {value}
+              </dd>
             </div>
           ))}
         </dl>
@@ -1892,6 +1939,7 @@ function Results({
             type="button"
             onMouseDown={keepFocus}
             onClick={onReplay}
+            style={DARK_TEXT}
             className={`${BUTTON_BASE} rounded-lg border-amber-200 bg-amber-400 py-3 text-lg text-slate-950 hover:bg-amber-300`}
           >
             Play Again (Enter)
@@ -1900,6 +1948,7 @@ function Results({
             type="button"
             onMouseDown={keepFocus}
             onClick={onMenu}
+            style={LIGHT_TEXT}
             className={`${BUTTON_BASE} rounded-lg border-slate-400 bg-slate-800 py-3 text-lg text-white hover:bg-slate-700`}
           >
             Change Subject / Mode
@@ -1921,7 +1970,10 @@ function Results({
           {summary.missed.map((item) => (
             <li key={item.key} className={SUMMARY_CARD}>
               <p className="text-[11px] font-bold uppercase text-slate-400">{item.topic}</p>
-              <div className="mt-1 break-words font-sans text-base font-semibold leading-relaxed text-white">
+              <div
+                className="mt-1 break-words font-sans text-base font-semibold leading-relaxed text-white"
+                style={LIGHT_TEXT}
+              >
                 <MathText text={item.prompt} />
               </div>
               <div className="mt-3 grid gap-2 font-sans text-sm sm:grid-cols-2">
@@ -1938,6 +1990,7 @@ function Results({
                 type="button"
                 onClick={() => onAskAI?.(buildTutorPrompt(summary.scene, item))}
                 disabled={!onAskAI}
+                style={LIGHT_TEXT}
                 className="mt-3 inline-flex cursor-pointer items-center rounded-full border border-cyan-300 bg-cyan-700 px-5 py-2 font-sans text-sm font-bold text-white transition-transform duration-75 hover:bg-cyan-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Ask AI Why
@@ -1964,6 +2017,7 @@ const GAME_CSS = `
 }
 .blitz-float { animation: blitz-float 800ms steps(16, end) forwards; }
 .blitz-pop { animation: blitz-pop 220ms steps(6, end) both; }
+.blitz-root { color-scheme: dark; }
 .blitz-root .katex-display { margin: 0.35em 0; }
 @media (prefers-reduced-motion: reduce) {
   .blitz-float, .blitz-pop { animation-timing-function: step-end; }
@@ -1975,7 +2029,7 @@ const GAME_CSS = `
 
 export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
   const audio = useBlitzAudio();
-  const { unlock, playCorrect, playWrong, playTick, playVictory } = audio;
+  const { unlock, playCorrect, playWrong, playTick, playCountdown, playVictory } = audio;
 
   const [screen, setScreen] = useState<Screen>("lobby");
   const [selectedSubject, setSelectedSubject] = useState<SceneKey>("biology");
@@ -2295,6 +2349,15 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
     setScreen("countdown");
   }, [clearTimers, unlock]);
 
+  // Pressing a game mode picks it and starts the countdown straight away.
+  const pickMode = useCallback(
+    (next: Mode) => {
+      setMode(next);
+      startCountdown();
+    },
+    [startCountdown],
+  );
+
   useEffect(() => {
     if (screen !== "countdown") return;
     const timer = window.setTimeout(() => {
@@ -2303,6 +2366,12 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
     }, COUNTDOWN_STEP_MS);
     return () => window.clearTimeout(timer);
   }, [screen, countStep, beginRun]);
+
+  // Countdown sound: a beep on 3, 2, 1 and a higher chime on GO.
+  useEffect(() => {
+    if (screen !== "countdown") return;
+    playCountdown(countStep >= COUNTDOWN_LABELS.length - 1);
+  }, [screen, countStep, playCountdown]);
 
   const backToLobby = useCallback(() => {
     clearTimers();
@@ -2362,6 +2431,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
       onPointerDown={() => {
         unlock();
       }}
+      style={{ colorScheme: "dark", color: "#f1f5f9" }}
       className="blitz-root fixed inset-0 z-[100] overflow-hidden bg-slate-950 font-mono text-slate-100 outline-none"
     >
       <style>{GAME_CSS}</style>
@@ -2378,7 +2448,9 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
         >
           <div className="flex items-center gap-2">
             <PixelSprite rows={BOLT_ROWS} palette={{ Y: "#fbbf24" }} className="h-7 w-6" />
-            <h1 className="text-xl font-black uppercase tracking-[0.25em] text-white">Blitz</h1>
+            <h1 className="text-xl font-black uppercase tracking-[0.25em] text-white" style={LIGHT_TEXT}>
+              Blitz
+            </h1>
           </div>
           <nav className="flex flex-wrap items-center gap-2" aria-label="Blitz menu">
             <button
@@ -2386,6 +2458,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
               onMouseDown={keepFocus}
               onClick={audio.toggleMute}
               aria-pressed={!audio.muted}
+              style={LIGHT_TEXT}
               className={neutralButton}
             >
               {audio.muted ? "Sound OFF" : "Sound ON"}
@@ -2396,6 +2469,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
                   type="button"
                   onMouseDown={keepFocus}
                   onClick={resetHighScores}
+                  style={LIGHT_TEXT}
                   className={
                     resetArmed ? `${menuButton} border-rose-200 bg-rose-700 hover:bg-rose-600` : neutralButton
                   }
@@ -2403,14 +2477,26 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
                   {resetArmed ? "Confirm Reset?" : "Reset High Scores"}
                 </button>
                 {onClose && (
-                  <button type="button" onMouseDown={keepFocus} onClick={onClose} className={neutralButton}>
+                  <button
+                    type="button"
+                    onMouseDown={keepFocus}
+                    onClick={onClose}
+                    style={LIGHT_TEXT}
+                    className={neutralButton}
+                  >
                     ← Back to Mobic AI
                   </button>
                 )}
               </>
             ) : (
               <>
-                <button type="button" onMouseDown={keepFocus} onClick={backToLobby} className={neutralButton}>
+                <button
+                  type="button"
+                  onMouseDown={keepFocus}
+                  onClick={backToLobby}
+                  style={LIGHT_TEXT}
+                  className={neutralButton}
+                >
                   Menu
                 </button>
                 {onClose && (
@@ -2419,6 +2505,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
                     onMouseDown={keepFocus}
                     onClick={onClose}
                     aria-label="Close Blitz"
+                    style={LIGHT_TEXT}
                     className={neutralButton}
                   >
                     ✕
@@ -2436,8 +2523,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
               mode={mode}
               records={records}
               setSelectedSubject={setSelectedSubject}
-              onMode={setMode}
-              onStart={startCountdown}
+              onMode={pickMode}
             />
           )}
           {screen === "playing" && view && <Arena view={view} popups={popups} barRef={barRef} onAnswer={answer} />}
@@ -2447,7 +2533,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
         </main>
 
         <footer className="shrink-0 text-center text-[11px] text-slate-200">
-          <span className="inline-block bg-slate-950/90 px-2 py-1">
+          <span className="inline-block bg-slate-950/90 px-2 py-1" style={LIGHT_TEXT}>
             Enter/Space start · 1-4 or A-D answer · Esc back
           </span>
         </footer>
