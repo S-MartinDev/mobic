@@ -510,7 +510,8 @@ const subject = (SUBJECTS.find((s) => s.toLowerCase() === rawSub || s.toLowerCas
       parsed && shapeReply(forceMarking ? "marking" : parsed.intent, parsed.data, marksIn(latest) || marks);
     if (!data) return fail("BAD_RESPONSE", "The examiner's reply was malformed. Please try again.", 502);
 
-    return NextResponse.json({ ok: true, model: usedModel, data });
+      const reply = [data.finalAnswer, data.explanation, ...(Array.isArray(data.steps) ? data.steps : [])].filter((v) => typeof v === "string" && v.trim()).join("\n\n");
+    return NextResponse.json({ ok: true, model: usedModel, data, reply });
   } catch (e) {
     if (isRateLimit(e)) {
       const s = retrySeconds(e);
