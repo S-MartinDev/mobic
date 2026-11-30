@@ -331,8 +331,48 @@ async function callChat(prompt: string, subject: Subject): Promise<string> {
   return out;
 }
 
+interface ChatResult {
+  text: string;
+  json: unknown;
+}
+
+/* Like callChat, but also returns the parsed JSON so structured
+   ExaminerResponse fields (data.questionSummary, data.finalAnswer, ...) stay accessible. */
+async function callChatFull(prompt: string, subject: Subject): Promise<ChatResult> {
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: prompt }], subject }),
+  });
+  const raw = await res.text();
+  if (!res.ok) throw new Error("The AI request failed (" + res.status + ").");
+  let json: unknown = null;
+  try {
+    json = JSON.parse(raw.trim());
+  } catch {
+    json = null;
+  }
+  const text = parseChatPayload(raw);
+  if (!text && !json) throw new Error("The AI returned an empty response.");
+  return { text, json };
+}
+
+function asStr(v: unknown): string {
+  return typeof v === "string" ? v.trim() : "";
+}
+
 function fixNewlines(s: string): string {
   return s.replace(/\\n(?![a-zA-Z])/g, "\n").trim();
+}
+
+function splitFrontBack(source: string): { front: string; back: string } | null {
+  if (!source) return null;
+  const cleaned = source.replace(/\*{1,2}\s*(FRONT|BACK)\s*:?\s*\*{1,2}\s*:?/gi, "$1:");
+  const m = cleaned.match(/FRONT\s*:\s*([\s\S]*?)\s*BACK\s*:\s*([\s\S]*)$/i);
+  if (!m) return null;
+  const front = fixNewlines(m[1].replace(/^\s*["']|["']\s*$/g, ""));
+  const back = fixNewlines(m[2].replace(/^\s*["']|["']\s*$/g, ""));
+  return front && back ? { front, back } : null;
 }
 
 function parseCardJson(text: string): { front: string; back: string } | null {
@@ -351,6 +391,41 @@ function parseCardJson(text: string): { front: string; back: string } | null {
     } catch {
       /* try next candidate */
     }
+  }
+  return null;
+}
+
+/* Accepts every shape /api/chat might return:
+   1. plain "FRONT: ... BACK: ..." text (in reply or any data field)
+   2. legacy {"front":"...","back":"..."} JSON
+   3. the structured ExaminerResponse (questionSummary -> front, finalAnswer -> back) */
+function parseCardFromChat(result: ChatResult, topic: string): { front: string; back: string } | null {
+  const root = (result.json && typeof result.json === "object" ? result.json : {}) as Record<string, unknown>;
+  const data = (root.data && typeof root.data === "object" ? root.data : {}) as Record<string, unknown>;
+
+  const reply = asStr(root.reply) || result.text;
+  const summary = asStr(data.questionSummary);
+  const finalAnswer = asStr(data.finalAnswer);
+  const explanation = asStr(data.explanation);
+
+  // 1. labelled text
+  const candidates = [reply, finalAnswer, explanation, summary, [summary, finalAnswer, explanation].join("\n")];
+  for (const c of candidates) {
+    const hit = splitFrontBack(c);
+    if (hit) return hit;
+  }
+
+  // 2. legacy raw JSON
+  for (const c of [reply, finalAnswer, result.text]) {
+    const hit = c ? parseCardJson(c) : null;
+    if (hit) return hit;
+  }
+
+  // 3. structured examiner response mapped directly
+  const back = finalAnswer || reply;
+  if (back) {
+    const front = summary || "Explain: " + topic;
+    return { front: fixNewlines(front), back: fixNewlines(back) };
   }
   return null;
 }
@@ -1110,18 +1185,21 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
     if (!editor || !aiTopic.trim() || aiStatus === "loading") return;
     setAiStatus("loading");
     setAiError("");
+    const topic = aiTopic.trim();
     const prompt =
       "You are an expert UK A-Level " +
       editor.subject +
-      " teacher. Create ONE high-quality revision flashcard on this topic: \"" +
-      aiTopic.trim() +
-      "\".\nReply with ONLY valid JSON in exactly this shape and nothing else (no markdown fences, no commentary): " +
-      '{"front":"...","back":"..."}\n' +
-      "The front is a concise exam-style question. The back is a precise mark-scheme style answer (maximum about 70 words). " +
-      "Use $...$ for inline maths/chemical notation and $$...$$ for display maths. Escape backslashes properly for JSON.";
+      " teacher. Write ONE high-quality revision flashcard on this topic: \"" +
+      topic +
+      "\".\n" +
+      "Put the entire flashcard in your reply / final answer text using exactly these two plain labels and nothing else:\n" +
+      "FRONT: <a concise exam-style question>\n" +
+      "BACK: <a precise mark-scheme style answer, maximum about 70 words>\n" +
+      "Do not add any introduction, commentary, or extra sections. " +
+      "Use $...$ for inline maths/chemical notation and $$...$$ for display maths.";
     try {
-      const reply = await callChat(prompt, editor.subject);
-      const parsed = parseCardJson(reply);
+      const result = await callChatFull(prompt, editor.subject);
+      const parsed = parseCardFromChat(result, topic);
       if (!parsed) throw new Error("Couldn't read the AI's card. Try rephrasing the topic.");
       setDraft((d) => ({ ...d, front: parsed.front, back: parsed.back }));
       setPreviewSide("front");
