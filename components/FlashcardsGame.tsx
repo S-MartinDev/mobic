@@ -1470,7 +1470,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
               className="mfc-input"
               style={{ ...inputStyle, minHeight: 96, resize: "vertical" }}
               value={draft.front}
-              placeholder="Type the question… supports $x^2$ and $$\int x\,dx$$ maths"
+              placeholder="Type the question… (supports LaTeX / KaTeX)"
               onChange={(e) => setDraft({ ...draft, front: e.target.value })}
             />
             <ImagePicker label="Front" value={draft.frontImage} onChange={(v) => setDraft((d) => ({ ...d, frontImage: v }))} onError={setImgError} />
@@ -1480,7 +1480,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
               className="mfc-input"
               style={{ ...inputStyle, minHeight: 96, resize: "vertical" }}
               value={draft.back}
-              placeholder="Type the answer… supports $...$ KaTeX maths"
+              placeholder="Type the answer… (supports LaTeX / KaTeX)"
               onChange={(e) => setDraft({ ...draft, back: e.target.value })}
             />
             <ImagePicker label="Back" value={draft.backImage} onChange={(v) => setDraft((d) => ({ ...d, backImage: v }))} onError={setImgError} />
