@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import katex from "katex";
+import "katex/contrib/mhchem";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Types
@@ -256,32 +257,223 @@ function formatPlain(s: string): string {
     .replace(/\n/g, "<br/>");
 }
 
+/* Placeholder for escaped dollar signs (\$) so they never open/close maths. */
+const ESC_DOLLAR = "\uE000";
+
+/* JSON-parsing a single-backslash LaTeX string turns \frac, \text, \right, \beta ...
+   into control characters (form-feed, tab, carriage-return, backspace). Put them back. */
+function repairControlChars(s: string): string {
+  return s
+    .replace(/\x0c/g, "\\f")
+    .replace(/\x08/g, "\\b")
+    .replace(/\x07/g, "\\a")
+    .replace(/\x0b/g, "\\v")
+    .replace(/\r(?=[a-zA-Z])/g, "\\r")
+    .replace(/\t(?=(?:ext|extbf|extit|extrm|imes|heta|au|an|ilde|riangle|herefore|o|op)(?![a-zA-Z]))/g, "\\t");
+}
+
+/* Re-balance { } and \left ... \right so a single missing brace never kills a whole card. */
+function balanceTex(s: string): string {
+  const out: string[] = [];
+  const stack: Array<"{" | "L"> = [];
+  const cmdRe = /\\[a-zA-Z]+/y;
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "\\") {
+      cmdRe.lastIndex = i;
+      const m = cmdRe.exec(s);
+      if (m) {
+        const cmd = m[0];
+        if (cmd === "\\left") {
+          stack.push("L");
+          out.push(cmd);
+          i += cmd.length;
+          continue;
+        }
+        if (cmd === "\\right") {
+          while (stack.length && stack[stack.length - 1] === "{") {
+            out.push("}");
+            stack.pop();
+          }
+          i += cmd.length;
+          if (stack.length && stack[stack.length - 1] === "L") {
+            stack.pop();
+            out.push(cmd);
+          } else if (i < s.length && /[[\]()|.]/.test(s[i])) {
+            i += 1; /* drop an unmatched \right and its delimiter */
+          }
+          continue;
+        }
+        out.push(cmd);
+        i += cmd.length;
+        continue;
+      }
+      out.push(ch + (s[i + 1] ?? ""));
+      i += 2;
+      continue;
+    }
+    if (ch === "{") {
+      stack.push("{");
+      out.push(ch);
+      i += 1;
+      continue;
+    }
+    if (ch === "}") {
+      if (stack.length && stack[stack.length - 1] === "{") {
+        stack.pop();
+        out.push(ch);
+      }
+      i += 1;
+      continue;
+    }
+    out.push(ch);
+    i += 1;
+  }
+  while (stack.length) {
+    const top = stack.pop();
+    out.push(top === "{" ? "}" : "\\right.");
+  }
+  return out.join("");
+}
+
+function repairTex(s: string, aggressive: boolean): string {
+  let t = repairControlChars(s);
+  /* \n + "eq" / "u" / "abla" ... came from a JSON \n escape swallowing a backslash-n command */
+  t = t.replace(
+    /\n(?=(?:eq|u|abla|ot|otin|i|ewline|leq|geq|less|mid|parallel|subset|supset|sim|cong|exists|prec|succ|e|ge|le)(?![a-zA-Z]))/g,
+    "\\n"
+  );
+  if (aggressive) {
+    t = t.replace(/\\\\(?=[a-zA-Z])/g, "\\"); /* double-escaped \\frac -> \frac */
+    t = t.replace(/\\mathrm\s*([A-Za-z0-9])/g, "\\mathrm{$1}"); /* \mathrm X -> \mathrm{X} */
+  }
+  return balanceTex(t);
+}
+
+function stripLeftRight(s: string): string {
+  return s.replace(/\\(?:left|right)\s*\./g, "").replace(/\\(?:left|right)(?![a-zA-Z])/g, "");
+}
+
+const TEX_PLAIN_MAP: Record<string, string> = {
+  "\\rightarrow": "→",
+  "\\to": "→",
+  "\\leftarrow": "←",
+  "\\rightleftharpoons": "⇌",
+  "\\Rightarrow": "⇒",
+  "\\times": "×",
+  "\\cdot": "·",
+  "\\pm": "±",
+  "\\neq": "≠",
+  "\\leq": "≤",
+  "\\geq": "≥",
+  "\\approx": "≈",
+  "\\infty": "∞",
+  "\\delta": "δ",
+  "\\Delta": "Δ",
+  "\\alpha": "α",
+  "\\beta": "β",
+  "\\gamma": "γ",
+  "\\theta": "θ",
+  "\\lambda": "λ",
+  "\\mu": "μ",
+  "\\pi": "π",
+  "\\sigma": "σ",
+  "\\omega": "ω",
+};
+
+/* Last-resort readable text (never red, never raw error output). */
+function texToPlain(s: string): string {
+  let t = s;
+  Object.keys(TEX_PLAIN_MAP).forEach((k) => {
+    t = t.split(k).join(TEX_PLAIN_MAP[k]);
+  });
+  return t
+    .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)")
+    .replace(/\\(?:left|right)\s*\./g, "")
+    .replace(/\\(?:left|right|mathrm|mathbf|mathit|text|textbf|textit|displaystyle|ce)(?![a-zA-Z])/g, "")
+    .replace(/\\[,;:! ]/g, " ")
+    .replace(/[{}]/g, "")
+    .replace(/\\/g, "")
+    .trim();
+}
+
+/* Render one maths chunk. Tries raw, then progressively repaired versions;
+   if everything fails it falls back to calm plain text instead of KaTeX's red error. */
+function renderMath(src: string, display: boolean): string {
+  const base = src.trim();
+  if (!base) return "";
+  const r1 = repairTex(base, false);
+  const r2 = repairTex(base, true);
+  const attempts = [base, r1, r2, stripLeftRight(r2)];
+  const seen = new Set<string>();
+  for (const a of attempts) {
+    if (!a || seen.has(a)) continue;
+    seen.add(a);
+    try {
+      return katex.renderToString(a, {
+        displayMode: display,
+        throwOnError: true,
+        strict: "ignore",
+        output: "htmlAndMathml",
+      });
+    } catch {
+      /* try the next repair */
+    }
+  }
+  return '<span class="mfc-mathfail">' + escapeHtml(texToPlain(r2)) + "</span>";
+}
+
 function normalizeMath(s: string): string {
   return s
     .replace(/\\\[([\s\S]+?)\\\]/g, (_m: string, inner: string) => "$$" + inner + "$$")
     .replace(/\\\(([\s\S]+?)\\\)/g, (_m: string, inner: string) => "$" + inner + "$");
 }
 
+/* Detects LaTeX the AI forgot to wrap in $...$ (e.g. \mathrm{Co(en)_3}, \rightarrow, x^{2}). */
+const BARE_LATEX =
+  /(?:[A-Za-z0-9()[\]+\-=.<>|,^_]*(?:\\(?:[a-zA-Z]+|[{}])|[_^]\{[^{}]*\})(?:\{[^{}]*\}|\[[^\]]*\])*[A-Za-z0-9()[\]+\-=.<>|,^_]*)+/;
+
+function renderPlain(seg: string): string {
+  const text = seg.split(ESC_DOLLAR).join("$");
+  const re = new RegExp(BARE_LATEX.source, "g");
+  let out = "";
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m[0].length === 0) {
+      re.lastIndex += 1;
+      continue;
+    }
+    let tex = m[0];
+    let tail = "";
+    const t = /[.,;:]+$/.exec(tex);
+    if (t) {
+      tail = t[0];
+      tex = tex.slice(0, tex.length - tail.length);
+    }
+    if (!tex) continue;
+    out += formatPlain(text.slice(last, m.index)) + renderMath(tex, false) + formatPlain(tail);
+    last = m.index + m[0].length;
+  }
+  return out + formatPlain(text.slice(last));
+}
+
 function mathToHtml(src: string): string {
-  const text = normalizeMath(src || "");
+  const text = normalizeMath(repairControlChars(src || "")).replace(/\\\$/g, ESC_DOLLAR);
   const parts = text.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g);
   return parts
     .map((p) => {
       if (p.length > 4 && p.startsWith("$$") && p.endsWith("$$")) {
-        try {
-          return katex.renderToString(p.slice(2, -2).trim(), { displayMode: true, throwOnError: false });
-        } catch {
-          return escapeHtml(p);
-        }
+        return renderMath(p.slice(2, -2).split(ESC_DOLLAR).join("\\$"), true);
       }
       if (p.length > 2 && p.startsWith("$") && p.endsWith("$") && !p.startsWith("$$")) {
-        try {
-          return katex.renderToString(p.slice(1, -1).trim(), { displayMode: false, throwOnError: false });
-        } catch {
-          return escapeHtml(p);
-        }
+        const inner = p.slice(1, -1);
+        /* "$5 and $10" style prices are text, not maths */
+        if (/^\s|\s$/.test(inner)) return renderPlain(p);
+        return renderMath(inner.split(ESC_DOLLAR).join("\\$"), false);
       }
-      return formatPlain(p);
+      return renderPlain(p);
     })
     .join("");
 }
@@ -362,7 +554,7 @@ function asStr(v: unknown): string {
 }
 
 function fixNewlines(s: string): string {
-  return s.replace(/\\n(?![a-zA-Z])/g, "\n").trim();
+  return repairControlChars(s.replace(/\\n(?![a-zA-Z])/g, "\n")).trim();
 }
 
 function splitFrontBack(source: string): { front: string; back: string } | null {
@@ -1196,7 +1388,9 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
       "FRONT: <a concise exam-style question>\n" +
       "BACK: <a precise mark-scheme style answer, maximum about 70 words>\n" +
       "Do not add any introduction, commentary, or extra sections. " +
-      "Use $...$ for inline maths/chemical notation and $$...$$ for display maths.";
+      "Wrap ALL maths and chemical formulae in dollar signs: $...$ for inline and $$...$$ for display. " +
+      "Every LaTeX brace must be closed, and avoid \\left and \\right. " +
+      "Write complexes like $[\\text{Co(en)}_3]^{3+}$ and equations with \\ce{} such as $\\ce{H2O}$.";
     try {
       const result = await callChatFull(prompt, editor.subject);
       const parsed = parseCardFromChat(result, topic);
@@ -1268,7 +1462,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
       "You are an expert, friendly UK A-Level " +
       study.subject +
       " tutor. Explain this flashcard step by step in mark-scheme style: the key points that earn marks, a common mistake to avoid, and a short worked example if relevant. " +
-      "Use $...$ for inline maths and $$...$$ for display maths. Keep it under 220 words.\n\n" +
+      "Wrap ALL maths and chemical formulae in $...$ (inline) or $$...$$ (display) and close every LaTeX brace. Keep it under 220 words.\n\n" +
       "FRONT (question): " +
       (card.front || "(image only)") +
       (card.frontImage ? " [the front also includes an image]" : "") +
@@ -2045,6 +2239,8 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
         .mfc-input::placeholder { color: #4B5568; }
         .mfc-math .katex-display { margin: .6em 0; overflow-x: auto; overflow-y: hidden; }
         .mfc-math .katex { font-size: 1.08em; }
+        .mfc-math .katex-error { color: inherit !important; }
+        .mfc-mathfail { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; opacity: .85; }
         .mfc-grid2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
         .mfc-side { display: block; }
         .mfc-compact { display: none; }
