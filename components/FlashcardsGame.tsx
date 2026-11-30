@@ -14,6 +14,18 @@ export interface FlashcardsGameProps {
 type Subject = "Biology" | "Chemistry" | "Mathematics";
 type ShapeId = "rounded" | "sharp" | "notched" | "pill" | "tabbed";
 type ViewId = "decks" | "editor" | "study";
+type IconName =
+  | "plus"
+  | "arrowLeft"
+  | "play"
+  | "edit"
+  | "trash"
+  | "image"
+  | "generate"
+  | "book"
+  | "check"
+  | "cross"
+  | "restart";
 
 interface Card {
   id: string;
@@ -79,37 +91,40 @@ const SUBJECTS: Subject[] = ["Biology", "Chemistry", "Mathematics"];
 const C = {
   bg: "#090B10",
   panel: "#0D1017",
-  panel2: "#121723",
-  line: "#1C2433",
-  line2: "#243049",
-  text: "#E6EAF2",
-  muted: "#8A94A8",
-  accent: "#38BDF8",
-  green: "#22C55E",
-  red: "#F87171",
+  panel2: "#11151E",
+  panel3: "#151A25",
+  line: "rgba(255,255,255,0.08)",
+  line2: "rgba(255,255,255,0.14)",
+  text: "#F8FAFC",
+  muted: "#94A3B8",
+  dim: "#64748B",
+  green: "#7FB59A",
+  greenInk: "#A9D3BF",
+  red: "#C9868F",
+  redInk: "#E3B0B7",
 };
 
 const SUBJECT_COLOR: Record<Subject, string> = {
-  Biology: "#34D399",
-  Chemistry: "#38BDF8",
-  Mathematics: "#FBBF24",
+  Biology: "#7FB59A",
+  Chemistry: "#8FA8D4",
+  Mathematics: "#C9A55C",
 };
 
 const THEMES: CardTheme[] = [
-  { id: "midnight", name: "Midnight Slate", bg: "#141B2D", border: "#3B4A6B", text: "#E6ECF8", accent: "#8FA6DA" },
-  { id: "cobalt", name: "Cobalt Sky", bg: "#0F2A55", border: "#3B82F6", text: "#EAF2FF", accent: "#93C5FD" },
-  { id: "emerald", name: "Emerald Lab", bg: "#053B2C", border: "#10B981", text: "#E8FFF6", accent: "#6EE7B7" },
-  { id: "amber", name: "Amber Gold", bg: "#3A2A06", border: "#F59E0B", text: "#FFF7E0", accent: "#FCD34D" },
-  { id: "violet", name: "Royal Violet", bg: "#2A1654", border: "#8B5CF6", text: "#F3EEFF", accent: "#C4B5FD" },
-  { id: "crimson", name: "Crimson Rose", bg: "#4A0F23", border: "#F43F5E", text: "#FFEDF1", accent: "#FDA4AF" },
-  { id: "teal", name: "Deep Teal", bg: "#0A3A3F", border: "#14B8A6", text: "#E6FFFC", accent: "#5EEAD4" },
-  { id: "indigo", name: "Indigo Night", bg: "#1B1850", border: "#6366F1", text: "#EEF0FF", accent: "#A5B4FC" },
-  { id: "copper", name: "Copper Bronze", bg: "#3B2113", border: "#C2763E", text: "#FFF0E4", accent: "#E9A875" },
-  { id: "forest", name: "Forest Moss", bg: "#1F2E14", border: "#6B8E23", text: "#F0F7E4", accent: "#B5D37A" },
-  { id: "obsidian", name: "Obsidian Charcoal", bg: "#16171A", border: "#52555C", text: "#EDEEF0", accent: "#A0A4AD" },
-  { id: "arctic", name: "Arctic Ice", bg: "#E6F4FB", border: "#38A3D1", text: "#0B2A3A", accent: "#1D6F96" },
-  { id: "parchment", name: "Warm Parchment", bg: "#F4E9D0", border: "#B08A4B", text: "#3A2A12", accent: "#8A6420" },
-  { id: "neon", name: "Neon Cyan", bg: "#031418", border: "#22D3EE", text: "#D9FBFF", accent: "#22D3EE" },
+  { id: "midnight", name: "Deep Slate", bg: "#141A26", border: "#2A3347", text: "#F1F5F9", accent: "#94A3B8" },
+  { id: "cobalt", name: "Muted Cobalt", bg: "#14213A", border: "#2C416B", text: "#EAF0FA", accent: "#8FA8D4" },
+  { id: "emerald", name: "Sage Emerald", bg: "#12241E", border: "#2A4A3E", text: "#E8F3EE", accent: "#8DB8A3" },
+  { id: "amber", name: "Warm Ochre", bg: "#2A2112", border: "#54431F", text: "#F7F0DF", accent: "#C9A55C" },
+  { id: "violet", name: "Plum", bg: "#211A2E", border: "#43375C", text: "#F0EBF7", accent: "#A99BC7" },
+  { id: "crimson", name: "Dusty Rose", bg: "#2A1A1E", border: "#5A3640", text: "#F7ECEE", accent: "#C08F98" },
+  { id: "teal", name: "Nordic Teal", bg: "#11262A", border: "#2A4E54", text: "#E6F2F2", accent: "#86B5B8" },
+  { id: "indigo", name: "Dusk Indigo", bg: "#171A33", border: "#333A66", text: "#ECEEF9", accent: "#9AA3D6" },
+  { id: "copper", name: "Terracotta", bg: "#2B1C16", border: "#5C3A2C", text: "#F8EEE8", accent: "#C99478" },
+  { id: "forest", name: "Moss", bg: "#1B2315", border: "#3B4A2B", text: "#EEF3E6", accent: "#A5B98A" },
+  { id: "obsidian", name: "Graphite", bg: "#17181B", border: "#34363B", text: "#EDEEF0", accent: "#9A9EA6" },
+  { id: "arctic", name: "Frost Paper", bg: "#E9EEF2", border: "#B5C3CF", text: "#17212B", accent: "#4A6378" },
+  { id: "parchment", name: "Warm Stone", bg: "#E8E1D3", border: "#BFB39C", text: "#2B2418", accent: "#7A6A48" },
+  { id: "neon", name: "Steel Ink", bg: "#0E1620", border: "#28384A", text: "#E2EAF2", accent: "#7FA0BF" },
 ];
 
 const SHAPES: { id: ShapeId; label: string }[] = [
@@ -236,7 +251,7 @@ function escapeHtml(s: string): string {
 function formatPlain(s: string): string {
   return escapeHtml(s)
     .replace(/^#{1,6}\s*(.*)$/gm, "<strong>$1</strong>")
-    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/^\s*[-*]\s+/gm, "– ")
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/\n/g, "<br/>");
 }
@@ -372,34 +387,78 @@ function compressImage(file: File): Promise<string> {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
+   Monochrome SVG icons
+──────────────────────────────────────────────────────────────────────────── */
+
+const ICONS: Record<IconName, React.ReactNode> = {
+  plus: <path d="M12 5v14M5 12h14" />,
+  arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  play: <path d="M8 5.5l11 6.5-11 6.5z" />,
+  edit: <path d="M4 20h4L18.5 9.5l-4-4L4 16v4zM13 7l4 4" />,
+  trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5" />,
+  image: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="9" cy="10" r="1.5" />
+      <path d="M4 17l5-5 4 4 3-3 4 4" />
+    </>
+  ),
+  generate: <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4" />,
+  book: <path d="M3 5h6a3 3 0 013 3v12a2 2 0 00-2-2H3zM21 5h-6a3 3 0 00-3 3v12a2 2 0 012-2h7z" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7" />,
+  cross: <path d="M6 6l12 12M18 6L6 18" />,
+  restart: <path d="M20 12a8 8 0 11-3-6.2M20 4v5h-5" />,
+};
+
+function Icon({ name, size = 15 }: { name: IconName; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ flexShrink: 0, display: "block" }}
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
    Style helpers
 ──────────────────────────────────────────────────────────────────────────── */
 
 function btn(variant: "primary" | "ghost" | "danger" | "green" | "red" = "ghost", extra?: React.CSSProperties): React.CSSProperties {
   const base: React.CSSProperties = {
-    border: "1px solid " + C.line2,
-    borderRadius: 10,
-    padding: "9px 14px",
-    fontSize: 13.5,
-    fontWeight: 600,
+    border: "1px solid " + C.line,
+    borderRadius: 8,
+    padding: "8px 14px",
+    fontSize: 13,
+    fontWeight: 500,
     cursor: "pointer",
     fontFamily: "inherit",
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 7,
     color: C.text,
     background: C.panel2,
     lineHeight: 1.2,
+    letterSpacing: "-.005em",
   };
   if (variant === "primary") {
-    Object.assign(base, { background: C.accent, color: "#05222F", border: "1px solid " + C.accent });
+    Object.assign(base, { background: C.text, color: C.bg, border: "1px solid " + C.text, fontWeight: 600 });
   } else if (variant === "danger") {
-    Object.assign(base, { background: "rgba(248,113,113,.08)", color: "#FCA5A5", border: "1px solid rgba(248,113,113,.3)" });
+    Object.assign(base, { background: "transparent", color: C.redInk, border: "1px solid rgba(201,134,143,.28)" });
   } else if (variant === "green") {
-    Object.assign(base, { background: "#16A34A", color: "#fff", border: "1px solid #22C55E" });
+    Object.assign(base, { background: "rgba(127,181,154,.07)", color: C.greenInk, border: "1px solid rgba(127,181,154,.35)" });
   } else if (variant === "red") {
-    Object.assign(base, { background: "#E5484D", color: "#fff", border: "1px solid #F87171" });
+    Object.assign(base, { background: "rgba(201,134,143,.07)", color: C.redInk, border: "1px solid rgba(201,134,143,.35)" });
   }
   return { ...base, ...extra };
 }
@@ -407,9 +466,9 @@ function btn(variant: "primary" | "ghost" | "danger" | "green" | "red" = "ghost"
 const inputStyle: React.CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
-  background: "#0A0D14",
+  background: C.bg,
   border: "1px solid " + C.line,
-  borderRadius: 10,
+  borderRadius: 8,
   color: C.text,
   padding: "10px 12px",
   fontSize: 14,
@@ -419,18 +478,18 @@ const inputStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: "block",
-  fontSize: 11.5,
-  fontWeight: 700,
+  fontSize: 11,
+  fontWeight: 600,
   letterSpacing: ".08em",
   textTransform: "uppercase",
-  color: C.muted,
-  marginBottom: 6,
+  color: C.dim,
+  marginBottom: 8,
 };
 
 const panelStyle: React.CSSProperties = {
   background: C.panel,
   border: "1px solid " + C.line,
-  borderRadius: 16,
+  borderRadius: 12,
   padding: 18,
 };
 
@@ -438,28 +497,28 @@ function faceShape(shape: ShapeId, t: CardTheme): React.CSSProperties {
   const base: React.CSSProperties = {
     background: t.bg,
     color: t.text,
-    border: "2px solid " + t.border,
+    border: "1px solid " + t.border,
     boxSizing: "border-box",
   };
   switch (shape) {
     case "sharp":
       return {
         ...base,
-        borderRadius: 4,
-        boxShadow: "inset 0 0 0 5px " + t.bg + ", inset 0 0 0 7px " + t.border,
+        borderRadius: 3,
+        boxShadow: "inset 0 0 0 5px " + t.bg + ", inset 0 0 0 6px " + t.border,
       };
     case "notched":
       return {
         ...base,
-        borderRadius: 8,
+        borderRadius: 6,
         clipPath: "polygon(0 0, calc(100% - 44px) 0, 100% 44px, 100% 100%, 0 100%)",
       };
     case "pill":
       return { ...base, borderRadius: 36 };
     case "tabbed":
-      return { ...base, borderRadius: "4px 18px 18px 18px" };
+      return { ...base, borderRadius: "3px 16px 16px 16px" };
     default:
-      return { ...base, borderRadius: 20 };
+      return { ...base, borderRadius: 16 };
   }
 }
 
@@ -468,7 +527,7 @@ function miniShape(shape: ShapeId, t: CardTheme): React.CSSProperties {
     width: 46,
     height: 30,
     background: t.bg,
-    border: "2px solid " + t.border,
+    border: "1px solid " + t.border,
     boxSizing: "border-box",
     position: "relative",
   };
@@ -482,7 +541,7 @@ function miniShape(shape: ShapeId, t: CardTheme): React.CSSProperties {
     case "tabbed":
       return { ...base, borderRadius: "2px 6px 6px 6px" };
     default:
-      return { ...base, borderRadius: 9 };
+      return { ...base, borderRadius: 8 };
   }
 }
 
@@ -525,21 +584,23 @@ function CardFace({
         <div
           style={{
             position: "absolute",
-            top: -28,
+            top: -27,
             left: 22,
-            height: 28,
-            minWidth: 112,
+            height: 27,
+            minWidth: 108,
             padding: "0 16px",
             boxSizing: "border-box",
-            background: t.border,
-            color: t.bg,
-            borderRadius: "10px 10px 0 0",
+            background: t.bg,
+            border: "1px solid " + t.border,
+            borderBottom: "none",
+            color: t.accent,
+            borderRadius: "8px 8px 0 0",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: 11,
-            fontWeight: 800,
-            letterSpacing: ".14em",
+            fontSize: 10.5,
+            fontWeight: 600,
+            letterSpacing: ".16em",
           }}
         >
           {side === "front" ? "FRONT" : "BACK"}
@@ -558,7 +619,7 @@ function CardFace({
           }}
         />
       )}
-      <div style={{ fontSize: 11, letterSpacing: ".16em", fontWeight: 800, color: t.accent, textTransform: "uppercase" }}>
+      <div style={{ fontSize: 10.5, letterSpacing: ".16em", fontWeight: 600, color: t.accent, textTransform: "uppercase" }}>
         {side === "front" ? "Question" : "Answer"}
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", marginTop: 8 }}>
@@ -568,7 +629,7 @@ function CardFace({
             <img
               src={image}
               alt={side === "front" ? "Question illustration" : "Answer illustration"}
-              style={{ maxWidth: "100%", maxHeight: 150, borderRadius: 10, marginBottom: 10, objectFit: "contain" }}
+              style={{ maxWidth: "100%", maxHeight: 150, borderRadius: 8, marginBottom: 10, objectFit: "contain" }}
             />
           )}
           {hasTyped && (
@@ -576,18 +637,18 @@ function CardFace({
               style={{
                 textAlign: "left",
                 border: "1px dashed " + t.border,
-                background: "rgba(128,128,128,.13)",
-                borderRadius: 12,
+                background: "rgba(128,128,128,.10)",
+                borderRadius: 8,
                 padding: "8px 12px",
                 marginBottom: 12,
               }}
             >
-              <div style={{ fontSize: 10.5, letterSpacing: ".14em", fontWeight: 800, color: t.accent }}>YOUR ANSWER</div>
+              <div style={{ fontSize: 10, letterSpacing: ".14em", fontWeight: 600, color: t.accent }}>YOUR ANSWER</div>
               <Rich text={typed as string} style={{ fontSize: 14, lineHeight: 1.45, marginTop: 3 }} />
             </div>
           )}
           {hasTyped && (
-            <div style={{ fontSize: 10.5, letterSpacing: ".14em", fontWeight: 800, color: t.accent, marginBottom: 4 }}>
+            <div style={{ fontSize: 10, letterSpacing: ".14em", fontWeight: 600, color: t.accent, marginBottom: 4 }}>
               OFFICIAL ANSWER
             </div>
           )}
@@ -634,7 +695,7 @@ function FlipCard({
           position: "relative",
           height,
           transformStyle: "preserve-3d",
-          transition: "transform 450ms cubic-bezier(.4,.2,.2,1)",
+          transition: "transform 480ms cubic-bezier(.4,.1,.2,1)",
           transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
           cursor: "pointer",
         }}
@@ -647,82 +708,83 @@ function FlipCard({
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
-   Tutor avatar (flat editorial vector, chest-up)
+   Tutor avatar (flat matte vector, chest-up, no gradients / outlines / glints)
 ──────────────────────────────────────────────────────────────────────────── */
 
 function TutorAvatar() {
   return (
     <div
       style={{
-        width: 64,
-        height: 64,
+        width: 68,
+        height: 68,
         flexShrink: 0,
-        borderRadius: 18,
+        borderRadius: 14,
         overflow: "hidden",
-        border: "2px solid " + C.line2,
-        background: "#CFE3F7",
+        border: "1px solid " + C.line2,
+        background: "#171D2A",
         boxSizing: "border-box",
       }}
       aria-label="AI tutor"
       role="img"
     >
-      <svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style={{ display: "block" }}>
-        <rect width="64" height="64" fill="#CFE3F7" />
-        {/* sweater (deep navy) */}
-        <path d="M4 64 C4 52 17 46 32 46 C47 46 60 52 60 64 Z" fill="#1E3A8A" />
+      <svg width="68" height="68" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style={{ display: "block" }}>
+        <rect width="64" height="64" fill="#171D2A" />
+
+        {/* navy V-neck jumper, cropped at the chest */}
+        <path d="M3 64 C3 52 17 46 32 46 C47 46 61 52 61 64 Z" fill="#1E3A8A" />
+        <path d="M3 64 C3 58 6 54.5 10 52 L10 64 Z" fill="#172554" />
+        <path d="M61 64 C61 58 58 54.5 54 52 L54 64 Z" fill="#172554" />
+
         {/* neck */}
         <path d="M26.5 36 H37.5 V47 Q32 50 26.5 47 Z" fill="#D2A37E" />
-        {/* shirt inside V-neck */}
-        <polygon points="22,46 32,61 42,46 32,49" fill="#38BDF8" />
-        <polygon points="22,46 32,61 42,46" fill="#38BDF8" />
-        {/* collar lapels */}
+
+        {/* sky-blue shirt visible through the V */}
+        <polygon points="22.5,46 32,60.5 41.5,46 32,49.5" fill="#38BDF8" />
+
+        {/* collar points */}
         <polygon points="20.5,44.5 32,56 26,59 17.5,49" fill="#7DD3FC" />
         <polygon points="43.5,44.5 32,56 38,59 46.5,49" fill="#7DD3FC" />
-        <polygon points="26.5,46.5 32,56 28,57.5" fill="#38BDF8" />
-        <polygon points="37.5,46.5 32,56 36,57.5" fill="#38BDF8" />
+
         {/* ears */}
-        <circle cx="18.2" cy="28.5" r="3.3" fill="#C6926B" />
-        <circle cx="45.8" cy="28.5" r="3.3" fill="#C6926B" />
-        {/* face: oval jaw */}
+        <circle cx="18.2" cy="29" r="3.2" fill="#C6926B" />
+        <circle cx="45.8" cy="29" r="3.2" fill="#C6926B" />
+
+        {/* face */}
         <path
           d="M18.5 24 C18.5 14 24 10 32 10 C40 10 45.5 14 45.5 24 L45.5 30 C45.5 38 39 43.5 32 43.5 C25 43.5 18.5 38 18.5 30 Z"
           fill="#D2A37E"
         />
-        {/* hair: cohesive rounded cap */}
+
+        {/* short tight curly hair: cap + sculpted curl edge */}
         <path
-          d="M17.4 28 C14.6 16 21.5 6 32 6 C42.5 6 49.4 16 46.6 28 C46.2 23 44.2 19.2 41.2 17.4 C37 19.6 27 19.6 22.8 17.4 C19.8 19.2 17.8 23 17.4 28 Z"
+          d="M17.6 27.5 C15 16 21.5 6.6 32 6.6 C42.5 6.6 49 16 46.4 27.5 C46 23 44.2 19.4 41.2 17.6 C37 19.6 27 19.6 22.8 17.6 C19.8 19.4 18 23 17.6 27.5 Z"
           fill="#18181B"
         />
-        {/* scalloped curl contours */}
         <g fill="#18181B">
-          <circle cx="22.6" cy="18" r="2.7" />
-          <circle cx="27.2" cy="18.8" r="2.7" />
-          <circle cx="32" cy="19" r="2.7" />
-          <circle cx="36.8" cy="18.8" r="2.7" />
-          <circle cx="41.4" cy="18" r="2.7" />
-          <circle cx="19" cy="21.5" r="2.3" />
-          <circle cx="45" cy="21.5" r="2.3" />
+          <circle cx="22.6" cy="18.2" r="2.7" />
+          <circle cx="27.2" cy="19" r="2.7" />
+          <circle cx="32" cy="19.2" r="2.7" />
+          <circle cx="36.8" cy="19" r="2.7" />
+          <circle cx="41.4" cy="18.2" r="2.7" />
+          <circle cx="19.2" cy="22" r="2.3" />
+          <circle cx="44.8" cy="22" r="2.3" />
+          <circle cx="23" cy="9.8" r="3.2" />
+          <circle cx="28.6" cy="7.6" r="3.2" />
+          <circle cx="35.4" cy="7.6" r="3.2" />
+          <circle cx="41" cy="9.8" r="3.2" />
+          <circle cx="19.6" cy="14.8" r="3" />
+          <circle cx="44.4" cy="14.8" r="3" />
         </g>
-        <g fill="#1E1B18">
-          <circle cx="23" cy="9.6" r="3.3" />
-          <circle cx="28.6" cy="7.4" r="3.3" />
-          <circle cx="35.4" cy="7.4" r="3.3" />
-          <circle cx="41" cy="9.6" r="3.3" />
-          <circle cx="19.4" cy="14.6" r="3" />
-          <circle cx="44.6" cy="14.6" r="3" />
-        </g>
-        {/* sunglasses */}
-        <line x1="20.8" y1="28" x2="18.4" y2="27" stroke="#1E293B" strokeWidth="1.3" strokeLinecap="round" />
-        <line x1="43.2" y1="28" x2="45.6" y2="27" stroke="#1E293B" strokeWidth="1.3" strokeLinecap="round" />
-        <line x1="31.2" y1="28" x2="32.8" y2="28" stroke="#1E293B" strokeWidth="1.5" strokeLinecap="round" />
-        <circle cx="26" cy="28" r="5.3" fill="#090B10" stroke="#1E293B" strokeWidth="1.2" />
-        <circle cx="38" cy="28" r="5.3" fill="#090B10" stroke="#1E293B" strokeWidth="1.2" />
-        <line x1="23.8" y1="30.2" x2="27.2" y2="25.8" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="25.6" y1="30.8" x2="28" y2="27.8" stroke="#7DD3FC" strokeWidth="0.8" strokeLinecap="round" />
-        <line x1="35.8" y1="30.2" x2="39.2" y2="25.8" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
-        <line x1="37.6" y1="30.8" x2="40" y2="27.8" stroke="#7DD3FC" strokeWidth="0.8" strokeLinecap="round" />
-        {/* calm closed lips (no nose) */}
-        <path d="M28.6 37.4 Q32 38.9 35.4 37.4" fill="none" stroke="#9F6B53" strokeWidth="1.5" strokeLinecap="round" />
+
+        {/* matte-black rounded rectangular sunglasses */}
+        <rect x="18.2" y="26" width="2.6" height="1.5" rx="0.7" fill="#090B10" />
+        <rect x="43.2" y="26" width="2.6" height="1.5" rx="0.7" fill="#090B10" />
+        <rect x="20.2" y="24.4" width="11" height="7.6" rx="2.6" fill="#090B10" />
+        <rect x="32.8" y="24.4" width="11" height="7.6" rx="2.6" fill="#090B10" />
+        <rect x="30.6" y="26.4" width="2.8" height="1.7" rx="0.8" fill="#090B10" />
+
+        {/* calm closed lips, no nose */}
+        <path d="M28.6 37.2 Q32 38.6 35.4 37.2 Q32 39.6 28.6 37.2 Z" fill="#9F6B53" />
       </svg>
     </div>
   );
@@ -745,7 +807,7 @@ function ImagePicker({
 }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
       <input
         ref={ref}
         type="file"
@@ -764,14 +826,16 @@ function ImagePicker({
         }}
       />
       <button type="button" className="mfc-btn" style={btn("ghost", { padding: "7px 12px", fontSize: 12.5 })} onClick={() => ref.current?.click()}>
-        📷 {value ? "Replace" : "Upload"} {label} Image
+        <Icon name="image" size={14} />
+        {value ? "Replace" : "Upload"} {label} Image
       </button>
       {value && (
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt={label + " thumbnail"} style={{ height: 44, width: 44, objectFit: "cover", borderRadius: 8, border: "1px solid " + C.line2 }} />
+          <img src={value} alt={label + " thumbnail"} style={{ height: 40, width: 40, objectFit: "cover", borderRadius: 6, border: "1px solid " + C.line2 }} />
           <button type="button" className="mfc-btn" style={btn("danger", { padding: "6px 10px", fontSize: 12 })} onClick={() => onChange(undefined)}>
-            ✕ Remove
+            <Icon name="cross" size={12} />
+            Remove
           </button>
         </div>
       )}
@@ -783,7 +847,7 @@ function ImagePicker({
    Pile stack
 ──────────────────────────────────────────────────────────────────────────── */
 
-function PileStack({ count, color, label, icon }: { count: number; color: string; label: string; icon: string }) {
+function PileStack({ count, color, label, icon }: { count: number; color: string; label: string; icon: IconName }) {
   const layers = Math.min(count, 3);
   return (
     <div style={{ width: 92, textAlign: "center", flexShrink: 0 }}>
@@ -797,17 +861,15 @@ function PileStack({ count, color, label, icon }: { count: number; color: string
               top: 14 - i * 5,
               width: 56,
               height: 56,
-              borderRadius: 12,
-              border: "2px solid " + color,
-              background: count === 0 ? "transparent" : "rgba(255,255,255,.03)",
-              opacity: count === 0 ? 0.35 : 1 - (layers - 1 - i) * 0.0,
-              borderStyle: count === 0 ? "dashed" : "solid",
+              borderRadius: 10,
+              border: "1px " + (count === 0 ? "dashed " : "solid ") + color,
+              background: count === 0 ? "transparent" : C.panel2,
+              opacity: count === 0 ? 0.4 : 1,
               boxSizing: "border-box",
             }}
           />
         ))}
         <div
-          key={count}
           style={{
             position: "absolute",
             left: 0,
@@ -817,17 +879,17 @@ function PileStack({ count, color, label, icon }: { count: number; color: string
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: 22,
-            fontWeight: 800,
+            fontSize: 20,
+            fontWeight: 600,
             color,
-            animation: "mfcBump 350ms ease",
           }}
         >
           {count}
         </div>
       </div>
-      <div style={{ fontSize: 11.5, fontWeight: 700, color, marginTop: 4 }}>
-        {icon} {label}
+      <div style={{ fontSize: 11.5, fontWeight: 500, color, marginTop: 4, display: "inline-flex", alignItems: "center", gap: 5 }}>
+        <Icon name={icon} size={12} />
+        {label}
       </div>
     </div>
   );
@@ -914,7 +976,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
       setStorageWarning("");
     } catch {
-      setStorageWarning("Storage is full - your latest changes could not be saved. Remove images or delete a deck.");
+      setStorageWarning("Storage is full. Your latest changes could not be saved. Remove images or delete a deck.");
     }
   }, [decks, hydrated]);
 
@@ -1163,7 +1225,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
       style={{
         background: C.panel,
         borderBottom: "1px solid " + C.line,
-        padding: "14px 20px",
+        padding: "12px 20px",
         display: "flex",
         alignItems: "center",
         gap: 14,
@@ -1173,21 +1235,22 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginRight: 6 }}>
         <div
           style={{
-            width: 32,
-            height: 32,
-            borderRadius: 9,
-            background: C.accent,
-            color: "#05222F",
+            width: 28,
+            height: 28,
+            borderRadius: 7,
+            background: C.panel2,
+            border: "1px solid " + C.line2,
+            color: C.text,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontWeight: 900,
-            fontSize: 16,
+            fontWeight: 600,
+            fontSize: 14,
           }}
         >
           M
         </div>
-        <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.01em" }}>Mobic Flashcards</div>
+        <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-.01em" }}>Mobic Flashcards</div>
       </div>
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
@@ -1205,16 +1268,16 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
               }}
               style={{
                 ...btn("ghost"),
-                padding: "8px 12px",
-                background: active ? "rgba(56,189,248,.1)" : "transparent",
-                border: "1px solid " + (active ? SUBJECT_COLOR[s] : C.line),
+                padding: "7px 12px",
+                background: active ? C.panel2 : "transparent",
+                border: "1px solid " + (active ? C.line2 : C.line),
                 color: active ? C.text : C.muted,
               }}
             >
-              <span style={{ width: 8, height: 8, borderRadius: 4, background: SUBJECT_COLOR[s], display: "inline-block" }} />
+              <span style={{ width: 7, height: 7, borderRadius: 4, background: SUBJECT_COLOR[s], display: "inline-block" }} />
               {s}
-              <span style={{ fontSize: 11.5, fontWeight: 600, color: C.muted }}>
-                {counts[s].decks} deck{counts[s].decks === 1 ? "" : "s"} · {counts[s].cards} card{counts[s].cards === 1 ? "" : "s"}
+              <span style={{ fontSize: 11.5, fontWeight: 400, color: C.dim }}>
+                {counts[s].decks} deck{counts[s].decks === 1 ? "" : "s"}, {counts[s].cards} card{counts[s].cards === 1 ? "" : "s"}
               </span>
             </button>
           );
@@ -1223,10 +1286,12 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="mfc-btn" style={btn("primary")} onClick={openNewDeck}>
-          + New Deck
+          <Icon name="plus" size={14} />
+          New Deck
         </button>
         <button type="button" className="mfc-btn" style={btn("ghost")} onClick={() => onClose?.()}>
-          ← Back to Mobic AI
+          <Icon name="arrowLeft" size={14} />
+          Back to Mobic AI
         </button>
       </div>
     </div>
@@ -1237,43 +1302,44 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
   ──────────────────────────────────────────────────────────────────────── */
 
   const decksView = (
-    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "24px 20px 60px" }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: SUBJECT_COLOR[subject] }}>{subject}</h2>
-        <span style={{ color: C.muted, fontSize: 14 }}>
-          {counts[subject].decks} topic deck{counts[subject].decks === 1 ? "" : "s"} · {counts[subject].cards} cards
+    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 20px 60px" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em", color: C.text }}>{subject}</h2>
+        <span style={{ color: C.dim, fontSize: 13.5 }}>
+          {counts[subject].decks} topic deck{counts[subject].decks === 1 ? "" : "s"}, {counts[subject].cards} cards
         </span>
       </div>
 
       {storageWarning && (
-        <div style={{ ...panelStyle, borderColor: "rgba(248,113,113,.4)", color: "#FCA5A5", marginBottom: 16, padding: 12, fontSize: 13.5 }}>
+        <div style={{ ...panelStyle, borderColor: "rgba(201,134,143,.35)", color: C.redInk, marginBottom: 16, padding: 12, fontSize: 13.5 }}>
           {storageWarning}
         </div>
       )}
 
       {hydrated && subjectDecks.length === 0 && (
         <div style={{ ...panelStyle, textAlign: "center", padding: 40 }}>
-          <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>No {subject} decks yet</div>
-          <div style={{ color: C.muted, marginBottom: 16, fontSize: 14 }}>Create a topic deck and add cards manually or with one-click AI.</div>
+          <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 6 }}>No {subject} decks yet</div>
+          <div style={{ color: C.muted, marginBottom: 18, fontSize: 14 }}>Create a topic deck and add cards manually or with the AI generator.</div>
           <button type="button" className="mfc-btn" style={btn("primary")} onClick={openNewDeck}>
-            + New {subject} Deck
+            <Icon name="plus" size={14} />
+            New {subject} Deck
           </button>
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
         {subjectDecks.map((deck) => (
           <div key={deck.id} style={{ ...panelStyle, display: "flex", flexDirection: "column", gap: 14 }}>
             <div>
-              <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.3 }}>{deck.title}</div>
-              <div style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>
+              <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.3, letterSpacing: "-.01em" }}>{deck.title}</div>
+              <div style={{ color: C.dim, fontSize: 13, marginTop: 4 }}>
                 {deck.cards.length} card{deck.cards.length === 1 ? "" : "s"}
               </div>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               {deck.cards.slice(0, 6).map((c) => {
                 const t = getTheme(c.themeId);
-                return <div key={c.id} style={{ width: 22, height: 14, borderRadius: 4, background: t.bg, border: "2px solid " + t.border, boxSizing: "border-box" }} />;
+                return <div key={c.id} style={{ width: 22, height: 14, borderRadius: 3, background: t.bg, border: "1px solid " + t.border, boxSizing: "border-box" }} />;
               })}
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: "auto" }}>
@@ -1284,13 +1350,16 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                 style={btn("primary", { opacity: deck.cards.length === 0 ? 0.4 : 1, cursor: deck.cards.length === 0 ? "not-allowed" : "pointer" })}
                 onClick={() => startStudy(deck)}
               >
-                ▶ Study Deck
+                <Icon name="play" size={13} />
+                Study Deck
               </button>
               <button type="button" className="mfc-btn" style={btn("ghost")} onClick={() => openEditDeck(deck)}>
-                ✎ Edit / Add Cards
+                <Icon name="edit" size={14} />
+                Edit / Add Cards
               </button>
               <button type="button" className="mfc-btn" style={btn("danger")} onClick={() => deleteDeck(deck)}>
-                🗑 Delete
+                <Icon name="trash" size={14} />
+                Delete
               </button>
             </div>
           </div>
@@ -1304,23 +1373,24 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
   ──────────────────────────────────────────────────────────────────────── */
 
   const editorView = editor ? (
-    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 20px 70px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{editor.deckId ? "Edit Deck" : "New Deck"}</h2>
-        <span style={{ color: C.muted, fontSize: 14 }}>Deck Studio</span>
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 20px 70px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em" }}>{editor.deckId ? "Edit Deck" : "New Deck"}</h2>
+        <span style={{ color: C.dim, fontSize: 13.5 }}>Deck Studio</span>
         <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
           <button type="button" className="mfc-btn" style={btn("ghost")} onClick={cancelEditor}>
             Cancel
           </button>
           <button type="button" className="mfc-btn" style={btn("primary")} onClick={saveDeck}>
-            ✓ Save Deck
+            <Icon name="check" size={14} />
+            Save Deck
           </button>
         </div>
       </div>
 
       <div className="mfc-grid2">
         {/* LEFT: form */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <div style={panelStyle}>
             <label style={labelStyle}>Deck Title</label>
             <input
@@ -1330,7 +1400,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
               placeholder="e.g. Biological Molecules"
               onChange={(e) => setEditor({ ...editor, title: e.target.value })}
             />
-            <label style={{ ...labelStyle, marginTop: 14 }}>Subject Bank</label>
+            <label style={{ ...labelStyle, marginTop: 16 }}>Subject Bank</label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {SUBJECTS.map((s) => (
                 <button
@@ -1340,11 +1410,12 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                   onClick={() => setEditor({ ...editor, subject: s })}
                   style={btn("ghost", {
                     padding: "7px 12px",
-                    border: "1px solid " + (editor.subject === s ? SUBJECT_COLOR[s] : C.line2),
-                    background: editor.subject === s ? "rgba(255,255,255,.05)" : C.panel2,
+                    border: "1px solid " + (editor.subject === s ? C.line2 : C.line),
+                    background: editor.subject === s ? C.panel3 : "transparent",
+                    color: editor.subject === s ? C.text : C.muted,
                   })}
                 >
-                  <span style={{ width: 8, height: 8, borderRadius: 4, background: SUBJECT_COLOR[s], display: "inline-block" }} />
+                  <span style={{ width: 7, height: 7, borderRadius: 4, background: SUBJECT_COLOR[s], display: "inline-block" }} />
                   {s}
                 </button>
               ))}
@@ -1352,8 +1423,8 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
           </div>
 
           {/* AI generator */}
-          <div style={{ ...panelStyle, borderColor: "rgba(56,189,248,.35)" }}>
-            <label style={{ ...labelStyle, color: C.accent }}>✨ 1-Click Generate Card with AI</label>
+          <div style={panelStyle}>
+            <label style={labelStyle}>AI Card Generator</label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <input
                 className="mfc-input"
@@ -1369,22 +1440,23 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                 type="button"
                 className="mfc-btn"
                 disabled={aiStatus === "loading" || !aiTopic.trim()}
-                style={btn("primary", { opacity: aiStatus === "loading" || !aiTopic.trim() ? 0.5 : 1 })}
+                style={btn("primary", { opacity: aiStatus === "loading" || !aiTopic.trim() ? 0.45 : 1 })}
                 onClick={generateWithAI}
               >
-                {aiStatus === "loading" ? "Generating…" : "✨ Generate Both Sides with AI"}
+                <Icon name="generate" size={14} />
+                {aiStatus === "loading" ? "Generating..." : "Generate Both Sides"}
               </button>
             </div>
-            {aiStatus === "error" && <div style={{ color: "#FCA5A5", fontSize: 13, marginTop: 8 }}>{aiError}</div>}
-            <div style={{ color: C.muted, fontSize: 12.5, marginTop: 8 }}>
-              Fills both sides in the {editor.subject} bank. Tweak anything, then add it to the deck.
+            {aiStatus === "error" && <div style={{ color: C.redInk, fontSize: 13, marginTop: 8 }}>{aiError}</div>}
+            <div style={{ color: C.dim, fontSize: 12.5, marginTop: 10 }}>
+              Fills both sides in the {editor.subject} bank. Adjust anything, then add it to the deck.
             </div>
           </div>
 
           {/* Shape + colour */}
           <div style={panelStyle}>
             <label style={labelStyle}>Card Shape</label>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {SHAPES.map((s) => {
                 const active = draft.shape === s.id;
                 const t = getTheme(draft.themeId);
@@ -1395,12 +1467,12 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                     className="mfc-btn"
                     onClick={() => setDraft({ ...draft, shape: s.id })}
                     style={{
-                      background: active ? "rgba(56,189,248,.1)" : C.panel2,
-                      border: "1px solid " + (active ? C.accent : C.line2),
-                      borderRadius: 12,
+                      background: active ? C.panel3 : "transparent",
+                      border: "1px solid " + (active ? C.line2 : C.line),
+                      borderRadius: 10,
                       padding: "12px 10px 8px",
                       cursor: "pointer",
-                      color: C.text,
+                      color: active ? C.text : C.muted,
                       fontFamily: "inherit",
                       display: "flex",
                       flexDirection: "column",
@@ -1415,14 +1487,14 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                       )}
                       <div style={miniShape(s.id, t)} />
                     </div>
-                    <span style={{ fontSize: 12, fontWeight: 600 }}>{s.label}</span>
+                    <span style={{ fontSize: 12, fontWeight: 500 }}>{s.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            <label style={{ ...labelStyle, marginTop: 16 }}>
-              Card Colour · <span style={{ color: C.text, textTransform: "none", letterSpacing: 0 }}>{getTheme(draft.themeId).name}</span>
+            <label style={{ ...labelStyle, marginTop: 18 }}>
+              Card Colour / <span style={{ color: C.muted, textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>{getTheme(draft.themeId).name}</span>
             </label>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               {THEMES.map((t) => {
@@ -1435,15 +1507,16 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                     aria-label={t.name}
                     onClick={() => setDraft({ ...draft, themeId: t.id })}
                     style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 18,
+                      width: 32,
+                      height: 32,
+                      borderRadius: 16,
                       background: t.bg,
-                      border: "4px solid " + t.border,
+                      border: "1px solid " + (active ? C.text : t.border),
+                      outline: active ? "1px solid " + C.text : "none",
+                      outlineOffset: 2,
                       boxSizing: "border-box",
                       cursor: "pointer",
                       padding: 0,
-                      boxShadow: active ? "0 0 0 2px " + C.panel + ", 0 0 0 4px " + C.accent : "none",
                     }}
                   />
                 );
@@ -1453,7 +1526,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
               <button
                 type="button"
                 className="mfc-btn"
-                style={btn("ghost", { marginTop: 14, padding: "7px 12px", fontSize: 12.5 })}
+                style={btn("ghost", { marginTop: 16, padding: "7px 12px", fontSize: 12.5 })}
                 onClick={() =>
                   setEditor({ ...editor, cards: editor.cards.map((c) => ({ ...c, shape: draft.shape, themeId: draft.themeId })) })
                 }
@@ -1470,27 +1543,28 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
               className="mfc-input"
               style={{ ...inputStyle, minHeight: 96, resize: "vertical" }}
               value={draft.front}
-              placeholder="Type the question… (supports LaTeX / KaTeX)"
+              placeholder="Type the question... (supports LaTeX / KaTeX)"
               onChange={(e) => setDraft({ ...draft, front: e.target.value })}
             />
             <ImagePicker label="Front" value={draft.frontImage} onChange={(v) => setDraft((d) => ({ ...d, frontImage: v }))} onError={setImgError} />
 
-            <label style={{ ...labelStyle, marginTop: 18 }}>Back (Answer)</label>
+            <label style={{ ...labelStyle, marginTop: 20 }}>Back (Answer)</label>
             <textarea
               className="mfc-input"
               style={{ ...inputStyle, minHeight: 96, resize: "vertical" }}
               value={draft.back}
-              placeholder="Type the answer… (supports LaTeX / KaTeX)"
+              placeholder="Type the answer... (supports LaTeX / KaTeX)"
               onChange={(e) => setDraft({ ...draft, back: e.target.value })}
             />
             <ImagePicker label="Back" value={draft.backImage} onChange={(v) => setDraft((d) => ({ ...d, backImage: v }))} onError={setImgError} />
 
-            {imgError && <div style={{ color: "#FCA5A5", fontSize: 13, marginTop: 8 }}>{imgError}</div>}
-            {formError && <div style={{ color: "#FCA5A5", fontSize: 13, marginTop: 8 }}>{formError}</div>}
+            {imgError && <div style={{ color: C.redInk, fontSize: 13, marginTop: 8 }}>{imgError}</div>}
+            {formError && <div style={{ color: C.redInk, fontSize: 13, marginTop: 8 }}>{formError}</div>}
 
-            <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: 8, marginTop: 18, flexWrap: "wrap" }}>
               <button type="button" className="mfc-btn" style={btn("primary")} onClick={addOrUpdateCard}>
-                {draft.editingId ? "✓ Update Card" : "+ Add Card to Deck"}
+                <Icon name={draft.editingId ? "check" : "plus"} size={14} />
+                {draft.editingId ? "Update Card" : "Add Card to Deck"}
               </button>
               {(draft.editingId || draft.front || draft.back || draft.frontImage || draft.backImage) && (
                 <button
@@ -1510,7 +1584,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
         </div>
 
         {/* RIGHT: preview + card list */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
           <div style={{ ...panelStyle }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
               <label style={{ ...labelStyle, marginBottom: 0 }}>Live Preview</label>
@@ -1524,8 +1598,9 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                     style={btn("ghost", {
                       padding: "5px 12px",
                       fontSize: 12.5,
-                      background: previewSide === s ? "rgba(56,189,248,.12)" : C.panel2,
-                      border: "1px solid " + (previewSide === s ? C.accent : C.line2),
+                      background: previewSide === s ? C.panel3 : "transparent",
+                      border: "1px solid " + (previewSide === s ? C.line2 : C.line),
+                      color: previewSide === s ? C.text : C.muted,
                     })}
                   >
                     {s === "front" ? "Front" : "Back"}
@@ -1540,7 +1615,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
 
           <div style={panelStyle}>
             <label style={labelStyle}>Cards in this deck ({editor.cards.length})</label>
-            {editor.cards.length === 0 && <div style={{ color: C.muted, fontSize: 13.5 }}>No cards yet - add your first one on the left.</div>}
+            {editor.cards.length === 0 && <div style={{ color: C.dim, fontSize: 13.5 }}>No cards yet. Add your first one on the left.</div>}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {editor.cards.map((c, i) => {
                 const t = getTheme(c.themeId);
@@ -1552,15 +1627,15 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                       alignItems: "center",
                       gap: 10,
                       background: C.panel2,
-                      border: "1px solid " + (draft.editingId === c.id ? C.accent : C.line),
-                      borderRadius: 12,
+                      border: "1px solid " + (draft.editingId === c.id ? C.line2 : C.line),
+                      borderRadius: 10,
                       padding: "8px 10px",
                     }}
                   >
-                    <div style={{ width: 8, height: 34, borderRadius: 4, background: t.border, flexShrink: 0 }} />
+                    <div style={{ width: 6, height: 34, borderRadius: 3, background: t.border, flexShrink: 0 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 11, color: C.muted, fontWeight: 700 }}>
-                        #{i + 1} · {SHAPES.find((s) => s.id === c.shape)?.label} · {t.name}
+                      <div style={{ fontSize: 11, color: C.dim, fontWeight: 500 }}>
+                        #{i + 1} / {SHAPES.find((s) => s.id === c.shape)?.label} / {t.name}
                       </div>
                       <div style={{ fontSize: 13.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {c.front || "(image question)"}
@@ -1576,18 +1651,20 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                         setFormError("");
                       }}
                     >
+                      <Icon name="edit" size={12} />
                       Edit
                     </button>
                     <button
                       type="button"
                       className="mfc-btn"
-                      style={btn("danger", { padding: "5px 10px", fontSize: 12 })}
+                      aria-label="Remove card"
+                      style={btn("danger", { padding: "6px 8px", fontSize: 12 })}
                       onClick={() => {
                         setEditor({ ...editor, cards: editor.cards.filter((x) => x.id !== c.id) });
                         if (draft.editingId === c.id) setDraft(emptyDraft(draft.shape, draft.themeId));
                       }}
                     >
-                      ✕
+                      <Icon name="cross" size={12} />
                     </button>
                   </div>
                 );
@@ -1610,64 +1687,66 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
     const card = done ? null : study.queue[study.index];
 
     studyView = (
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: "22px 20px 70px" }}>
+      <div style={{ maxWidth: 980, margin: "0 auto", padding: "24px 20px 70px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
           <button type="button" className="mfc-btn" style={btn("ghost", { padding: "7px 12px" })} onClick={backToDecks}>
-            ← Decks
+            <Icon name="arrowLeft" size={14} />
+            Decks
           </button>
-          <div style={{ fontSize: 18, fontWeight: 800 }}>{study.title}</div>
+          <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-.01em" }}>{study.title}</div>
           <span
             style={{
-              fontSize: 12,
-              fontWeight: 700,
+              fontSize: 11.5,
+              fontWeight: 500,
               color: SUBJECT_COLOR[study.subject],
-              border: "1px solid " + SUBJECT_COLOR[study.subject],
+              border: "1px solid " + C.line2,
               borderRadius: 20,
               padding: "3px 10px",
             }}
           >
             {study.subject}
           </span>
-          <div style={{ marginLeft: "auto", color: C.muted, fontSize: 13.5 }}>
+          <div style={{ marginLeft: "auto", color: C.dim, fontSize: 13.5 }}>
             {done ? "Round complete" : "Card " + (study.index + 1) + " of " + total}
           </div>
         </div>
 
-        <div style={{ height: 6, borderRadius: 3, background: C.line, overflow: "hidden", marginBottom: 20 }}>
+        <div style={{ height: 3, borderRadius: 2, background: C.line, overflow: "hidden", marginBottom: 22 }}>
           <div
             style={{
               height: "100%",
               width: (total === 0 ? 0 : (study.index / total) * 100) + "%",
-              background: C.accent,
+              background: C.muted,
               transition: "width 300ms ease",
             }}
           />
         </div>
 
         {done ? (
-          <div style={{ ...panelStyle, maxWidth: 560, margin: "30px auto 0", textAlign: "center", padding: 30, animation: "mfcFadeUp 300ms ease" }}>
-            <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Round summary</div>
+          <div style={{ ...panelStyle, maxWidth: 560, margin: "30px auto 0", textAlign: "center", padding: 30, animation: "mfcFadeUp 260ms ease" }}>
+            <div style={{ fontSize: 21, fontWeight: 600, letterSpacing: "-.015em", marginBottom: 4 }}>Round summary</div>
             <div style={{ color: C.muted, fontSize: 14, marginBottom: 22 }}>
-              {study.mastered.length === total ? "Perfect round - every card mastered! 🎉" : "Nice work. Keep drilling the ones you missed."}
+              {study.mastered.length === total ? "Every card mastered in this round." : "Good work. Keep drilling the ones you missed."}
             </div>
             <div style={{ display: "flex", justifyContent: "center", gap: 22, marginBottom: 26 }}>
-              <PileStack count={study.mastered.length} color={C.green} label="Mastered" icon="✓" />
-              <PileStack count={study.review.length} color={C.red} label="Review" icon="✕" />
+              <PileStack count={study.mastered.length} color={C.green} label="Mastered" icon="check" />
+              <PileStack count={study.review.length} color={C.red} label="Review" icon="cross" />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <button
                 type="button"
                 className="mfc-btn"
                 disabled={study.review.length === 0}
-                style={btn("red", { padding: "13px 16px", fontSize: 15, opacity: study.review.length === 0 ? 0.4 : 1, cursor: study.review.length === 0 ? "not-allowed" : "pointer" })}
+                style={btn("red", { padding: "12px 16px", fontSize: 14, opacity: study.review.length === 0 ? 0.4 : 1, cursor: study.review.length === 0 ? "not-allowed" : "pointer" })}
                 onClick={() => beginRound(study, study.review)}
               >
                 Study Missed Pile Only ({study.review.length} card{study.review.length === 1 ? "" : "s"})
               </button>
-              <button type="button" className="mfc-btn" style={btn("primary", { padding: "13px 16px", fontSize: 15 })} onClick={() => beginRound(study, study.all)}>
-                ↻ Restart Full Deck
+              <button type="button" className="mfc-btn" style={btn("primary", { padding: "12px 16px", fontSize: 14 })} onClick={() => beginRound(study, study.all)}>
+                <Icon name="restart" size={14} />
+                Restart Full Deck
               </button>
-              <button type="button" className="mfc-btn" style={btn("ghost", { padding: "13px 16px", fontSize: 15 })} onClick={backToDecks}>
+              <button type="button" className="mfc-btn" style={btn("ghost", { padding: "12px 16px", fontSize: 14 })} onClick={backToDecks}>
                 Back to Decks
               </button>
             </div>
@@ -1675,14 +1754,14 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
         ) : (
           card && (
             <>
-              <div className="mfc-compact" style={{ justifyContent: "center", gap: 14, marginBottom: 12, fontSize: 13, fontWeight: 700 }}>
-                <span style={{ color: C.red }}>✕ Review: {study.review.length}</span>
-                <span style={{ color: C.green }}>✓ Mastered: {study.mastered.length}</span>
+              <div className="mfc-compact" style={{ justifyContent: "center", gap: 14, marginBottom: 12, fontSize: 13, fontWeight: 500 }}>
+                <span style={{ color: C.red }}>Review: {study.review.length}</span>
+                <span style={{ color: C.green }}>Mastered: {study.mastered.length}</span>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
                 <div className="mfc-side">
-                  <PileStack count={study.review.length} color={C.red} label="Review" icon="✕" />
+                  <PileStack count={study.review.length} color={C.red} label="Review" icon="cross" />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div
@@ -1693,23 +1772,25 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                           ? "mfcToMastered 380ms ease-in forwards"
                           : exiting === "review"
                           ? "mfcToReview 380ms ease-in forwards"
-                          : "mfcFadeUp 260ms ease",
+                          : "mfcFadeUp 240ms ease",
                     }}
                   >
                     <FlipCard card={card} flipped={flipped} onFlip={() => !exiting && setFlipped((f) => !f)} typed={typed} height={340} />
                   </div>
-                  <div style={{ textAlign: "center", color: C.muted, fontSize: 12.5, marginTop: 10 }}>
-                    Click the card or press <kbd style={{ background: C.panel2, border: "1px solid " + C.line2, borderRadius: 5, padding: "1px 7px", fontSize: 11.5 }}>Space</kbd> to flip
+                  <div style={{ textAlign: "center", color: C.dim, fontSize: 12.5, marginTop: 12 }}>
+                    Click the card or press{" "}
+                    <kbd style={{ background: C.panel2, border: "1px solid " + C.line2, borderRadius: 5, padding: "1px 7px", fontSize: 11.5, color: C.muted, fontFamily: "inherit" }}>Space</kbd>{" "}
+                    to flip
                   </div>
                 </div>
                 <div className="mfc-side">
-                  <PileStack count={study.mastered.length} color={C.green} label="Mastered" icon="✓" />
+                  <PileStack count={study.mastered.length} color={C.green} label="Mastered" icon="check" />
                 </div>
               </div>
 
               {/* Optional self-test */}
-              <div style={{ maxWidth: 640, margin: "18px auto 0" }}>
-                <label style={{ ...labelStyle, marginBottom: 6 }}>✍️ Write Your Answer (optional)</label>
+              <div style={{ maxWidth: 640, margin: "20px auto 0" }}>
+                <label style={{ ...labelStyle, marginBottom: 6 }}>Write Your Answer (optional)</label>
                 <input
                   className="mfc-input"
                   style={inputStyle}
@@ -1720,8 +1801,8 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                 />
               </div>
 
-              {/* Tick / Cross */}
-              <div style={{ display: "flex", gap: 14, maxWidth: 640, margin: "18px auto 0" }}>
+              {/* Still Learning / Got It */}
+              <div style={{ display: "flex", gap: 12, maxWidth: 640, margin: "18px auto 0" }}>
                 <button
                   type="button"
                   className="mfc-btn"
@@ -1730,9 +1811,9 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                     e.currentTarget.blur();
                     sortCard("review");
                   }}
-                  style={btn("red", { flex: 1, padding: "20px 12px", fontSize: 19, fontWeight: 800, borderRadius: 16, flexDirection: "column", gap: 2 })}
+                  style={btn("red", { flex: 1, padding: "15px 12px", fontSize: 14, fontWeight: 500, borderRadius: 10, gap: 8 })}
                 >
-                  <span style={{ fontSize: 30, lineHeight: 1 }}>✕</span>
+                  <Icon name="cross" size={15} />
                   Still Learning
                 </button>
                 <button
@@ -1743,94 +1824,96 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                     e.currentTarget.blur();
                     sortCard("mastered");
                   }}
-                  style={btn("green", { flex: 1, padding: "20px 12px", fontSize: 19, fontWeight: 800, borderRadius: 16, flexDirection: "column", gap: 2 })}
+                  style={btn("green", { flex: 1, padding: "15px 12px", fontSize: 14, fontWeight: 500, borderRadius: 10, gap: 8 })}
                 >
-                  <span style={{ fontSize: 30, lineHeight: 1 }}>✓</span>
+                  <Icon name="check" size={15} />
                   Got It
                 </button>
               </div>
 
-              {/* Explain */}
-              <div style={{ maxWidth: 640, margin: "16px auto 0", textAlign: "center" }}>
-                <button
-                  type="button"
-                  className="mfc-btn"
-                  disabled={explain.status === "loading" || !!exiting}
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    explainCard();
+              {/* Tutor: avatar always present beside the Explain bar / speech bubble */}
+              <div style={{ maxWidth: 760, margin: "26px auto 0", display: "flex", alignItems: "flex-end", gap: 16 }}>
+                <TutorAvatar />
+                <div
+                  style={{
+                    position: "relative",
+                    flex: 1,
+                    minWidth: 0,
+                    background: C.panel,
+                    border: "1px solid " + C.line2,
+                    borderRadius: 12,
+                    padding: "14px 16px",
                   }}
-                  style={btn("ghost", {
-                    padding: "11px 18px",
-                    borderColor: "rgba(56,189,248,.5)",
-                    color: C.accent,
-                    opacity: explain.status === "loading" ? 0.6 : 1,
-                  })}
                 >
-                  💡 Explain This Card with AI
-                </button>
-              </div>
-
-              {explain.status !== "idle" && (
-                <div style={{ maxWidth: 760, margin: "20px auto 0", display: "flex", alignItems: "flex-end", gap: 16, animation: "mfcFadeUp 300ms ease" }}>
-                  <TutorAvatar />
-                  <div
+                  {/* tail pointing at avatar */}
+                  <span
                     style={{
-                      position: "relative",
-                      flex: 1,
-                      minWidth: 0,
-                      background: "#101826",
-                      border: "2px solid " + C.line2,
-                      borderRadius: 16,
-                      padding: "14px 16px",
+                      position: "absolute",
+                      left: -9,
+                      bottom: 22,
+                      width: 0,
+                      height: 0,
+                      borderTop: "8px solid transparent",
+                      borderBottom: "8px solid transparent",
+                      borderRight: "9px solid " + C.line2,
                     }}
-                  >
-                    {/* tail pointing at avatar */}
-                    <span
-                      style={{
-                        position: "absolute",
-                        left: -12,
-                        bottom: 20,
-                        width: 0,
-                        height: 0,
-                        borderTop: "10px solid transparent",
-                        borderBottom: "10px solid transparent",
-                        borderRight: "12px solid " + C.line2,
-                      }}
-                    />
-                    <span
-                      style={{
-                        position: "absolute",
-                        left: -8,
-                        bottom: 20,
-                        width: 0,
-                        height: 0,
-                        borderTop: "10px solid transparent",
-                        borderBottom: "10px solid transparent",
-                        borderRight: "12px solid #101826",
-                      }}
-                    />
-                    <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".14em", color: C.accent, marginBottom: 8 }}>
-                      MOBIC TUTOR · A-LEVEL {study.subject.toUpperCase()}
-                    </div>
+                  />
+                  <span
+                    style={{
+                      position: "absolute",
+                      left: -7,
+                      bottom: 22,
+                      width: 0,
+                      height: 0,
+                      borderTop: "8px solid transparent",
+                      borderBottom: "8px solid transparent",
+                      borderRight: "9px solid " + C.panel,
+                    }}
+                  />
 
-                    {explain.status === "loading" && (
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.muted, fontSize: 14, padding: "6px 0" }}>
-                        Tutor is thinking
-                        <span style={{ display: "inline-flex", gap: 4 }}>
-                          {[0, 1, 2].map((i) => (
-                            <span
-                              key={i}
-                              style={{ width: 6, height: 6, borderRadius: 3, background: C.accent, animation: "mfcDots 1.2s infinite", animationDelay: i * 0.2 + "s" }}
-                            />
-                          ))}
-                        </span>
+                  <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: ".14em", color: C.dim, marginBottom: 10 }}>
+                    MOBIC TUTOR / A-LEVEL {study.subject.toUpperCase()}
+                  </div>
+
+                  {explain.status === "idle" && (
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                      <div style={{ color: C.muted, fontSize: 13.5, lineHeight: 1.5, flex: 1, minWidth: 180 }}>
+                        Stuck on this card? Get a mark-scheme walkthrough.
                       </div>
-                    )}
-                    {explain.status === "done" && <Rich text={explain.text} style={{ fontSize: 14.5, lineHeight: 1.6, color: C.text }} />}
-                    {explain.status === "error" && <div style={{ color: "#FCA5A5", fontSize: 14 }}>{explain.text}</div>}
+                      <button
+                        type="button"
+                        className="mfc-btn"
+                        disabled={!!exiting}
+                        onClick={(e) => {
+                          e.currentTarget.blur();
+                          explainCard();
+                        }}
+                        style={btn("ghost", { padding: "9px 14px" })}
+                      >
+                        <Icon name="book" size={14} />
+                        Explain This Card with AI
+                      </button>
+                    </div>
+                  )}
 
-                    <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
+                  {explain.status === "loading" && (
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.muted, fontSize: 14, padding: "4px 0" }}>
+                      Tutor is thinking
+                      <span style={{ display: "inline-flex", gap: 4 }}>
+                        {[0, 1, 2].map((i) => (
+                          <span
+                            key={i}
+                            style={{ width: 5, height: 5, borderRadius: 3, background: C.muted, animation: "mfcDots 1.2s infinite", animationDelay: i * 0.2 + "s" }}
+                          />
+                        ))}
+                      </span>
+                    </div>
+                  )}
+                  {explain.status === "done" && <Rich text={explain.text} style={{ fontSize: 14.5, lineHeight: 1.6, color: C.text }} />}
+                  {explain.status === "error" && <div style={{ color: C.redInk, fontSize: 14 }}>{explain.text}</div>}
+
+                  {explain.status !== "idle" && (
+                    <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
                       {explain.status === "error" && (
                         <button type="button" className="mfc-btn" style={btn("ghost", { padding: "6px 12px", fontSize: 12.5 })} onClick={explainCard}>
                           Try again
@@ -1848,9 +1931,9 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
                         Close Explanation
                       </button>
                     </div>
-                  </div>
+                  )}
                 </div>
-              )}
+              </div>
             </>
           )
         )}
@@ -1869,23 +1952,22 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
         background: C.bg,
         color: C.text,
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        WebkitFontSmoothing: "antialiased",
       }}
     >
       <style>{`
-        @keyframes mfcFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-        @keyframes mfcToMastered { to { transform: translate(55%, 70px) rotate(10deg) scale(.45); opacity: 0; } }
-        @keyframes mfcToReview { to { transform: translate(-55%, 70px) rotate(-10deg) scale(.45); opacity: 0; } }
-        @keyframes mfcBump { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+        @keyframes mfcFadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        @keyframes mfcToMastered { to { transform: translate(40%, 40px) scale(.6); opacity: 0; } }
+        @keyframes mfcToReview { to { transform: translate(-40%, 40px) scale(.6); opacity: 0; } }
         @keyframes mfcDots { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
-        .mfc-btn { transition: transform .15s ease, filter .15s ease; }
-        .mfc-btn:hover:not(:disabled) { filter: brightness(1.14); }
-        .mfc-btn:active:not(:disabled) { transform: scale(.97); }
+        .mfc-btn { transition: background-color .15s ease, border-color .15s ease, filter .15s ease; }
+        .mfc-btn:hover:not(:disabled) { filter: brightness(1.12); border-color: rgba(255,255,255,0.2); }
         .mfc-btn:disabled { cursor: not-allowed; }
-        .mfc-input:focus { border-color: #38BDF8 !important; box-shadow: 0 0 0 3px rgba(56,189,248,.15); }
-        .mfc-input::placeholder { color: #5C667A; }
+        .mfc-input:focus { border-color: rgba(255,255,255,0.28) !important; }
+        .mfc-input::placeholder { color: #4B5568; }
         .mfc-math .katex-display { margin: .6em 0; overflow-x: auto; overflow-y: hidden; }
         .mfc-math .katex { font-size: 1.08em; }
-        .mfc-grid2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+        .mfc-grid2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
         .mfc-side { display: block; }
         .mfc-compact { display: none; }
         @media (max-width: 860px) {
