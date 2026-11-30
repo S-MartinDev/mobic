@@ -4,9 +4,12 @@ import {
   useEffect,
   useRef,
   useState,
+  type ButtonHTMLAttributes,
+  type CSSProperties,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 
 export interface NameWelcomeModalProps {
@@ -14,62 +17,241 @@ export interface NameWelcomeModalProps {
 }
 
 type Stage = "welcome" | "name" | "features";
-
-interface Feature {
-  title: string;
-  description: string;
-  iconClass: string;
-  dotClass: string;
-  icon: ReactNode;
-}
+type Phase = "in" | "out" | "pre";
+type Accent = "sky" | "emerald" | "amber";
 
 const STORAGE_KEY = "mobic_student_name";
 const MAX_NAME_LENGTH = 24;
-const FADE_MS = 180;
+const STEP_MS = 220;
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
-const FEATURES: Feature[] = [
+const ACCENTS: Record<Accent, string> = {
+  sky: "#38BDF8",
+  emerald: "#34D399",
+  amber: "#FBBF24",
+};
+
+interface Slide {
+  accent: Accent;
+  eyebrow: string;
+  title: string;
+  description: string;
+  pills: string[];
+  icon: ReactNode;
+}
+
+const SLIDES: Slide[] = [
   {
-    title: "AI Examiner & Mark-Scheme Feedback",
+    accent: "sky",
+    eyebrow: "01 / 03 · AI EXAMINER",
+    title: "Mark-Scheme Precision",
     description:
-      "Paste any question or upload a photo of handwritten working for instant AQA/Edexcel marking and examiner trap alerts.",
-    iconClass: "border-sky-400/30 bg-sky-400/10 text-[#38BDF8]",
-    dotClass: "bg-[#38BDF8]",
+      "Paste any exam question or upload a photo of your handwritten working for line-by-line AQA/Edexcel grading and examiner trap alerts.",
+    pills: ["Photo handwriting recognition", "Instant examiner trap alerts"],
     icon: (
       <>
-        <path d="M9 11l3 3L22 4" />
-        <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+        <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+        <path d="m8.5 12.5 2.5 2.5 4.5-5.5" />
       </>
     ),
   },
   {
-    title: "Custom Exam Papers & Grade Predictor",
+    accent: "emerald",
+    eyebrow: "02 / 03 · EXAM PAPERS",
+    title: "Custom Papers & Grade Predictor",
     description:
-      "Generate 1–20 question topic papers across Biology, Chemistry, and Maths with mark schemes and live A*–U averages.",
-    iconClass: "border-emerald-400/30 bg-emerald-400/10 text-emerald-400",
-    dotClass: "bg-emerald-400",
+      "Generate bespoke 1–20 question topic papers across Biology, Chemistry, and Maths with built-in diagrams, step-by-step mark schemes, and live 2026 A*–U grade tracking.",
+    pills: ["Custom topic & mark weighting", "Live A*–U average tracking"],
     icon: (
       <>
-        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-        <path d="M14 2v6h6M8 18v-3M12 18v-6M16 18v-4" />
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+        <path d="M14 3v5h5M9 17v-2M12 17v-5M15 17v-3.5" />
       </>
     ),
   },
   {
-    title: "Speed Blitz Arcade",
+    accent: "amber",
+    eyebrow: "03 / 03 · SPEED BLITZ",
+    title: "High-Speed Recall Arcade",
     description:
-      "High-speed 60s Sprint & 3-Lives Sudden Death recall across Biology, Chemistry, and Maths with 1-click AI explanations on missed questions.",
-    iconClass: "border-amber-400/30 bg-amber-400/10 text-amber-400",
-    dotClass: "bg-amber-400",
-    icon: <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />,
+      "Test your exam instincts under pressure in 60s Sprint or 3-Lives Sudden Death across 300 rapid-fire A-Level questions, with 1-click “Ask AI Why” explanations on any miss.",
+    pills: ["60s Sprint & 3-Lives modes", "1-click AI tutor explanations"],
+    icon: <path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z" />,
   },
 ];
 
-const FOCUS_RING =
-  "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D1017]";
+const GLOBAL_CSS = `
+@keyframes mobicFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mobicFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mobicCardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes mobicCardOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+@keyframes mobicPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.78); }
+}
+[data-mobic-welcome], [data-mobic-welcome] * { box-sizing: border-box; }
+[data-mobic-welcome] input::placeholder { color: #55607A; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  [data-mobic-welcome], [data-mobic-welcome] * { animation: none !important; transition: none !important; }
+}
+`;
 
-const PRIMARY_BUTTON = `rounded-lg bg-[#38BDF8] px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#38BDF8] ${FOCUS_RING}`;
-
-const GHOST_BUTTON = `rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:text-slate-100 ${FOCUS_RING}`;
+const styles = {
+  overlay: {
+    position: "fixed",
+    inset: 0,
+    zIndex: 9999,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(4, 6, 11, 0.86)",
+    backdropFilter: "blur(10px)",
+    WebkitBackdropFilter: "blur(10px)",
+    colorScheme: "dark",
+  },
+  card: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    width: "min(440px, 92vw)",
+    height: "min(440px, 92vw)",
+    // Square wherever there is room; grows a little on narrow phones so nothing is cramped.
+    minHeight: "min(440px, 92dvh)",
+    maxHeight: "92dvh",
+    overflow: "hidden",
+    padding: "20px",
+    borderRadius: "24px",
+    backgroundColor: "#0B0E15",
+    border: "1px solid rgba(148, 163, 184, 0.16)",
+    boxShadow:
+      "0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 6px rgba(0,0,0,0.4), 0 18px 40px rgba(0,0,0,0.45), 0 48px 100px rgba(0,0,0,0.55)",
+    color: "#E6EAF2",
+    outline: "none",
+    textAlign: "left",
+  },
+  topBar: {
+    position: "relative",
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  brandPill: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "8px",
+    height: "28px",
+    padding: "0 12px",
+    borderRadius: "999px",
+    border: "1px solid rgba(148, 163, 184, 0.16)",
+    backgroundColor: "rgba(255, 255, 255, 0.03)",
+    fontSize: "10.5px",
+    fontWeight: 600,
+    letterSpacing: "0.16em",
+    color: "#AEB7C9",
+  },
+  close: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "32px",
+    height: "32px",
+    borderRadius: "10px",
+    border: "1px solid rgba(148, 163, 184, 0.14)",
+    backgroundColor: "rgba(255, 255, 255, 0.02)",
+    color: "#8A94A8",
+    fontSize: "13px",
+  },
+  scroll: {
+    display: "flex",
+    flex: 1,
+    flexDirection: "column",
+    minHeight: 0,
+    overflowX: "hidden",
+    overflowY: "auto",
+    padding: "0 4px",
+  },
+  centred: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    margin: "auto 0",
+    padding: "12px 0",
+    textAlign: "center",
+  },
+  eyebrow: {
+    margin: 0,
+    fontSize: "10.5px",
+    fontWeight: 600,
+    letterSpacing: "0.16em",
+    textTransform: "uppercase",
+  },
+  headline: {
+    margin: 0,
+    fontWeight: 600,
+    letterSpacing: "-0.025em",
+    lineHeight: 1.2,
+    color: "#F8FAFC",
+  },
+  body: {
+    margin: 0,
+    fontSize: "13.5px",
+    lineHeight: 1.6,
+    color: "#98A2B6",
+  },
+  primary: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    height: "42px",
+    padding: "0 20px",
+    borderRadius: "12px",
+    border: "1px solid rgba(255, 255, 255, 0.18)",
+    backgroundImage: "linear-gradient(180deg, #7DD3FC 0%, #38BDF8 55%, #22A8EA 100%)",
+    boxShadow: "0 1px 0 rgba(255,255,255,0.3) inset, 0 6px 20px rgba(56,189,248,0.22)",
+    color: "#04121D",
+    fontSize: "13.5px",
+    fontWeight: 600,
+  },
+  primaryHover: {
+    filter: "brightness(1.07)",
+    boxShadow: "0 1px 0 rgba(255,255,255,0.3) inset, 0 8px 28px rgba(56,189,248,0.36)",
+  },
+  launch: {
+    backgroundImage: "linear-gradient(180deg, #6EE7B7 0%, #34D399 55%, #10B981 100%)",
+    boxShadow: "0 1px 0 rgba(255,255,255,0.3) inset, 0 6px 20px rgba(52,211,153,0.24)",
+    color: "#03150E",
+  },
+  launchHover: {
+    filter: "brightness(1.07)",
+    boxShadow: "0 1px 0 rgba(255,255,255,0.3) inset, 0 8px 28px rgba(52,211,153,0.4)",
+  },
+  ghost: {
+    display: "inline-flex",
+    alignItems: "center",
+    height: "42px",
+    padding: "0 8px",
+    borderRadius: "10px",
+    border: "none",
+    backgroundColor: "transparent",
+    color: "#8A94A8",
+    fontSize: "13px",
+    fontWeight: 500,
+  },
+  row: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "12px",
+  },
+} satisfies Record<string, CSSProperties>;
 
 const cleanName = (value: string): string =>
   value.trim().replace(/\s+/g, " ").slice(0, MAX_NAME_LENGTH).trim();
@@ -78,332 +260,619 @@ const storeName = (value: string): void => {
   try {
     window.localStorage.setItem(STORAGE_KEY, value);
   } catch {
-    // Storage can be unavailable (e.g. blocked site data); onboarding still works.
+    // Storage may be blocked; onboarding should still work.
   }
 };
+
+type PressableProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "style"> & {
+  base: CSSProperties;
+  hover?: CSSProperties;
+  buttonRef?: Ref<HTMLButtonElement>;
+};
+
+/** A button with hover, pressed, disabled and keyboard-focus states, all inline. */
+function Pressable({ base, hover, buttonRef, disabled, children, ...rest }: PressableProps) {
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const [ring, setRing] = useState(false);
+
+  return (
+    <button
+      {...rest}
+      ref={buttonRef}
+      disabled={disabled}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerLeave={() => {
+        setHovered(false);
+        setPressed(false);
+      }}
+      onPointerDown={() => setPressed(true)}
+      onPointerUp={() => setPressed(false)}
+      onPointerCancel={() => setPressed(false)}
+      onFocus={(e) => setRing(e.currentTarget.matches(":focus-visible"))}
+      onBlur={() => setRing(false)}
+      style={{
+        margin: 0,
+        fontFamily: "inherit",
+        lineHeight: 1,
+        whiteSpace: "nowrap",
+        cursor: "pointer",
+        outline: "none",
+        WebkitTapHighlightColor: "transparent",
+        transition: `filter 160ms ease, box-shadow 160ms ease, color 160ms ease, background-color 160ms ease, opacity 160ms ease, transform 160ms ${EASE}`,
+        ...base,
+        ...(hovered && !disabled ? hover : null),
+        ...(pressed && !disabled ? { transform: "scale(0.97)" } : null),
+        ...(disabled ? { opacity: 0.4, cursor: "not-allowed", boxShadow: "none" } : null),
+        ...(ring ? { outline: "2px solid #7DD3FC", outlineOffset: "2px" } : null),
+      }}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function NameWelcomeModal({ onSave }: NameWelcomeModalProps) {
   const [stage, setStage] = useState<Stage>("welcome");
   const [slide, setSlide] = useState(0);
   const [name, setName] = useState("");
-  const [isVisible, setIsVisible] = useState(true);
+  const [phase, setPhase] = useState<Phase>("in");
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const [changingStage, setChangingStage] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [inputFocused, setInputFocused] = useState(false);
+  const [logoOk, setLogoOk] = useState(true);
 
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busyRef = useRef(false);
+  const closingRef = useRef(false);
+  const stepTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const frameRef = useRef<number | null>(null);
 
-  const cleanedName = cleanName(name);
-  const feature = FEATURES[slide];
-  const isLastSlide = slide === FEATURES.length - 1;
+  const cleaned = cleanName(name);
+  const current = SLIDES[slide];
+  const accentKey: Accent = stage === "features" ? current.accent : "sky";
+  const accent = ACCENTS[accentKey];
+  const isLast = slide === SLIDES.length - 1;
 
-  const fadeTo = (update: () => void) => {
-    if (timerRef.current) return;
-    setIsVisible(false);
-    timerRef.current = setTimeout(() => {
+  const clearStepTimers = () => {
+    if (stepTimerRef.current !== null) window.clearTimeout(stepTimerRef.current);
+    if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
+  };
+
+  /** Glides the current content out, swaps it, then glides the new content in. */
+  const go = (update: () => void, dir: 1 | -1, isStageChange = false) => {
+    if (busyRef.current || closingRef.current) return;
+    busyRef.current = true;
+    setDirection(dir);
+    setChangingStage(isStageChange);
+    setPhase("out");
+
+    stepTimerRef.current = window.setTimeout(() => {
       update();
-      setIsVisible(true);
-      timerRef.current = null;
-    }, FADE_MS);
+      setPhase("pre");
+      // Two frames: let the starting position paint before transitioning from it.
+      frameRef.current = window.requestAnimationFrame(() => {
+        frameRef.current = window.requestAnimationFrame(() => {
+          setPhase("in");
+          setChangingStage(false);
+          busyRef.current = false;
+        });
+      });
+    }, STEP_MS);
   };
 
-  const saveAndClose = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    storeName(cleanedName);
-    onSave(cleanedName);
+  const finish = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    clearStepTimers();
+    storeName(cleaned);
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => onSave(cleaned), STEP_MS);
   };
 
-  const handleNameSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!cleanedName || timerRef.current) return;
-    storeName(cleanedName);
-    fadeTo(() => {
-      setName(cleanedName);
-      setStage("features");
-    });
-  };
+  const showName = (dir: 1 | -1) => go(() => setStage("name"), dir, true);
 
-  const handleSkip = () => {
-    fadeTo(() => {
-      setName("");
-      setStage("features");
-    });
-  };
+  const showTour = (nextName: string) =>
+    go(
+      () => {
+        setName(nextName);
+        setSlide(0);
+        setStage("features");
+      },
+      1,
+      true
+    );
 
   const goToSlide = (index: number) => {
-    if (index === slide) return;
-    fadeTo(() => setSlide(index));
+    if (index === slide || index < 0 || index >= SLIDES.length) return;
+    go(() => setSlide(index), index > slide ? 1 : -1);
   };
 
-  const handleBack = () => {
-    if (slide > 0) {
-      goToSlide(slide - 1);
-    } else {
-      fadeTo(() => setStage("name"));
-    }
+  const back = () => {
+    if (slide === 0) showName(-1);
+    else goToSlide(slide - 1);
   };
 
-  // Escape closes the modal; Tab keeps focus inside it.
+  const submitName = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!cleaned || busyRef.current || closingRef.current) return;
+    storeName(cleaned);
+    showTour(cleaned);
+  };
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      saveAndClose();
+      finish();
       return;
     }
 
-    if (event.key !== "Tab" || !dialogRef.current) return;
+    if (event.key === "Tab" && cardRef.current) {
+      const items = Array.from(
+        cardRef.current.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), input:not([disabled])"
+        )
+      );
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === cardRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+      return;
+    }
 
-    const focusable = Array.from(
-      dialogRef.current.querySelectorAll<HTMLElement>(
-        "button:not([disabled]), input:not([disabled])"
-      )
-    );
-    if (focusable.length === 0) return;
+    if (stage === "features") {
+      if (event.key === "ArrowRight") goToSlide(slide + 1);
+      if (event.key === "ArrowLeft") goToSlide(slide - 1);
+    }
 
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const active = document.activeElement;
-
-    if (event.shiftKey && (active === first || active === dialogRef.current)) {
+    // Enter moves forward when no control inside the card has focus.
+    if (event.key === "Enter" && event.target === cardRef.current && !event.repeat) {
       event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
+      if (stage === "welcome") showName(1);
+      else if (stage === "features") {
+        if (isLast) finish();
+        else goToSlide(slide + 1);
+      }
     }
   };
 
-  // Clear any pending transition on unmount.
   useEffect(() => {
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
+      if (stepTimerRef.current !== null) window.clearTimeout(stepTimerRef.current);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
     };
   }, []);
 
-  // Lock background scrolling while the modal is open.
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
-
-  // Move focus to the right place whenever the stage or slide changes.
   useEffect(() => {
     if (stage === "name") {
       inputRef.current?.focus({ preventScroll: true });
-    } else {
-      dialogRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const card = cardRef.current;
+    if (card && (document.activeElement === document.body || !card.contains(document.activeElement))) {
+      card.focus({ preventScroll: true });
     }
   }, [stage, slide]);
 
+  const motion: CSSProperties = {
+    display: "flex",
+    flex: 1,
+    flexDirection: "column",
+    minHeight: 0,
+    opacity: phase === "in" ? 1 : 0,
+    transform:
+      phase === "in"
+        ? "translateY(0) scale(1)"
+        : `translateY(${(phase === "out" ? -direction : direction) * 10}px) scale(0.98)`,
+    transition:
+      phase === "pre"
+        ? "none"
+        : `opacity ${STEP_MS}ms ${EASE}, transform ${STEP_MS}ms ${EASE}`,
+    pointerEvents: phase === "in" ? "auto" : "none",
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
+    <div
+      data-mobic-welcome=""
+      style={{
+        ...styles.overlay,
+        animation: closing
+          ? `mobicFadeOut ${STEP_MS}ms ease both`
+          : "mobicFadeIn 260ms ease both",
+        pointerEvents: closing ? "none" : "auto",
+      }}
+    >
+      <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
+
       <div
-        ref={dialogRef}
+        ref={cardRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="mobic-onboarding-title"
+        aria-labelledby="mobic-welcome-title"
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className="relative flex aspect-square w-full max-w-[420px] flex-col justify-between rounded-2xl border border-slate-800 bg-[#0D1017] p-7 shadow-2xl focus:outline-none"
+        style={{
+          ...styles.card,
+          animation: closing
+            ? `mobicCardOut ${STEP_MS}ms ${EASE} both`
+            : `mobicCardIn 480ms ${EASE} both`,
+        }}
       >
-        <button
-          type="button"
-          onClick={saveAndClose}
-          aria-label="Close"
-          className={`absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-lg text-sm text-slate-500 transition-colors hover:bg-slate-800/60 hover:text-slate-100 ${FOCUS_RING}`}
-        >
-          ✕
-        </button>
+        {/* Accent glow and hairline, cross-faded between slides */}
+        {(Object.keys(ACCENTS) as Accent[]).map((key) => (
+          <div
+            key={key}
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              pointerEvents: "none",
+              opacity: key === accentKey ? 1 : 0,
+              transition: "opacity 420ms ease",
+              backgroundImage: `linear-gradient(90deg, transparent 8%, ${ACCENTS[key]}B3 50%, transparent 92%), radial-gradient(120% 70% at 50% 0%, ${ACCENTS[key]}21 0%, ${ACCENTS[key]}0A 40%, transparent 72%)`,
+              backgroundSize: "100% 1px, 100% 100%",
+              backgroundRepeat: "no-repeat",
+            }}
+          />
+        ))}
 
-        <div
-          className={`flex min-h-0 flex-1 flex-col transition-all duration-200 ease-out motion-reduce:transition-none ${
-            isVisible
-              ? "translate-y-0 opacity-100"
-              : "pointer-events-none translate-y-2 opacity-0"
-          }`}
-        >
+        <div style={styles.topBar}>
+          <span style={styles.brandPill}>
+            <span
+              aria-hidden="true"
+              style={{
+                width: "6px",
+                height: "6px",
+                borderRadius: "999px",
+                backgroundColor: accent,
+                boxShadow: `0 0 10px ${accent}`,
+                animation: "mobicPulse 2.2s ease-in-out infinite",
+                transition: "background-color 300ms ease",
+              }}
+            />
+            MOBIC AI
+          </span>
+          <Pressable
+            type="button"
+            onClick={finish}
+            aria-label="Close"
+            base={styles.close}
+            hover={{ backgroundColor: "rgba(255, 255, 255, 0.08)", color: "#F8FAFC" }}
+          >
+            ✕
+          </Pressable>
+        </div>
+
+        <div style={{ ...motion, position: "relative" }}>
           {stage === "welcome" && (
             <>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Mobic <span className="text-[#38BDF8]">AI</span>
-              </p>
-
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                <div className="my-auto py-3 text-center">
-                  <div className="mb-5 flex justify-center gap-2" aria-hidden="true">
-                    <span className="h-1.5 w-8 rounded-full bg-emerald-400" />
-                    <span className="h-1.5 w-8 rounded-full bg-[#38BDF8]" />
-                    <span className="h-1.5 w-8 rounded-full bg-amber-400" />
-                  </div>
+              <div style={styles.scroll}>
+                <div style={styles.centred}>
+                  {logoOk && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src="/logo.png"
+                      alt=""
+                      onError={() => setLogoOk(false)}
+                      style={{
+                        display: "block",
+                        height: "44px",
+                        width: "auto",
+                        marginBottom: "18px",
+                        objectFit: "contain",
+                      }}
+                    />
+                  )}
+                  <p
+                    style={{
+                      ...styles.eyebrow,
+                      padding: "6px 11px",
+                      borderRadius: "999px",
+                      border: "1px solid rgba(56, 189, 248, 0.26)",
+                      backgroundColor: "rgba(56, 189, 248, 0.08)",
+                      color: "#7DD3FC",
+                    }}
+                  >
+                    AQA · Edexcel · A-Level STEM
+                  </p>
                   <h2
-                    id="mobic-onboarding-title"
-                    className="text-2xl font-semibold leading-tight tracking-tight text-slate-50 sm:text-[28px]"
+                    id="mobic-welcome-title"
+                    style={{
+                      ...styles.headline,
+                      maxWidth: "340px",
+                      marginTop: "16px",
+                      fontSize: "27px",
+                    }}
                   >
                     Welcome to Mobic, let&apos;s get you started.
                   </h2>
-                  <p className="mt-3 text-[13px] text-slate-400">
-                    A-Level Biology, Chemistry &amp; Mathematics revision.
+                  <p style={{ ...styles.body, maxWidth: "350px", marginTop: "12px" }}>
+                    Mark-scheme AI tutoring, bespoke exam papers and high-speed recall drills,
+                    built for A-Level Biology, Chemistry and Mathematics.
                   </p>
                 </div>
               </div>
-
-              <button
+              <Pressable
                 type="button"
-                onClick={() => fadeTo(() => setStage("name"))}
-                className={`w-full ${PRIMARY_BUTTON}`}
+                onClick={() => showName(1)}
+                base={{ ...styles.primary, width: "100%", flexShrink: 0 }}
+                hover={styles.primaryHover}
               >
-                Let&apos;s Go →
-              </button>
+                Get Started →
+              </Pressable>
             </>
           )}
 
           {stage === "name" && (
-            <form onSubmit={handleNameSubmit} className="flex min-h-0 flex-1 flex-col">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                About you
-              </p>
-
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1">
-                <div className="my-auto py-3">
+            <form
+              onSubmit={submitName}
+              style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, margin: 0 }}
+            >
+              <div style={styles.scroll}>
+                <div style={{ margin: "auto 0", padding: "12px 0" }}>
+                  <p style={{ ...styles.eyebrow, color: "#7DD3FC" }}>Step 1 of 2 · Personalise</p>
                   <h2
-                    id="mobic-onboarding-title"
-                    className="text-2xl font-semibold tracking-tight text-slate-50"
+                    id="mobic-welcome-title"
+                    style={{ ...styles.headline, marginTop: "12px", fontSize: "26px" }}
                   >
                     <label htmlFor="mobic-first-name">What is your name?</label>
                   </h2>
-                  <p className="mt-2 text-sm text-slate-400">
-                    Just your first name is perfect.
+                  <p style={{ ...styles.body, marginTop: "8px" }}>
+                    We&apos;ll use your first name to personalise your welcome to Mobic.
                   </p>
                   <input
                     ref={inputRef}
                     id="mobic-first-name"
                     type="text"
                     value={name}
-                    onChange={(event) => setName(event.target.value)}
+                    onChange={(e) => setName(e.target.value)}
+                    onFocus={() => setInputFocused(true)}
+                    onBlur={() => setInputFocused(false)}
                     maxLength={MAX_NAME_LENGTH}
                     autoComplete="given-name"
                     autoCapitalize="words"
                     spellCheck={false}
                     enterKeyHint="next"
-                    placeholder="First name"
-                    className="mt-5 w-full rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-base text-slate-100 placeholder:text-slate-600 transition-colors focus:border-[#38BDF8] focus:outline-none focus:ring-1 focus:ring-[#38BDF8]"
+                    placeholder="Your first name"
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      height: "50px",
+                      margin: "20px 0 0",
+                      padding: "0 16px",
+                      borderRadius: "14px",
+                      border: `1px solid ${
+                        inputFocused ? "rgba(56, 189, 248, 0.7)" : "rgba(148, 163, 184, 0.18)"
+                      }`,
+                      backgroundColor: "#070A10",
+                      boxShadow: inputFocused
+                        ? "0 0 0 4px rgba(56, 189, 248, 0.14)"
+                        : "0 1px 2px rgba(0,0,0,0.4) inset",
+                      color: "#F8FAFC",
+                      caretColor: "#38BDF8",
+                      fontFamily: "inherit",
+                      fontSize: "16px",
+                      outline: "none",
+                      transition: "border-color 180ms ease, box-shadow 180ms ease",
+                    }}
                   />
                 </div>
               </div>
-
-              <div className="flex items-center justify-between">
-                <button type="button" onClick={handleSkip} className={GHOST_BUTTON}>
-                  Skip
-                </button>
-                <button type="submit" disabled={!cleanedName} className={PRIMARY_BUTTON}>
+              <div style={styles.row}>
+                <Pressable
+                  type="button"
+                  onClick={() => showTour("")}
+                  base={styles.ghost}
+                  hover={{ color: "#F8FAFC", textDecoration: "underline" }}
+                >
+                  Skip for now
+                </Pressable>
+                <Pressable
+                  type="submit"
+                  disabled={!cleaned}
+                  base={styles.primary}
+                  hover={styles.primaryHover}
+                >
                   Continue →
-                </button>
+                </Pressable>
               </div>
             </form>
           )}
 
           {stage === "features" && (
-            <>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Feature {slide + 1} of {FEATURES.length}
-              </p>
-
-              <div
-                className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-                aria-live="polite"
-              >
-                <div className="my-auto py-2 text-center">
-                  {slide === 0 && (
-                    <p className="mb-2 break-words text-sm font-medium text-[#38BDF8]">
-                      {cleanedName
-                        ? `Nice to meet you, ${cleanedName}!`
-                        : "Nice to meet you!"}
-                    </p>
-                  )}
-                  <div
-                    className={`mx-auto flex h-11 w-11 items-center justify-center rounded-xl border ${feature.iconClass}`}
+            <div style={styles.scroll} aria-live="polite">
+              <div style={{ margin: "auto 0", padding: "12px 0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      flexShrink: 0,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: "46px",
+                      height: "46px",
+                      borderRadius: "14px",
+                      border: `1px solid ${accent}40`,
+                      backgroundColor: `${accent}14`,
+                      boxShadow: `0 8px 24px ${accent}1F`,
+                      color: accent,
+                    }}
                   >
                     <svg
+                      width="23"
+                      height="23"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth={1.75}
+                      strokeWidth="1.8"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="h-5 w-5"
                       aria-hidden="true"
                     >
-                      {feature.icon}
+                      {current.icon}
                     </svg>
-                  </div>
-                  <h2
-                    id="mobic-onboarding-title"
-                    className="mt-3 text-lg font-semibold leading-snug tracking-tight text-slate-50"
-                  >
-                    {feature.title}
-                  </h2>
-                  <p className="mt-2 text-[13px] leading-relaxed text-slate-400">
-                    {feature.description}
-                  </p>
+                  </span>
+                  <p style={{ ...styles.eyebrow, color: accent }}>{current.eyebrow}</p>
                 </div>
-              </div>
 
-              <div className="mb-2 flex justify-center">
-                {FEATURES.map((item, index) => (
-                  <button
+                {slide === 0 && cleaned && (
+                  <p
+                    style={{
+                      ...styles.body,
+                      marginTop: "14px",
+                      marginBottom: "-10px",
+                      color: "#7DD3FC",
+                      fontWeight: 500,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    Welcome aboard, {cleaned}
+                  </p>
+                )}
+
+                <h2
+                  id="mobic-welcome-title"
+                  style={{ ...styles.headline, marginTop: "14px", fontSize: "22px" }}
+                >
+                  {current.title}
+                </h2>
+                <p style={{ ...styles.body, marginTop: "8px" }}>{current.description}</p>
+
+                <ul
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "7px",
+                    margin: "14px 0 0",
+                    padding: 0,
+                    listStyle: "none",
+                  }}
+                >
+                  {current.pills.map((pill) => (
+                    <li
+                      key={pill}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        padding: "6px 10px",
+                        borderRadius: "999px",
+                        border: "1px solid rgba(148, 163, 184, 0.16)",
+                        backgroundColor: "rgba(255, 255, 255, 0.03)",
+                        color: "#C5CDDC",
+                        fontSize: "11.5px",
+                        fontWeight: 500,
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      <span aria-hidden="true" style={{ color: accent }}>
+                        ✓
+                      </span>
+                      {pill}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Kept outside the sliding area so the progress pill can expand smoothly */}
+        {stage === "features" && (
+          <div
+            style={{
+              position: "relative",
+              flexShrink: 0,
+              animation: `mobicFadeIn 320ms ease both`,
+            }}
+          >
+            <div
+              style={{
+                opacity: changingStage && phase !== "in" ? 0 : 1,
+                transition: `opacity ${STEP_MS}ms ${EASE}`,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: "8px" }}>
+                {SLIDES.map((item, index) => (
+                  <Pressable
                     key={item.title}
                     type="button"
                     onClick={() => goToSlide(index)}
                     aria-label={`Go to feature ${index + 1}: ${item.title}`}
                     aria-current={index === slide ? "step" : undefined}
-                    className={`group flex h-6 items-center rounded-full px-1 ${FOCUS_RING}`}
+                    base={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      height: "22px",
+                      padding: "0 3px",
+                      borderRadius: "999px",
+                      border: "none",
+                      backgroundColor: "transparent",
+                    }}
+                    hover={{ filter: "brightness(1.5)" }}
                   >
                     <span
-                      className={`block h-2 rounded-full transition-all duration-200 ${
-                        index === slide
-                          ? `w-6 ${item.dotClass}`
-                          : "w-2 bg-slate-700 group-hover:bg-slate-500"
-                      }`}
+                      style={{
+                        display: "block",
+                        width: index === slide ? "24px" : "7px",
+                        height: "7px",
+                        borderRadius: "999px",
+                        backgroundColor:
+                          index === slide ? ACCENTS[item.accent] : "rgba(148, 163, 184, 0.3)",
+                        transition: `width 360ms ${EASE}, background-color 360ms ${EASE}`,
+                      }}
                     />
-                  </button>
+                  </Pressable>
                 ))}
               </div>
 
-              <div className="flex items-center justify-between">
-                <button type="button" onClick={handleBack} className={GHOST_BUTTON}>
+              <div style={styles.row}>
+                <Pressable
+                  type="button"
+                  onClick={back}
+                  base={styles.ghost}
+                  hover={{ color: "#F8FAFC" }}
+                >
                   ← Back
-                </button>
-                {isLastSlide ? (
-                  <button
-                    key="start"
+                </Pressable>
+                {isLast ? (
+                  <Pressable
+                    key="launch"
                     type="button"
-                    onClick={saveAndClose}
-                    className={`rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-300 ${FOCUS_RING}`}
+                    onClick={finish}
+                    base={{ ...styles.primary, ...styles.launch }}
+                    hover={styles.launchHover}
                   >
-                    Start Revising ✓
-                  </button>
+                    Launch Mobic AI ✓
+                  </Pressable>
                 ) : (
-                  <button
+                  <Pressable
                     key="next"
                     type="button"
                     onClick={() => goToSlide(slide + 1)}
-                    className={PRIMARY_BUTTON}
+                    base={styles.primary}
+                    hover={styles.primaryHover}
                   >
-                    Next Feature →
-                  </button>
+                    Next →
+                  </Pressable>
                 )}
               </div>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
