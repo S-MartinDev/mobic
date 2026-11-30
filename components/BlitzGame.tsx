@@ -177,6 +177,14 @@ const ARENA_PANEL: Record<SceneKey, string> = {
   mathematics: "bg-gradient-to-b from-zinc-900/[0.96] via-neutral-950/[0.98] to-black/[0.98] border-amber-400/50",
 };
 
+const SELECTED_GLOW = "ring-2 ring-sky-400 shadow-[0_0_16px_rgba(56,189,248,0.8)]";
+
+const ARENA_FADE: Record<SceneKey, string> = {
+  biology: "rgba(4,34,48,0.92)",
+  chemistry: "rgba(6,12,38,0.92)",
+  mathematics: "rgba(8,8,10,0.92)",
+};
+
 /* ---------- Question bank adapter ---------- */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -1603,7 +1611,7 @@ function Lobby({
                   onMouseDown={keepFocus}
                   onClick={() => setSelectedSubject(subj)}
                   className={`${MENU_CARD} flex flex-col items-center gap-1 p-3.5 text-center max-[420px]:px-1 ${
-                    active ? meta.selected : "border-slate-700/80 bg-slate-950/90 hover:border-slate-500"
+                    active ? `${meta.selected} ${SELECTED_GLOW}` : "border-slate-700/80 bg-slate-950/90 hover:border-slate-500"
                   }`}
                 >
                   <PixelSprite rows={meta.icon} palette={meta.palette} className="h-9 w-9" />
@@ -1643,7 +1651,7 @@ function Lobby({
                   onClick={() => onMode(key)}
                   className={`${MENU_CARD} flex flex-col items-start justify-start gap-1 p-4 text-left ${
                     active
-                      ? "border-amber-400 bg-amber-950/40"
+                      ? `border-amber-400 bg-amber-950/40 ${SELECTED_GLOW}`
                       : "border-slate-700/80 bg-slate-950/90 hover:border-slate-500"
                   }`}
                 >
@@ -1753,6 +1761,16 @@ function Arena({
       </section>
 
       <section className={`relative rounded-2xl border-2 p-5 shadow-2xl backdrop-blur-md ${ARENA_PANEL[view.scene]}`}>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -z-10"
+          style={{
+            inset: "-1.5rem",
+            borderRadius: "1.5rem",
+            background: ARENA_FADE[view.scene],
+            filter: "blur(22px)",
+          }}
+        />
         <div
           className="pointer-events-none absolute inset-x-0 -top-4 z-20 flex flex-wrap justify-center gap-2"
           aria-live="polite"
