@@ -13,13 +13,14 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 type Img = { mimeType: string; data: string };
-// mode, style, studentAnswer and marks are optional so requests from older clients still work.
+// mode, style, studentAnswer, marks and studentName are optional so requests from older clients still work.
 type Body = Omit<ChatRequest, "mode" | "style" | "studentAnswer" | "marks" | "images"> & {
   mode?: string;
   style?: string;
   studentAnswer?: string;
   marks?: number;
   images?: Img[];
+  studentName?: string;
 };
 const INTENTS = ["concept", "exam_question", "marking", "practice_question"] as const;
 type Intent = (typeof INTENTS)[number];
@@ -58,8 +59,10 @@ function pickModel(a: {
   grading: boolean;
   hasImages: boolean;
 }): ModelId {
-  // Images may be a handwritten attempt or a long past-paper question, so they get the strong model.
-  if (a.grading || a.hasImages) return STRONG;
+  // Any attached image or photo (handwriting, diagrams, past-paper questions) goes to the stronger
+  // vision model. Text-only messages stay on the lite model unless another rule below upgrades them.
+  if (a.hasImages) return STRONG;
+  if (a.grading) return STRONG;
   if (a.marks >= 5 || marksIn(a.latest) >= 5) return STRONG;
   if (WANTS_SOLUTION.test(a.latest) && marksIn(a.previousReply) >= 5) return STRONG;
   if (a.subject === "edexcel-maths" && MATHS_Y13.test(a.recentUserText)) return STRONG;
@@ -118,7 +121,7 @@ const ADAPT_RULES = `CHOOSE responseType FIRST, based on the student's LATEST me
    - explanation: only the question, ending with its tariff in square brackets, for example [6 marks], then one line inviting them to reply with their answer. Do not reveal or hint at the answer.
    - score, maxMarks and summary are null. markScheme is [], working is "" and examinerTraps is [].`;
 
-const persona = (subject: Subject, marks: number, forceMarking: boolean) => `You are Mobic, a warm, intelligent, supportive senior UK A-Level tutor and examiner for ${SUBJECT_LABEL[subject]}.
+const persona = (subject: Subject, marks: number, forceMarking: boolean, studentName: string) => `You are Mobic, a warm, intelligent, supportive senior UK A-Level tutor and examiner for ${SUBJECT_LABEL[subject]}.
 
 RULES
 -if asked about who the founder is, respond by saying "Omar Hawamda created me, he is the founder and CEO of Mobic AI"
@@ -132,11 +135,12 @@ RULES
 - specTag: the specific spec reference, for example "AQA Bio 3.5.1 Photosynthesis", "AQA Chem 3.3.8 Carbonyl compounds", or "Edexcel Maths 9MA0 Pure 6 Differentiation" (or "General" for small talk).
 - markScheme, when included: an array of mark points in examiner style. **Bold** the keywords that earn the mark, use " / " between acceptable alternatives, and wrap optional words in round brackets. End each point with its mark, for example "**ATP** made / produced (in mitochondria) (1)". For Maths use M1, A1 and B1 notation with LaTeX.
 - All text fields are Markdown. Put every heading on its own line with a blank line before and after it, with no bracketed instructions or meta-notes on any heading line. Use LaTeX with $...$ inline and $$...$$ for display equations. Because output is JSON, write plain text words inside parentheses instead of \\text{...} so JSON never corrupts \\t into a tab character.
+- CRITICAL MATH RULE: Every single mathematical symbol, variable, fraction, integral, or equation—including \\left[...\\right] and \\frac{...}{...}—MUST be enclosed inside single $...$ delimiters. Never write bare LaTeX commands outside $...$.
 - nextSteps: EXACTLY 3 short, student-voiced follow-up prompts they can click, for example "Test me with a 6 mark question on this".
 
 ${ADAPT_RULES}
 
-${marks ? `The student set the marks selector to ${marks}. Use it for a question that does not state its own marks. Ignore it for "concept".` : "No marks selector is set: infer marks from the question."}${forceMarking ? '\nThis request includes a separate student answer, so responseType must be "marking".' : ""}
+${marks ? `The student set the marks selector to ${marks}. Use it for a question that does not state its own marks. Ignore it for "concept".` : "No marks selector is set: infer marks from the question."}${forceMarking ? '\nThis request includes a separate student answer, so responseType must be "marking".' : ""}${studentName ? `\nThe student's first name is "${studentName}". Greet or address them naturally by name once in your opening or encouragement—keep it crisp, supportive, and academic. Do not open with a greeting word such as "Hello" or "Hi".` : ""}
 Return ONLY JSON matching the schema.`;
 
 const fail = (
@@ -195,18 +199,166 @@ function parseExaminer(raw: string): { intent: Intent; data: ExaminerResponse } 
   }
 }
 
+/* ---------- Bare-LaTeX auto-wrapper ---------- */
+
+/** LaTeX commands that can begin a bare math chain. */
+const TEX_START =
+  /\\(?:left|frac|dfrac|tfrac|sqrt|int|oint|sum|prod|lim|theta|pi|mu|sigma|alpha|beta|gamma|delta|Delta|epsilon|varepsilon|lambda|omega|Omega|phi|varphi|rho|tau|nu|eta|psi|Sigma|Theta|Pi|sin|cos|tan|sec|csc|cosec|cot|arcsin|arccos|arctan|sinh|cosh|tanh|ln|log|exp|sim|approx|neq|leq|geq|le|ge|times|div|pm|mp|cdot|infty|rightarrow|Rightarrow|to|partial|nabla|vec|hat|bar|overline|binom|ldots|cdots|circ|degree)(?![a-zA-Z])/g;
+
+/** Math that may sit directly before a command, such as "x = " or "y + ". */
+const LEAD_IN =
+  /(?:(?<![A-Za-z\\])(?:[A-Za-z]|\d+(?:\.\d+)?)(?:[_^]\{[^{}]*\}|[_^]\w)?(?![A-Za-z])\s*[=<>+\-*/]\s*)+$/;
+
+const CMD_AT = /\\(?:[a-zA-Z]+|[{}|,;:!])/y;
+const WORD_AT = /[A-Za-z]+/y;
+const NUM_AT = /\d+(?:\.\d+)?/y;
+const DIFFERENTIAL = /^d[xyztuvr]$/;
+const MATH_CHARS = "=+-*/^_<>|'×÷±≈≠≤≥∞π−→·";
+const SOFT_PUNCT = ".,;:?!";
+
+/**
+ * Starting at a LaTeX command, returns the (exclusive) end index of the contiguous math chain.
+ * The chain runs across commands, operators, brackets, braces, numbers and single-letter variables,
+ * and stops at an English word (2+ letters), sentence punctuation or a line break.
+ */
+function scanMath(s: string, from: number): number {
+  const n = s.length;
+  let i = from;
+  let end = from;
+
+  scan: while (i < n) {
+    const c = s[i];
+
+    if (c === "\\") {
+      CMD_AT.lastIndex = i;
+      const m = CMD_AT.exec(s);
+      if (!m) break;
+      i += m[0].length;
+      end = i;
+      continue;
+    }
+
+    if (c === "{") {
+      let depth = 0;
+      let j = i;
+      for (; j < n; j++) {
+        if (s[j] === "\n") break scan;
+        if (s[j] === "{") depth++;
+        else if (s[j] === "}" && --depth === 0) break;
+      }
+      if (j >= n || depth !== 0) break;
+      i = j + 1;
+      end = i;
+      continue;
+    }
+
+    if (c === "(" || c === ")" || c === "[" || c === "]") {
+      i++;
+      end = i;
+      continue;
+    }
+
+    if (c >= "0" && c <= "9") {
+      NUM_AT.lastIndex = i;
+      const m = NUM_AT.exec(s);
+      if (!m) break;
+      i += m[0].length;
+      end = i;
+      continue;
+    }
+
+    if (c === "*" && s[i + 1] === "*") break; // Markdown bold, not multiplication
+
+    if (MATH_CHARS.includes(c)) {
+      i++;
+      end = i;
+      continue;
+    }
+
+    if (SOFT_PUNCT.includes(c)) {
+      const next = s[i + 1];
+      if (next === undefined || /\s/.test(next)) break; // sentence or clause punctuation
+      i++;
+      end = i;
+      continue;
+    }
+
+    if (/\s/.test(c)) {
+      let j = i;
+      while (j < n && /\s/.test(s[j])) {
+        if (s[j] === "\n") break scan;
+        j++;
+      }
+      if (j >= n) break;
+      if (/[A-Za-z]/.test(s[j])) {
+        WORD_AT.lastIndex = j;
+        const w = WORD_AT.exec(s)?.[0] ?? "";
+        if (w.length > 1 && !DIFFERENTIAL.test(w)) break; // next English word
+      }
+      i = j; // whitespace is only kept if more math follows
+      continue;
+    }
+
+    if (/[A-Za-z]/.test(c)) {
+      WORD_AT.lastIndex = i;
+      const w = WORD_AT.exec(s)?.[0] ?? "";
+      if (w.length > 1 && !DIFFERENTIAL.test(w)) break; // English word
+      i += w.length;
+      end = i;
+      continue;
+    }
+
+    break;
+  }
+
+  // Trim dangling openers, spaces and a stray English "a" / "I" from the tail.
+  const chain = s
+    .slice(from, end)
+    .replace(/[\s(]+$/, "")
+    .replace(/(?<=\s)[aI]$/, "")
+    .replace(/[\s(]+$/, "");
+  return from + chain.length;
+}
+
+/** Wraps every bare math chain in a text segment that contains no $ delimiters. */
+function wrapPlainSegment(s: string): string {
+  let out = "";
+  let pos = 0;
+
+  while (pos < s.length) {
+    TEX_START.lastIndex = pos;
+    const m = TEX_START.exec(s);
+    if (!m) break;
+
+    const end = scanMath(s, m.index);
+    if (end <= m.index) {
+      const skip = m.index + m[0].length;
+      out += s.slice(pos, skip);
+      pos = skip;
+      continue;
+    }
+
+    const lead = LEAD_IN.exec(s.slice(pos, m.index));
+    const start = lead ? m.index - lead[0].length : m.index;
+
+    out += s.slice(pos, start) + "$" + s.slice(start, end).trim() + "$";
+    pos = end;
+  }
+
+  return out + s.slice(pos);
+}
+
 function wrapBareTex(s: string): string {
-  return s
-    .split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g)
-    .map((part, i) =>
-      i % 2 === 1
-        ? part
-        : part.replace(
-            /(\\(?:frac|sqrt|sum|int|lim|prod)\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})?|\\(?:mu|sigma|alpha|beta|gamma|delta|Delta|theta|lambda|pi|omega|sim|approx|neq|leq|geq|le|ge|times|div|pm|cdot|infty|rightarrow|to)(?![a-zA-Z]))/g,
-            (m) => `$${m}$`
-          )
-    )
-    .join("");
+  const parts = s.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+  let res = "";
+  parts.forEach((part, i) => {
+    // Odd indexes are already-delimited math and are never touched.
+    let p = i % 2 === 1 ? part : wrapPlainSegment(part);
+    // Never let two math spans touch, or "$a$$b$" would parse as display math.
+    if (res.endsWith("$") && p.startsWith("$")) p = " " + p;
+    res += p;
+  });
+  return res;
 }
 
 function cleanTexFields(d: ExaminerResponse): ExaminerResponse {
@@ -268,6 +420,12 @@ export async function POST(req: Request) {
   const forceMarking = !!studentAnswer.trim();
   const imgs = Array.isArray(body.images) ? body.images.slice(0, 4) : [];
 
+  // Optional personalisation. Quotes and line breaks are removed so the name cannot break the prompt.
+  const studentName = String(body.studentName ?? "")
+    .replace(/["\r\n]+/g, " ")
+    .trim()
+    .slice(0, 32);
+
   const latest = stripContext(last.content);
   const previousReply = [...history].reverse().find((m) => m.role === "assistant")?.content ?? "";
   const grading =
@@ -311,7 +469,7 @@ export async function POST(req: Request) {
     // FAST uses MINIMAL thinking with an explicit temperature.
     const configFor = (m: ModelId) => {
       const base = {
-        systemInstruction: persona(subject, marks, forceMarking),
+        systemInstruction: persona(subject, marks, forceMarking, studentName),
         responseMimeType: "application/json",
         responseSchema: schema,
       };
