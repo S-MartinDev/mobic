@@ -14,6 +14,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from "react";
@@ -177,12 +178,16 @@ const ARENA_PANEL: Record<SceneKey, string> = {
   mathematics: "bg-gradient-to-b from-zinc-900/[0.96] via-neutral-950/[0.98] to-black/[0.98] border-amber-400/50",
 };
 
-const SELECTED_GLOW = "ring-2 ring-sky-400 shadow-[0_0_16px_rgba(56,189,248,0.8)]";
+// Bright red selection outline, applied as inline style so no class can override it.
+const SELECTED_STYLE: CSSProperties = {
+  borderColor: "#ef4444",
+  boxShadow: "0 0 0 4px #ef4444, 0 0 22px 4px rgba(239,68,68,0.85)",
+};
 
 const ARENA_FADE: Record<SceneKey, string> = {
-  biology: "rgba(4,34,48,0.92)",
-  chemistry: "rgba(6,12,38,0.92)",
-  mathematics: "rgba(8,8,10,0.92)",
+  biology: "rgba(4,34,48,0.94)",
+  chemistry: "rgba(6,12,38,0.94)",
+  mathematics: "rgba(8,8,10,0.94)",
 };
 
 /* ---------- Question bank adapter ---------- */
@@ -1610,8 +1615,9 @@ function Lobby({
                   aria-pressed={active}
                   onMouseDown={keepFocus}
                   onClick={() => setSelectedSubject(subj)}
+                  style={active ? SELECTED_STYLE : undefined}
                   className={`${MENU_CARD} flex flex-col items-center gap-1 p-3.5 text-center max-[420px]:px-1 ${
-                    active ? `${meta.selected} ${SELECTED_GLOW}` : "border-slate-700/80 bg-slate-950/90 hover:border-slate-500"
+                    active ? meta.selected : "border-slate-700/80 bg-slate-950/90 hover:border-slate-500"
                   }`}
                 >
                   <PixelSprite rows={meta.icon} palette={meta.palette} className="h-9 w-9" />
@@ -1649,9 +1655,10 @@ function Lobby({
                   aria-pressed={active}
                   onMouseDown={keepFocus}
                   onClick={() => onMode(key)}
+                  style={active ? SELECTED_STYLE : undefined}
                   className={`${MENU_CARD} flex flex-col items-start justify-start gap-1 p-4 text-left ${
                     active
-                      ? `border-amber-400 bg-amber-950/40 ${SELECTED_GLOW}`
+                      ? "border-amber-400 bg-amber-950/40"
                       : "border-slate-700/80 bg-slate-950/90 hover:border-slate-500"
                   }`}
                 >
@@ -1760,10 +1767,11 @@ function Arena({
         </div>
       </section>
 
-      <section className={`relative rounded-2xl border-2 p-5 shadow-2xl backdrop-blur-md ${ARENA_PANEL[view.scene]}`}>
+      {/* The feathered fade is a separate layer BEHIND the panel (z-0); the panel sits on top (z-10). */}
+      <div className="relative">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -z-10"
+          className="pointer-events-none absolute z-0"
           style={{
             inset: "-1.5rem",
             borderRadius: "1.5rem",
@@ -1771,60 +1779,64 @@ function Arena({
             filter: "blur(22px)",
           }}
         />
-        <div
-          className="pointer-events-none absolute inset-x-0 -top-4 z-20 flex flex-wrap justify-center gap-2"
-          aria-live="polite"
+        <section
+          className={`relative z-10 rounded-2xl border-2 p-5 shadow-2xl backdrop-blur-md ${ARENA_PANEL[view.scene]}`}
         >
-          {popups.map((popup) => (
-            <span
-              key={popup.id}
-              className={`blitz-float border-2 px-3 py-1 text-base font-bold ${
-                popup.tone === "good"
-                  ? "border-emerald-200 bg-emerald-600 text-white"
-                  : popup.tone === "bad"
-                    ? "border-rose-200 bg-rose-700 text-white"
-                    : "border-amber-100 bg-amber-400 text-slate-950"
-              }`}
-            >
-              {popup.text}
-            </span>
-          ))}
-        </div>
-        <div className="min-h-[6rem] break-words font-sans text-lg font-semibold leading-relaxed text-white sm:text-xl">
-          <MathText key={view.serial} text={card.question.prompt} />
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {card.options.map((option, index) => {
-            const isCorrect = reveal !== null && index === card.correctIndex;
-            const isWrong = reveal !== null && reveal.chosen === index && index !== card.correctIndex;
-            const style = isCorrect
-              ? "border-emerald-200 bg-emerald-700"
-              : isWrong
-                ? "border-rose-200 bg-rose-700"
-                : reveal
-                  ? "border-slate-800 bg-slate-900/95 opacity-50"
-                  : "border-slate-700 bg-slate-900/95 hover:border-white/60";
-            return (
-              <button
-                key={`${view.serial}-${index}`}
-                type="button"
-                onMouseDown={keepFocus}
-                onClick={() => onAnswer(index)}
-                aria-disabled={reveal !== null}
-                className={`flex min-h-[4rem] cursor-pointer select-none items-center gap-3 rounded-xl border-2 p-3.5 text-left text-white transition-transform duration-75 active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${style}`}
+          <div
+            className="pointer-events-none absolute inset-x-0 -top-4 z-20 flex flex-wrap justify-center gap-2"
+            aria-live="polite"
+          >
+            {popups.map((popup) => (
+              <span
+                key={popup.id}
+                className={`blitz-float border-2 px-3 py-1 text-base font-bold ${
+                  popup.tone === "good"
+                    ? "border-emerald-200 bg-emerald-600 text-white"
+                    : popup.tone === "bad"
+                      ? "border-rose-200 bg-rose-700 text-white"
+                      : "border-amber-100 bg-amber-400 text-slate-950"
+                }`}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-slate-400 bg-slate-950 text-sm font-bold">
-                  {isCorrect ? "✓" : isWrong ? "✕" : OPTION_LETTERS[index]}
-                </span>
-                <span className="min-w-0 flex-1 break-words font-sans text-base font-medium">
-                  <MathText text={option} />
-                </span>
-                <kbd className="hidden text-xs text-slate-400 sm:block">{index + 1}</kbd>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                {popup.text}
+              </span>
+            ))}
+          </div>
+          <div className="min-h-[6rem] break-words font-sans text-lg font-semibold leading-relaxed text-white sm:text-xl">
+            <MathText key={view.serial} text={card.question.prompt} />
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {card.options.map((option, index) => {
+              const isCorrect = reveal !== null && index === card.correctIndex;
+              const isWrong = reveal !== null && reveal.chosen === index && index !== card.correctIndex;
+              const style = isCorrect
+                ? "border-emerald-200 bg-emerald-700"
+                : isWrong
+                  ? "border-rose-200 bg-rose-700"
+                  : reveal
+                    ? "border-slate-800 bg-slate-900/95 opacity-50"
+                    : "border-slate-700 bg-slate-900/95 hover:border-white/60";
+              return (
+                <button
+                  key={`${view.serial}-${index}`}
+                  type="button"
+                  onMouseDown={keepFocus}
+                  onClick={() => onAnswer(index)}
+                  aria-disabled={reveal !== null}
+                  className={`flex min-h-[4rem] cursor-pointer select-none items-center gap-3 rounded-xl border-2 p-3.5 text-left text-white transition-transform duration-75 active:translate-y-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${style}`}
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-slate-400 bg-slate-950 text-sm font-bold">
+                    {isCorrect ? "✓" : isWrong ? "✕" : OPTION_LETTERS[index]}
+                  </span>
+                  <span className="min-w-0 flex-1 break-words font-sans text-base font-medium">
+                    <MathText text={option} />
+                  </span>
+                  <kbd className="hidden text-xs text-slate-400 sm:block">{index + 1}</kbd>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
