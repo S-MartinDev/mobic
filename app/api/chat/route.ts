@@ -402,7 +402,10 @@ export async function POST(req: Request) {
     return fail("BAD_REQUEST", "Invalid JSON body.", 400);
   }
 
-  const { messages, subject } = body ?? {};
+  const { messages } = body ?? {};
+const rawSub = String(body?.subject ?? "").trim().toLowerCase();
+const subject = (SUBJECTS.find((s) => s.toLowerCase() === rawSub || s.toLowerCase().startsWith(rawSub.slice(0, 4))) ?? body?.subject) as Subject;
+
   const marks = Math.max(0, Math.min(Number(body?.marks) || 0, 20));
   if (!SUBJECTS.includes(subject) || !Array.isArray(messages))
     return fail("BAD_REQUEST", "Invalid subject or messages.", 400);
