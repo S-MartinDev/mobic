@@ -510,10 +510,10 @@ export async function POST(req: Request) {
     const parsed = parseExaminer(res.text ?? "");
     const data =
       parsed && shapeReply(forceMarking ? "marking" : parsed.intent, parsed.data, marksIn(latest) || marks);
-        const d = data as unknown as Record<string, unknown>;
+           if (!data) return fail("BAD_RESPONSE", "The examiner's reply was malformed. Please try again.", 502);
+    const d = data as unknown as Record<string, unknown>;
     const reply = [d.finalAnswer, d.answer, d.explanation, d.summary, ...(Array.isArray(d.steps) ? d.steps : [])].filter((v): v is string => typeof v === "string" && v.trim().length > 0).join("\n\n");
 
-      const reply = [data.finalAnswer, data.explanation, ...(Array.isArray(data.steps) ? data.steps : [])].filter((v) => typeof v === "string" && v.trim()).join("\n\n");
     return NextResponse.json({ ok: true, model: usedModel, data, reply });
   } catch (e) {
     if (isRateLimit(e)) {
