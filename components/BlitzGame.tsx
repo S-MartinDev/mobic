@@ -29,6 +29,7 @@ export interface BlitzGameProps {
 /* ---------- Types and constants ---------- */
 
 type SceneKey = "biology" | "chemistry" | "mathematics";
+type BackdropKey = SceneKey | "day" | "night";
 type Mode = "sprint" | "sudden";
 type Screen = "lobby" | "countdown" | "playing" | "results";
 type PopupTone = "good" | "bad" | "bonus";
@@ -140,14 +141,14 @@ const COUNTDOWN_STEP_MS = 225;
 const COUNTDOWN_LABELS: readonly string[] = ["3", "2", "1", "GO!"];
 const OPTION_LETTERS: readonly string[] = ["A", "B", "C", "D"];
 
-const MODE_META: Record<Mode, { label: string; rules: string[] }> = {
+const MODE_META: Record<Mode, { label: string; rule: string }> = {
   sprint: {
     label: "60s Sprint",
-    rules: ["60.0s on the clock", "Correct: 100 × multiplier, +2.0s (max 60)", "Wrong: streak reset, -3.0s"],
+    rule: "Start with 60s. +2s per hit, -3s per miss, streak multiplier.",
   },
   sudden: {
-    label: "Sudden Death",
-    rules: ["10.0s per question, 3 lives", "Correct: 100 × multiplier, up to +50 speed", "Wrong or timeout: lose a life"],
+    label: "Sudden Death (3 Lives)",
+    rule: "10s per question, 3 lives (♥♥♥). Miss or timeout loses a life.",
   },
 };
 
@@ -158,6 +159,9 @@ const BUTTON_BASE =
   "disabled:active:translate-y-0 disabled:active:border-b-4";
 
 const PANEL = "border-2 border-slate-600 bg-slate-950/90 backdrop-blur-md shadow-[4px_4px_0_0_rgba(0,0,0,0.6)]";
+
+// bg-slate-950/[0.92] is the /92 opacity written so that Tailwind v3 and v4 both generate it.
+const SUMMARY_CARD = "rounded-xl border border-slate-800 bg-slate-950/[0.92] p-4 backdrop-blur-md";
 
 /* ---------- Question bank adapter ---------- */
 
@@ -644,7 +648,7 @@ const SCENE_META: Record<
   biology: {
     label: "Biology",
     blurb: "Cells, DNA and physiology",
-    selected: "border-sky-300 bg-sky-950",
+    selected: "border-sky-300 bg-sky-950 ring-2 ring-sky-300 shadow-[0_0_20px_rgba(125,211,252,0.65)]",
     accent: "text-sky-300",
     icon: [
       "EE.....RR",
@@ -662,7 +666,7 @@ const SCENE_META: Record<
   chemistry: {
     label: "Chemistry",
     blurb: "Bonding, moles and mechanisms",
-    selected: "border-emerald-300 bg-emerald-950",
+    selected: "border-emerald-300 bg-emerald-950 ring-2 ring-emerald-300 shadow-[0_0_20px_rgba(110,231,183,0.65)]",
     accent: "text-emerald-300",
     icon: [
       "..WWWWW..",
@@ -680,7 +684,7 @@ const SCENE_META: Record<
   mathematics: {
     label: "Mathematics",
     blurb: "Pure, calculus and series",
-    selected: "border-amber-300 bg-amber-950",
+    selected: "border-amber-300 bg-amber-950 ring-2 ring-amber-300 shadow-[0_0_20px_rgba(252,211,77,0.65)]",
     accent: "text-amber-300",
     icon: [
       "AAAAAAAAA",
@@ -777,6 +781,13 @@ function pixelLine(
   }
 }
 
+function pixelDisc(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string): void {
+  for (let row = -radius; row <= radius; row += 1) {
+    const half = Math.floor(Math.sqrt(radius * radius - row * row));
+    block(ctx, x - half, y + row, half * 2 + 1, 1, color);
+  }
+}
+
 function hexToRgb(hex: string): [number, number, number] {
   const value = parseInt(hex.slice(1), 16);
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
@@ -814,6 +825,138 @@ function paintGrid(
 ): void {
   for (let x = 0; x < width; x += step) block(ctx, x, 0, 1, height, x % (step * 5) === 0 ? major : minor);
   for (let y = 0; y < height; y += step) block(ctx, 0, y, width, 1, y % (step * 5) === 0 ? major : minor);
+}
+
+/* ---------- Menu landscape scene ---------- */
+
+function isDaytime(): boolean {
+  const hour = new Date().getHours();
+  return hour >= 6 && hour < 19;
+}
+
+function createLandscapeScene(night: boolean): PixelScene {
+  const random = seededRandom(night ? 1969 : 600);
+  const stars = Array.from({ length: 120 }, () => ({
+    x: random(),
+    y: random() * 0.68,
+    rate: 0.6 + random() * 1.8,
+    phase: random() * Math.PI * 2,
+    big: random() > 0.9,
+  }));
+  const clouds = Array.from({ length: 5 }, (_, i) => ({
+    x: random(),
+    y: 0.07 + i * 0.075,
+    speed: 2 + random() * 3,
+    width: 22 + Math.floor(random() * 22),
+  }));
+  const birds = Array.from({ length: 9 }, () => ({
+    x: random(),
+    y: 0.08 + random() * 0.38,
+    speed: 9 + random() * 12,
+    phase: random() * 10,
+    size: random() > 0.65 ? 2 : 1,
+  }));
+  const birdFrames = [
+    ["X.....X", ".X...X.", "..XXX..", "...X..."],
+    [".......", "..XXX..", ".X.X.X.", "X.....X"],
+  ].map((rows) => makeSprite(7, 4, (ctx) => pixelRows(ctx, rows, 0, 0, { X: "#3b1f2b" })));
+  const hills = [
+    { base: 0.68, amplitude: 0.07, cycles: 1.6, phase: 0.4, day: ["#8a9a6a", "#c8c48a"], night: ["#14213f", "#27406b"] },
+    { base: 0.77, amplitude: 0.06, cycles: 2.3, phase: 2.1, day: ["#4d7c46", "#86a85a"], night: ["#0c1530", "#1c2e52"] },
+    { base: 0.87, amplitude: 0.045, cycles: 1.4, phase: 4.2, day: ["#235038", "#3f7a49"], night: ["#050a18", "#101c36"] },
+  ];
+
+  return {
+    paintBase: (ctx, width, height) => {
+      paintDitherGradient(
+        ctx,
+        width,
+        height,
+        night
+          ? ["#02030a", "#050a1f", "#081231", "#0e1c45", "#172a57"]
+          : ["#4f7fb5", "#8aa9c9", "#f2b8a0", "#f8a46b", "#fbbf61", "#fde39a"],
+      );
+      const radius = Math.max(9, Math.round(Math.min(width, height) * 0.07));
+      if (night) {
+        const moonX = Math.round(width * 0.84);
+        const moonY = Math.round(height * 0.2);
+        // Crescent: a full disc minus an offset disc.
+        for (let y = -radius; y <= radius; y += 1) {
+          for (let x = -radius; x <= radius; x += 1) {
+            const inside = Math.hypot(x, y) <= radius;
+            const shadow = Math.hypot(x - radius * 0.5, y + radius * 0.25) <= radius * 0.9;
+            if (inside && !shadow) block(ctx, moonX + x, moonY + y, 1, 1, "#fef3c7");
+          }
+        }
+      } else {
+        const sunX = Math.round(width * 0.17);
+        const sunY = Math.round(height * 0.65);
+        pixelDisc(ctx, sunX, sunY, radius * 3, "rgba(254,240,138,0.18)");
+        pixelDisc(ctx, sunX, sunY, radius * 2, "rgba(254,240,138,0.35)");
+        pixelDisc(ctx, sunX, sunY, Math.round(radius * 1.4), "#fef08a");
+      }
+      for (const hill of hills) {
+        const [fill, rim] = night ? hill.night : hill.day;
+        for (let x = 0; x < width; x += 1) {
+          const angle = (x / width) * Math.PI * 2 * hill.cycles;
+          const wave = 0.7 * Math.sin(angle + hill.phase) + 0.3 * Math.sin(angle * 2.7 + hill.phase * 1.7);
+          const y = Math.round(height * (hill.base + hill.amplitude * wave));
+          block(ctx, x, y, 1, height - y, fill);
+          block(ctx, x, y, 1, 2, rim);
+        }
+      }
+      // Small pine trees along the foot of the nearest hill.
+      const treeRandom = seededRandom(77);
+      for (let x = 6; x < width; x += 11 + Math.floor(treeRandom() * 24)) {
+        const y = Math.round(height * (0.93 + treeRandom() * 0.05));
+        for (let tier = 0; tier < 8; tier += 1) {
+          const half = Math.floor(tier / 2) + (tier % 2);
+          block(ctx, x - half, y + tier, half * 2 + 1, 1, night ? "#02050d" : "#143524");
+        }
+        block(ctx, x, y + 8, 1, 3, night ? "#02050d" : "#3f2a1d");
+      }
+    },
+    draw: (ctx, width, height, time) => {
+      if (night) {
+        for (const star of stars) {
+          ctx.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin(time * star.rate + star.phase));
+          const x = star.x * width;
+          const y = star.y * height;
+          // Keep the sky around the moon clear.
+          if (Math.hypot(x - width * 0.84, y - height * 0.2) < Math.min(width, height) * 0.12) continue;
+          block(ctx, x, y, 1, 1, "#f8fafc");
+          if (star.big) {
+            block(ctx, x - 1, y, 3, 1, "#bae6fd");
+            block(ctx, x, y - 1, 1, 3, "#bae6fd");
+          }
+        }
+        ctx.globalAlpha = 1;
+        const shot = time % 7;
+        if (shot < 0.8) {
+          const x = width * 0.15 + shot * width * 0.3;
+          const y = height * 0.08 + shot * height * 0.12;
+          pixelLine(ctx, x - 14, y - 6, x, y, 1, "#93c5fd");
+          block(ctx, x, y, 2, 2, "#ffffff");
+        }
+        return;
+      }
+      for (const cloud of clouds) {
+        const span = width + cloud.width * 2;
+        const x = wrap(cloud.x * span + time * cloud.speed, span) - cloud.width;
+        const y = cloud.y * height;
+        block(ctx, x, y, cloud.width, 4, "#fff1dc");
+        block(ctx, x + 5, y - 3, Math.round(cloud.width * 0.5), 3, "#fff1dc");
+        block(ctx, x + 3, y + 4, cloud.width - 6, 2, "#f6c7a8");
+      }
+      for (const bird of birds) {
+        const span = width + 40;
+        const x = wrap(bird.x * span + time * bird.speed, span) - 20;
+        const y = bird.y * height + Math.sin(time * 1.5 + bird.phase) * 4;
+        const frame = birdFrames[Math.floor(time * 4 + bird.phase) % 2];
+        ctx.drawImage(frame, Math.round(x), Math.round(y), 7 * bird.size, 4 * bird.size);
+      }
+    },
+  };
 }
 
 /* ---------- Biology scene ---------- */
@@ -1260,7 +1403,8 @@ const MATH_GLYPHS: ReadonlyArray<{ tex: string; x: number; y: number; size: numb
   { tex: "\\pi", x: 22, y: 0.2, size: 30, tone: "text-slate-300" },
 ];
 
-function createScene(key: SceneKey): PixelScene {
+function createScene(key: BackdropKey): PixelScene {
+  if (key === "day" || key === "night") return createLandscapeScene(key === "night");
   if (key === "biology") return createBiologyScene();
   if (key === "chemistry") return createChemistryScene();
   return createMathScene();
@@ -1269,13 +1413,16 @@ function createScene(key: SceneKey): PixelScene {
 const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
   subject,
   intensity,
+  isMenu,
   className,
 }: {
   subject: BlitzSubject | SceneKey;
   intensity: number;
+  isMenu: boolean;
   className: string;
 }) {
-  const sceneKey = classifyScene(String(subject)) ?? "biology";
+  const [daytime, setDaytime] = useState(isDaytime);
+  const sceneKey: BackdropKey = isMenu ? (daytime ? "day" : "night") : (classifyScene(String(subject)) ?? "biology");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glyphRefs = useRef<Array<HTMLDivElement | null>>([]);
   const intensityRef = useRef(intensity);
@@ -1285,6 +1432,14 @@ const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
   useEffect(() => {
     intensityRef.current = intensity;
   }, [intensity]);
+
+  // Re-check the local clock so the menu changes over at 06:00 and 19:00.
+  useEffect(() => {
+    const check = () => setDaytime(isDaytime());
+    check();
+    const timer = window.setInterval(check, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -1418,12 +1573,13 @@ function Lobby({
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-2">
       <section className={`${PANEL} p-3`}>
         <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-300">1. Subject</h2>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-3">
           {SCENES.map((subj) => {
             const meta = SCENE_META[subj];
             const best = records[subj][mode];
             const active = subj === selectedSubject;
             const count = bankCountFor(subj);
+            const total = count > 0 ? count : questionsFor(subj).length;
             return (
               <button
                 key={subj}
@@ -1431,29 +1587,28 @@ function Lobby({
                 aria-pressed={active}
                 onMouseDown={keepFocus}
                 onClick={() => setSelectedSubject(subj)}
-                className={`${BUTTON_BASE} relative z-20 flex min-w-0 flex-col items-center gap-1 p-2 text-center ${
-                  active ? meta.selected : "border-slate-700 bg-slate-900 hover:border-slate-400"
+                className={`${BUTTON_BASE} relative z-20 flex min-w-0 flex-col items-center gap-1 rounded-lg p-2 text-center sm:p-3 ${
+                  active
+                    ? meta.selected
+                    : "border-slate-500 bg-slate-900 shadow-[0_3px_0_0_rgba(0,0,0,0.8)] hover:border-white hover:bg-slate-800"
                 }`}
               >
-                <PixelSprite rows={meta.icon} palette={meta.palette} className="h-8 w-8" />
+                <PixelSprite rows={meta.icon} palette={meta.palette} className="h-9 w-9" />
                 <span className={`text-[10px] tracking-normal sm:text-base ${meta.accent}`}>{meta.label}</span>
                 <span className="hidden font-sans text-xs font-medium normal-case tracking-normal text-slate-300 sm:block">
                   {meta.blurb}
                 </span>
                 <span className="text-[10px] tracking-normal text-white sm:text-xs">
-                  {count > 0
-                    ? `${count} question${count === 1 ? "" : "s"}`
-                    : `${questionsFor(subj).length} starters`}
+                  {total} {count > 0 ? "question" : "starter question"}
+                  {total === 1 ? "" : "s"}
                 </span>
-                <span className="flex w-full flex-col justify-center border-t-2 border-slate-700 pt-1 text-[10px] tracking-normal text-slate-400 sm:flex-row sm:gap-3 sm:text-xs">
-                  <span>
-                    Best <strong className="tabular-nums text-amber-300">{best.score}</strong>
-                  </span>
+                <span className="flex w-full flex-col items-center border-t-2 border-slate-600 pt-1 text-[10px] tracking-normal text-slate-300 sm:text-xs">
+                  <span>Personal Best</span>
+                  <strong className="text-base tabular-nums text-amber-300">{best.score}</strong>
                   <span>
                     Streak <strong className="tabular-nums text-emerald-300">{best.streak}</strong>
                   </span>
                 </span>
-                {active && <span className="bg-white px-1 text-[9px] text-slate-950">Selected</span>}
               </button>
             );
           })}
@@ -1462,7 +1617,7 @@ function Lobby({
 
       <section className={`${PANEL} p-3`}>
         <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-300">2. Mode</h2>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {MODES.map((key) => (
             <button
               key={key}
@@ -1470,28 +1625,18 @@ function Lobby({
               aria-pressed={key === mode}
               onMouseDown={keepFocus}
               onClick={() => onMode(key)}
-              className={`${BUTTON_BASE} relative z-20 flex min-w-0 flex-col items-start gap-0.5 p-2 text-left ${
-                key === mode ? "border-white bg-slate-800" : "border-slate-700 bg-slate-900 hover:border-slate-400"
+              className={`${BUTTON_BASE} relative z-20 flex min-w-0 flex-col items-start gap-1 rounded-lg p-3 text-left ${
+                key === mode
+                  ? "border-amber-300 bg-slate-800 ring-2 ring-amber-300 shadow-[0_0_20px_rgba(252,211,77,0.6)]"
+                  : "border-slate-500 bg-slate-900 shadow-[0_3px_0_0_rgba(0,0,0,0.8)] hover:border-white hover:bg-slate-800"
               }`}
             >
-              <span className="flex w-full flex-wrap items-center justify-between gap-1 text-xs text-white sm:text-base">
+              <span className={`text-sm sm:text-base ${key === mode ? "text-amber-300" : "text-white"}`}>
                 {MODE_META[key].label}
-                {key === "sudden" && (
-                  <span className="flex gap-1" role="img" aria-label="3 lives">
-                    {Array.from({ length: MAX_LIVES }, (_, i) => (
-                      <PixelSprite key={i} rows={HEART_ROWS} palette={{ X: "#fb7185" }} className="h-3 w-3" />
-                    ))}
-                  </span>
-                )}
               </span>
-              {MODE_META[key].rules.map((rule) => (
-                <span
-                  key={rule}
-                  className="font-sans text-[11px] font-medium normal-case tracking-normal text-slate-300 sm:text-xs"
-                >
-                  {rule}
-                </span>
-              ))}
+              <span className="font-sans text-[11px] font-medium normal-case tracking-normal text-slate-200 sm:text-xs">
+                {MODE_META[key].rule}
+              </span>
             </button>
           ))}
         </div>
@@ -1501,7 +1646,7 @@ function Lobby({
         type="button"
         onMouseDown={keepFocus}
         onClick={onStart}
-        className={`${BUTTON_BASE} relative z-20 mx-auto w-full max-w-md border-amber-200 bg-amber-400 py-3 text-xl text-slate-950 hover:bg-amber-300`}
+        className={`${BUTTON_BASE} relative z-20 mx-auto w-full max-w-md rounded-lg border-amber-200 bg-amber-400 py-3 text-xl text-slate-950 hover:bg-amber-300`}
       >
         Start Blitz
       </button>
@@ -1664,9 +1809,9 @@ function Results({
     ["Avg speed", summary.averageSeconds === null ? "—" : `${summary.averageSeconds.toFixed(2)}s`],
   ];
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <section className={`${PANEL} flex flex-col items-center gap-3 p-5 text-center`}>
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+      <section className={`${SUMMARY_CARD} flex flex-col items-center gap-3 text-center`}>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-300">
           {SCENE_META[summary.scene].label} · {MODE_META[summary.mode].label}
         </p>
         {summary.newBest && (
@@ -1680,14 +1825,14 @@ function Results({
           </div>
         )}
         <div>
-          <span className="text-xs uppercase text-slate-400">Final score</span>
+          <span className="text-xs uppercase text-slate-300">Final score</span>
           <strong className="block text-6xl tabular-nums text-amber-300">{summary.score}</strong>
-          <span className="text-xs text-slate-400">Previous best: {summary.previousBest}</span>
+          <span className="text-xs text-slate-300">Previous best: {summary.previousBest}</span>
         </div>
         <dl className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
           {stats.map(([label, value]) => (
-            <div key={label} className="border-2 border-slate-700 bg-slate-900 p-3">
-              <dt className="text-[11px] uppercase text-slate-400">{label}</dt>
+            <div key={label} className="rounded-lg border border-slate-800 bg-slate-900 p-3">
+              <dt className="text-[11px] uppercase text-slate-300">{label}</dt>
               <dd className="text-xl font-bold tabular-nums text-white">{value}</dd>
             </div>
           ))}
@@ -1697,7 +1842,7 @@ function Results({
             type="button"
             onMouseDown={keepFocus}
             onClick={onReplay}
-            className={`${BUTTON_BASE} border-amber-200 bg-amber-400 py-3 text-lg text-slate-950 hover:bg-amber-300`}
+            className={`${BUTTON_BASE} rounded-lg border-amber-200 bg-amber-400 py-3 text-lg text-slate-950 hover:bg-amber-300`}
           >
             Play Again (Enter)
           </button>
@@ -1705,50 +1850,52 @@ function Results({
             type="button"
             onMouseDown={keepFocus}
             onClick={onMenu}
-            className={`${BUTTON_BASE} border-slate-400 bg-slate-800 py-3 text-lg text-white hover:bg-slate-700`}
+            className={`${BUTTON_BASE} rounded-lg border-slate-400 bg-slate-800 py-3 text-lg text-white hover:bg-slate-700`}
           >
             Change Subject / Mode
           </button>
         </div>
       </section>
 
-      <section className={`${PANEL} p-4 sm:p-5`}>
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-slate-300">
+      <div className={SUMMARY_CARD}>
+        <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-slate-200">
           Missed questions ({summary.missed.length})
         </h2>
-        {summary.missed.length === 0 ? (
-          <p className="font-sans text-slate-200">No missed questions this round.</p>
-        ) : (
-          <ol className="flex flex-col gap-3">
-            {summary.missed.map((item) => (
-              <li key={item.key} className="border-2 border-slate-700 bg-slate-900 p-4">
-                <p className="text-[11px] font-bold uppercase text-slate-400">{item.topic}</p>
-                <div className="mt-1 break-words font-sans text-base font-semibold text-white">
-                  <MathText text={item.prompt} />
-                </div>
-                <div className="mt-3 grid gap-2 font-sans text-sm sm:grid-cols-2">
-                  <div className="min-w-0 border-l-4 border-rose-500 bg-rose-950 p-2 text-rose-100">
-                    <span className="block text-xs font-bold uppercase text-rose-300">Your answer</span>
-                    {item.chosen === null ? "Timed out" : <MathText text={item.chosen} />}
-                  </div>
-                  <div className="min-w-0 border-l-4 border-emerald-500 bg-emerald-950 p-2 text-emerald-100">
-                    <span className="block text-xs font-bold uppercase text-emerald-300">Correct answer</span>
-                    <MathText text={item.correct} />
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onAskAI?.(buildTutorPrompt(summary.scene, item))}
-                  disabled={!onAskAI}
-                  className={`${BUTTON_BASE} mt-3 border-cyan-200 bg-cyan-800 px-4 py-2 text-sm text-white hover:bg-cyan-700`}
-                >
-                  Ask AI Why
-                </button>
-              </li>
-            ))}
-          </ol>
+        {summary.missed.length === 0 && (
+          <p className="mt-2 font-sans text-slate-200">No missed questions this round.</p>
         )}
-      </section>
+      </div>
+
+      {summary.missed.length > 0 && (
+        <ol className="flex flex-col gap-3">
+          {summary.missed.map((item) => (
+            <li key={item.key} className={SUMMARY_CARD}>
+              <p className="text-[11px] font-bold uppercase text-slate-400">{item.topic}</p>
+              <div className="mt-1 break-words font-sans text-base font-semibold leading-relaxed text-white">
+                <MathText text={item.prompt} />
+              </div>
+              <div className="mt-3 grid gap-2 font-sans text-sm sm:grid-cols-2">
+                <div className="min-w-0 break-words rounded-lg border border-rose-800 bg-rose-950 p-3 text-rose-100">
+                  <span className="block text-xs font-bold uppercase text-rose-300">Your answer</span>
+                  {item.chosen === null ? "Timed out" : <MathText text={item.chosen} />}
+                </div>
+                <div className="min-w-0 break-words rounded-lg border border-emerald-800 bg-emerald-950 p-3 text-emerald-100">
+                  <span className="block text-xs font-bold uppercase text-emerald-300">Correct answer</span>
+                  <MathText text={item.correct} />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onAskAI?.(buildTutorPrompt(summary.scene, item))}
+                disabled={!onAskAI}
+                className="mt-3 inline-flex cursor-pointer items-center rounded-full border border-cyan-300 bg-cyan-700 px-5 py-2 font-sans text-sm font-bold text-white transition-transform duration-75 hover:bg-cyan-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Ask AI Why
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -1788,6 +1935,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
   const [popups, setPopups] = useState<Popup[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [records, setRecords] = useState<Records>(emptyRecords);
+  const [resetArmed, setResetArmed] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1815,7 +1963,27 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
   useEffect(() => {
     rootRef.current?.focus({ preventScroll: true });
     scrollRef.current?.scrollTo({ top: 0 });
+    setResetArmed(false);
   }, [screen]);
+
+  // The reset confirmation expires if it is not pressed a second time.
+  useEffect(() => {
+    if (!resetArmed) return;
+    const timer = window.setTimeout(() => setResetArmed(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [resetArmed]);
+
+  const resetHighScores = useCallback(() => {
+    if (!resetArmed) {
+      setResetArmed(true);
+      return;
+    }
+    const cleared = emptyRecords();
+    recordsRef.current = cleared;
+    setRecords(cleared);
+    writeStorage(RECORDS_KEY, JSON.stringify(cleared));
+    setResetArmed(false);
+  }, [resetArmed]);
 
   const publish = useCallback(() => {
     const run = runRef.current;
@@ -2131,7 +2299,8 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
   }, [screen, answer, backToLobby, onClose, startCountdown]);
 
   const intensity = screen === "playing" && view ? multiplierFor(view.streak) : 1;
-  const topButton = `${BUTTON_BASE} border-slate-500 bg-slate-900 px-3 py-1.5 text-xs text-white hover:bg-slate-800`;
+  const menuButton = `${BUTTON_BASE} rounded-lg px-3 py-1.5 text-[11px] text-white sm:text-xs`;
+  const neutralButton = `${menuButton} border-slate-500 bg-slate-900 hover:bg-slate-800`;
 
   return (
     <div
@@ -2149,36 +2318,65 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
       <PixelSubjectBackdrop
         subject={selectedSubject}
         intensity={intensity}
+        isMenu={screen === "lobby"}
         className="fixed inset-0 z-0 h-full w-full pointer-events-none"
       />
 
       <div ref={scrollRef} className="relative z-10 flex h-dvh w-full flex-col justify-between overflow-y-auto px-4 py-3">
-        <header className={`${PANEL} mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-2 px-3 py-2`}>
+        <header
+          className={`${PANEL} mx-auto flex w-full max-w-4xl shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2`}
+        >
           <div className="flex items-center gap-2">
             <PixelSprite rows={BOLT_ROWS} palette={{ Y: "#fbbf24" }} className="h-7 w-6" />
             <h1 className="text-xl font-black uppercase tracking-[0.25em] text-white">Blitz</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <nav className="flex flex-wrap items-center gap-2" aria-label="Blitz menu">
             <button
               type="button"
               onMouseDown={keepFocus}
               onClick={audio.toggleMute}
               aria-pressed={!audio.muted}
-              className={topButton}
+              className={neutralButton}
             >
-              {audio.muted ? "Muted" : "Sound ON"}
+              {audio.muted ? "Sound OFF" : "Sound ON"}
             </button>
-            {screen !== "lobby" && (
-              <button type="button" onMouseDown={keepFocus} onClick={backToLobby} className={topButton}>
-                Menu
-              </button>
+            {screen === "lobby" ? (
+              <>
+                <button
+                  type="button"
+                  onMouseDown={keepFocus}
+                  onClick={resetHighScores}
+                  className={
+                    resetArmed ? `${menuButton} border-rose-200 bg-rose-700 hover:bg-rose-600` : neutralButton
+                  }
+                >
+                  {resetArmed ? "Confirm Reset?" : "Reset High Scores"}
+                </button>
+                {onClose && (
+                  <button type="button" onMouseDown={keepFocus} onClick={onClose} className={neutralButton}>
+                    ← Back to Mobic AI
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <button type="button" onMouseDown={keepFocus} onClick={backToLobby} className={neutralButton}>
+                  Menu
+                </button>
+                {onClose && (
+                  <button
+                    type="button"
+                    onMouseDown={keepFocus}
+                    onClick={onClose}
+                    aria-label="Close Blitz"
+                    className={neutralButton}
+                  >
+                    ✕
+                  </button>
+                )}
+              </>
             )}
-            {onClose && (
-              <button type="button" onMouseDown={keepFocus} onClick={onClose} aria-label="Close Blitz" className={topButton}>
-                ✕
-              </button>
-            )}
-          </div>
+          </nav>
         </header>
 
         <main className="my-auto w-full shrink-0 py-2">
@@ -2211,7 +2409,7 @@ export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
             <span key={countStep} className="blitz-pop text-7xl font-black text-amber-300">
               {COUNTDOWN_LABELS[countStep]}
             </span>
-            <span className="text-xs uppercase tracking-[0.2em] text-slate-300">
+            <span className="text-center text-xs uppercase tracking-[0.2em] text-slate-300">
               {SCENE_META[selectedSubject].label} · {MODE_META[mode].label}
             </span>
           </div>
