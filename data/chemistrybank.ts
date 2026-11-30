@@ -1,6 +1,10 @@
 import type { ExamQuestion } from "./biologybank";
 
-export const CHEMISTRY_BANK: ExamQuestion[] = [
+export interface ChemistryQuestion extends ExamQuestion {
+  papers?: ("Paper 1" | "Paper 2" | "Paper 3")[];
+}
+
+export const CHEMISTRY_BANK: ChemistryQuestion[] = [
   {
     id: "chem-3.1-01",
     subject: "chemistry",
@@ -14,6 +18,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "It takes account of the **relative abundances** of the isotopes. (1)",
       "Ignore: Reference to the mass number alone."
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-02",
@@ -30,6 +35,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: **24.3**, to $3$ significant figures. (1)",
       "Ignore: Units."
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-03",
@@ -45,6 +51,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Ions with a smaller **mass-to-charge ratio** reach the detector first. (1)",
       "Ignore: Claims that heavier ions necessarily arrive first."
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-04",
@@ -62,6 +69,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: **47.5\\%** purity. (1)",
       "Ignore: Minor intermediate rounding."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-05",
@@ -78,6 +86,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Use the **mole ratio** to calculate the calcium carbonate content. (1)",
       "Ignore: Claims that the excess acid directly measures the carbonate."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-06",
@@ -93,6 +102,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A2: One valid explanation, such as **incomplete reaction**, **side reactions** or **loss during purification**. (1)",
       "Ignore: A reason that does not explain a lower isolated yield."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-07",
@@ -107,6 +117,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "High atom economy reduces **waste** and improves resource efficiency. (1)",
       "Reject: Confusion between atom economy and percentage yield."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-08",
@@ -122,6 +133,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: **100\\%** atom economy. (1)",
       "A2: All reactant atoms are incorporated into the desired product; no by-products form. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-09",
@@ -137,6 +149,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Three bonding pairs repel equally and arrange as far apart as possible. (1)",
       "Ignore: Reference to lone pairs on boron."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-10",
@@ -153,6 +166,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Water has two lone pairs, causing greater compression of its bond angle. (1)",
       "Ignore: Incorrect attribution of the difference to atomic mass."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-11",
@@ -168,6 +182,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "More energy is required to overcome intermolecular attractions in hydrogen fluoride. (1)",
       "Reject: Claim that covalent bonds within molecules are broken."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-12",
@@ -181,6 +196,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "**London dispersion forces** are present between all molecules. (1)",
       "They generally increase in strength with increasing electron-cloud size and **polarisability**. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-13",
@@ -197,6 +213,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "One valid systematic error, such as **heat loss** or **incomplete combustion**. (1)",
       "Ignore: Random reading uncertainty as the only systematic error."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-14",
@@ -213,6 +230,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M4: Correct multiplication giving $9614\\text{ J}$. (1)",
       "A1: **9.61 kJ**. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-15",
@@ -227,6 +245,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Formed from constituent elements in their **standard states** under standard conditions. (1)",
       "An element in its standard state has $\\Delta_fH^\\circ=0$. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-16",
@@ -244,6 +263,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: **$-891\\text{ kJ mol}^{-1}$**. (1)",
       "Ignore: Minor rounding."
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-17",
@@ -259,6 +279,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M3: Total bond enthalpy of bonds formed is $862\\text{ kJ mol}^{-1}$. (1)",
       "A1: **$-184\\text{ kJ mol}^{-1}$** using bonds broken minus bonds formed. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-18",
@@ -272,6 +293,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "The enthalpy change is independent of the reaction pathway. (1)",
       "Enthalpy depends only on the initial and final states because it is a **state function**. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-19",
@@ -287,6 +309,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M3: Correct moles of water formed, $0.0500\\text{ mol}$. (1)",
       "A1: **$-56.8\\text{ kJ mol}^{-1}$**, including negative sign. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-20",
@@ -301,6 +324,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Peak shifts towards higher energy while the total area remains constant. (1)",
       "A greater proportion of molecules has energy greater than or equal to the **activation energy**. (1)"
     ],
+    papers: ["Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-21",
@@ -314,6 +338,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Activation energy is the **minimum energy** required for a successful reaction. (1)",
       "Particles must collide with sufficient energy and suitable orientation. (1)"
     ],
+    papers: ["Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-22",
@@ -329,6 +354,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: Correct numerical answer, $0.0060$. (1)",
       "A1: Correct units, **$\\text{mol dm}^{-3}\\text{ s}^{-1}$**. (1)"
     ],
+    papers: ["Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-23",
@@ -343,6 +369,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Reactant concentrations have not yet significantly changed. (1)",
       "Minimises complications from product accumulation or reverse reactions. (1)"
     ],
+    papers: ["Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-24",
@@ -359,6 +386,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A2: First order with respect to **B**. (1)",
       "A3: Rate equation $\\text{rate}=k[A]^2[B]$ and overall third order. (1)"
     ],
+    papers: ["Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-25",
@@ -374,6 +402,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: Decreasing volume shifts equilibrium **left**, towards fewer gaseous moles. (1)",
       "A1: **$K_c$ remains constant** at constant temperature. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-26",
@@ -390,6 +419,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M4: Correct $K_c$ expression and substitution. (1)",
       "A1: **18.0**. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-27",
@@ -405,6 +435,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Increasing pressure shifts equilibrium **right**. (1)",
       "The right-hand side has fewer gaseous moles, opposing the pressure increase. (1)"
     ],
+    papers: ["Paper 1", "Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-28",
@@ -420,6 +451,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Dissociation involves one mole of an ionic solid forming gaseous ions. (1)",
       "Dissociation is **endothermic** and has the opposite sign. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-29",
@@ -438,6 +470,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M6: Lattice enthalpy of formation included, with correct gaseous ions and solid product. (1)",
       "Ignore: Missing state symbols if the species are otherwise unambiguous."
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-30",
@@ -454,6 +487,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Magnesium oxide has shorter interionic distances. (1)",
       "Stronger electrostatic attraction produces a more exothermic lattice enthalpy. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-31",
@@ -470,6 +504,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Gas expansion increases the volume available to particles. (1)",
       "The number of possible arrangements increases, so entropy increases. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-32",
@@ -486,6 +521,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: **$-49.2\\text{ kJ mol}^{-1}$**. (1)",
       "A1: Negative Gibbs free-energy change means the forward reaction is **feasible**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-33",
@@ -502,6 +538,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: Positive $\\Delta H$ and positive $\\Delta S$ gives feasibility at sufficiently high temperatures. (1)",
       "A1: Negative enthalpy and positive entropy is feasible at all temperatures, or positive enthalpy and negative entropy is infeasible at all temperatures. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-34",
@@ -519,6 +556,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M4: Correct recognition of third-order overall kinetics. (1)",
       "A1: Correct units, **$\\text{mol}^{-2}\\text{ dm}^{6}\\text{ s}^{-1}$**. (1)"
     ],
+    papers: ["Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-35",
@@ -535,6 +573,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M4: The exponential term increases as temperature increases. (1)",
       "A1: The **rate constant increases**. (1)"
     ],
+    papers: ["Paper 2", "Paper 3"],
   },
   {
     id: "chem-3.1-36",
@@ -551,6 +590,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: The right-hand side contains fewer gaseous moles. (1)",
       "A1: $K_p$ remains constant at constant temperature. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-37",
@@ -568,6 +608,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M5: Correct $K_p$ expression and substitution. (1)",
       "A1: **$0.0134\\text{ bar}^{-2}$**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-38",
@@ -584,6 +625,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Salt bridge and external circuit connect the half-cells. (1)",
       "SHE is assigned **$0.00\\text{ V}$**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-39",
@@ -600,6 +642,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: Zinc is the **anode**, where oxidation occurs. (1)",
       "A1: Copper is the **cathode**, where reduction occurs. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-40",
@@ -616,6 +659,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: Electrons flow through an external circuit, generating electrical energy. (1)",
       "A1: Reactants are supplied continuously and water is produced. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-41",
@@ -632,6 +676,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M4: Correct logarithmic calculation. (1)",
       "A1: **1.602**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-42",
@@ -648,6 +693,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M4: Correct hydrogen ion concentration. (1)",
       "A1: **pH 2.87**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-43",
@@ -665,6 +711,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: Water ionisation is **endothermic**, so $K_w$ increases with temperature. (1)",
       "A1: Neutrality still means equal hydrogen and hydroxide ion concentrations, but neutral pH decreases. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-44",
@@ -682,6 +729,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: **pH 4.63**. (1)",
       "A1: **Ethanoate ions** react with added hydrogen ions to form ethanoic acid. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.1-45",
@@ -699,6 +747,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M5: At half-neutralisation, $[\\ce{HA}]=[\\ce{A-}]$. (1)",
       "A1: **pH = pKa** at half-neutralisation. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-46",
@@ -712,6 +761,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Atomic radius generally **decreases** across the period. (1)",
       "First ionisation energy generally **increases** due to increasing nuclear attraction. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-47",
@@ -726,6 +776,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "The $3p$ electron is higher in energy and more shielded. (1)",
       "It is easier to remove, giving aluminium a lower first ionisation energy. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-48",
@@ -740,6 +791,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Oxygen has a pair of electrons in one $2p$ orbital, causing electron-electron repulsion. (1)",
       "An electron is easier to remove from oxygen, lowering its first ionisation energy. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-49",
@@ -755,6 +807,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Ionic radius increases and charge density decreases down the group. (1)",
       "Metallic bonding generally becomes weaker; irregularities reflect structural differences. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-50",
@@ -770,6 +823,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Correct magnesium equation: $\\ce{Mg + H2O -> MgO + H2}$. (1)",
       "Valid magnesium observation, such as a **bright white flame** and white solid. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-51",
@@ -786,6 +840,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "The lattice enthalpy change dominates the relative change in hydration enthalpy. (1)",
       "**Barium hydroxide** is more soluble than magnesium hydroxide. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-52",
@@ -801,6 +856,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Larger cations polarise the carbonate ion less strongly. (1)",
       "Correct equation: $\\ce{CaCO3(s) -> CaO(s) + CO2(g)}$. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-53",
@@ -815,6 +871,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Correct balanced equation and states. (1)",
       "Observation: **white precipitate**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-54",
@@ -829,6 +886,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Correct complex: **$\\ce{[Ag(NH3)2]+}$**. (1)",
       "Silver bromide requires concentrated ammonia because it is less readily dissolved. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-55",
@@ -844,6 +902,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Atomic radius and electron shielding increase down the group. (1)",
       "Attraction for the incoming electron decreases. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-56",
@@ -859,6 +918,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Recognises oxidising power decreases down Group $7$. (1)",
       "More reactive halogen gains electrons and oxidises the less reactive halide ions. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-57",
@@ -874,6 +934,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Iodide: **yellow precipitate**. (1)",
       "Correctly states silver iodide is insoluble in dilute ammonia. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-58",
@@ -890,6 +951,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Sulfuric acid is reduced to **sulfur dioxide**. (1)",
       "**Orange-brown bromine vapour** and choking fumes observed. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-59",
@@ -905,6 +967,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Iodide ions reduce sulfuric acid, reducing sulfur from **$+6$ to $-2$**. (1)",
       "Iodide ions are oxidised to **iodine**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-60",
@@ -919,6 +982,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Iodide ions are **oxidised** to iodine. (1)",
       "Chlorine is **reduced** to chloride ions. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-61",
@@ -935,6 +999,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Phosphorus and sulfur oxides are **acidic**. (1)",
       "Explains the trend using decreasing metallic character and increasing covalent character. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-62",
@@ -951,6 +1016,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Magnesium oxide is sparingly soluble. (1)",
       "Explains the difference in reaction vigour using solubility and extent of reaction. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-63",
@@ -966,6 +1032,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Recognises reaction with acids. (1)",
       "Recognises reaction with alkalis and identifies **amphoteric** behaviour. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-64",
@@ -981,6 +1048,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Identifies the oxides as **covalent non-metal oxides**. (1)",
       "Explains formation of acidic solutions through acid formation and increased hydrogen ion concentration. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-65",
@@ -996,6 +1064,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Each ligand donates a lone pair to the metal ion. (1)",
       "A **coordinate bond** forms through donation of both bonding electrons by the ligand. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-66",
@@ -1012,6 +1081,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Observed colour is complementary to the absorbed colour. (1)",
       "Different ligands change the energy gap and therefore the observed colour. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-67",
@@ -1028,6 +1098,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Colour changes to **deep blue**. (1)",
       "Four water ligands are replaced and coordination number remains $6$. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-68",
@@ -1044,6 +1115,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Iron(III): **brown precipitate**. (1)",
       "Iron(II) hydroxide is oxidised by oxygen to iron(III) hydroxide. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-69",
@@ -1061,6 +1133,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Iron(III): **brown precipitate**. (1)",
       "Iron(III): precipitate remains insoluble in excess ammonia. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-70",
@@ -1077,6 +1150,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Recognises formation of insoluble metal-containing precipitates. (1)",
       "Recognises carbonate ion acting as a base in the reaction. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-71",
@@ -1094,6 +1168,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Correctly assigns oxidation states $+2$ and $+3$. (1)",
       "Explains that different numbers of electrons can be lost, producing variable oxidation states. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-72",
@@ -1110,6 +1185,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Homogeneous catalysis involves catalyst and reactants in the **same phase**. (1)",
       "Heterogeneous catalysis involves catalyst and reactants in **different phases**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-73",
@@ -1126,6 +1202,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "As manganese(II) accumulates, the reaction rate increases. (1)",
       "Adding manganese(II) initially removes or shortens the induction period. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-74",
@@ -1143,6 +1220,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M1: Initially low manganese(II) concentration causes a slow reaction. (1)",
       "A1: Increasing manganese(II) concentration accelerates the reaction. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-75",
@@ -1160,6 +1238,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Iron(III): **brown precipitate**. (1)",
       "Identifies chromium(III) hydroxide as **amphoteric**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-76",
@@ -1177,6 +1256,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Iron(III): **brown precipitate**. (1)",
       "Chromium(III), iron(II) and iron(III) precipitates remain insoluble in excess ammonia. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-77",
@@ -1194,6 +1274,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Identifies chromium(III) as **grey-green** and soluble in excess sodium hydroxide. (1)",
       "Uses excess ammonia to identify copper(II) through formation of a **deep blue solution**. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-78",
@@ -1210,6 +1291,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "Zinc(II) has a full **$3d^{10}$ subshell**. (1)",
       "No $d-d$ transitions occur, so zinc(II) solutions are colourless. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-79",
@@ -1227,6 +1309,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "A1: Geometry changes from **octahedral to tetrahedral**. (1)",
       "A1: Different ligand-field splitting changes the wavelength absorbed. (1)"
     ],
+    papers: ["Paper 1", "Paper 3"],
   },
   {
     id: "chem-3.2-80",
@@ -1245,7 +1328,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
       "M1: Correct balanced ionic equation for iron(III) hydroxide formation. (1)",
       "A1: Chromium(III) hydroxide dissolves in excess sodium hydroxide; copper(II) forms a **deep blue complex** with excess ammonia. (1)",
       "A1: Iron(II) hydroxide is oxidised by atmospheric oxygen to iron(III) hydroxide, with correct oxidation equation. (1)"
-      ]
+    ],
+    papers: ["Paper 1", "Paper 3"],
   },
 {
   id: "chem-3.3-81",
@@ -1255,7 +1339,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 4,
   question: "Name the following organic compounds using IUPAC nomenclature: (a) $\\ce{CH3CH2CH(CH3)CH2CH3}$ [1 mark] (b) $\\ce{CH3CH(CH3)CH(CH3)CH3}$ [1 mark] (c) $\\ce{CH3CH2CH2COOCH3}$ [1 mark] (d) $\\ce{CH3CH2CH(OH)CH3}$ [1 mark]",
   modelAnswer: "(a) 3-methylpentane. (b) 2,3-dimethylbutane. (c) Methyl butanoate. (d) Butan-2-ol.",
-  markScheme: ["(a) 3-methylpentane.", "(b) 2,3-dimethylbutane.", "(c) Methyl butanoate.", "(d) Butan-2-ol."]
+  markScheme: ["(a) 3-methylpentane.", "(b) 2,3-dimethylbutane.", "(c) Methyl butanoate.", "(d) Butan-2-ol."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-82",
@@ -1265,7 +1350,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Draw the displayed formula of 2-methylbut-2-ene. Explain why this compound does not exhibit $E/Z$ stereoisomerism, referring to the groups attached to the carbon atoms of the carbon-carbon double bond. [5 marks]",
   modelAnswer: "The structure is $\\ce{CH3C(CH3)=CHCH3}$. The carbon atom at position 2 of the double bond has two identical methyl groups attached. Therefore, it is impossible to assign different priorities to both substituents on that carbon atom, and $E/Z$ stereoisomerism cannot occur.",
-  markScheme: ["Correct four-carbon parent chain containing the double bond.", "Correct placement of the double bond between carbon atoms 2 and 3.", "Correct placement of the methyl substituent at carbon 2.", "Identification of two identical methyl groups attached to one carbon of the double bond.", "Correct explanation that each carbon of the double bond must have two different substituents for $E/Z$ stereoisomerism."]
+  markScheme: ["Correct four-carbon parent chain containing the double bond.", "Correct placement of the double bond between carbon atoms 2 and 3.", "Correct placement of the methyl substituent at carbon 2.", "Identification of two identical methyl groups attached to one carbon of the double bond.", "Correct explanation that each carbon of the double bond must have two different substituents for $E/Z$ stereoisomerism."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-83",
@@ -1275,7 +1361,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "An organic compound contains $85.7\\%$ carbon and $14.3\\%$ hydrogen by mass. Its relative molecular mass is $42.0$. Determine its empirical and molecular formulae. Identify the homologous series to which it belongs if it contains one carbon-carbon double bond. [5 marks]",
   modelAnswer: "Assume $100\\,\\text{g}$ of compound. Moles of carbon: $85.7/12.0=7.14$. Moles of hydrogen: $14.3/1.0=14.3$. Divide by the smaller value: C:H = $1:2$. Empirical formula: $\\ce{CH2}$. Empirical formula mass = $14$. Molecular multiplier = $42/14=3$. Molecular formula: $\\ce{C3H6}$. The compound belongs to the alkene homologous series.",
-  markScheme: ["Correct calculation of carbon moles: approximately $7.14$.", "Correct calculation of hydrogen moles: approximately $14.3$.", "Correct simplest ratio of C:H = $1:2$ and empirical formula $\\ce{CH2}$.", "Correct molecular multiplier of $3$ and molecular formula $\\ce{C3H6}$.", "Identification of the alkene homologous series."]
+  markScheme: ["Correct calculation of carbon moles: approximately $7.14$.", "Correct calculation of hydrogen moles: approximately $14.3$.", "Correct simplest ratio of C:H = $1:2$ and empirical formula $\\ce{CH2}$.", "Correct molecular multiplier of $3$ and molecular formula $\\ce{C3H6}$.", "Identification of the alkene homologous series."],
+  papers: ["Paper 1", "Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-84",
@@ -1285,7 +1372,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 4,
   question: "Explain the difference between structural isomerism and stereoisomerism. Give one example of each using compounds with molecular formula $\\ce{C4H8}$. [4 marks]",
   modelAnswer: "Structural isomers have the same molecular formula but different structural formulae because their atoms are connected differently. For example, but-1-ene and 2-methylpropene. Stereoisomers have the same structural formula but different arrangements of atoms in space. An example of stereoisomerism is the $E$ and $Z$ forms of but-2-ene.",
-  markScheme: ["Structural isomers have the same molecular formula.", "Structural isomers have different arrangements of atom connectivity.", "Stereoisomers have the same structural formula but different spatial arrangements.", "Correct examples: but-1-ene and 2-methylpropene for structural isomerism; $E$- and $Z$-but-2-ene for stereoisomerism."]
+  markScheme: ["Structural isomers have the same molecular formula.", "Structural isomers have different arrangements of atom connectivity.", "Stereoisomers have the same structural formula but different spatial arrangements.", "Correct examples: but-1-ene and 2-methylpropene for structural isomerism; $E$- and $Z$-but-2-ene for stereoisomerism."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-85",
@@ -1295,7 +1383,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Draw the skeletal formulae of the two $E/Z$ stereoisomers of but-2-ene. Explain how the $E$ and $Z$ configurations are assigned using the Cahn-Ingold-Prelog priority rules. [5 marks]",
   modelAnswer: "But-2-ene has the structure $\\ce{CH3CH=CHCH3}$. In $Z$-but-2-ene, the two higher-priority methyl groups are on the same side of the double bond. In $E$-but-2-ene, the two higher-priority methyl groups are on opposite sides. On each alkene carbon, the methyl group has higher priority than hydrogen because carbon has a higher atomic number than hydrogen.",
-  markScheme: ["Correct skeletal structure showing a carbon-carbon double bond between carbon atoms 2 and 3.", "Correct $Z$ stereoisomer with both methyl groups on the same side.", "Correct $E$ stereoisomer with methyl groups on opposite sides.", "Correct identification of methyl as the higher-priority substituent on each carbon.", "Correct explanation of the meanings of $E$ and $Z$."]
+  markScheme: ["Correct skeletal structure showing a carbon-carbon double bond between carbon atoms 2 and 3.", "Correct $Z$ stereoisomer with both methyl groups on the same side.", "Correct $E$ stereoisomer with methyl groups on opposite sides.", "Correct identification of methyl as the higher-priority substituent on each carbon.", "Correct explanation of the meanings of $E$ and $Z$."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-86",
@@ -1305,7 +1394,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Describe the mechanism for the free-radical substitution of methane with chlorine under ultraviolet radiation. Include the initiation, propagation and termination stages, with suitable equations. [5 marks]",
   modelAnswer: "Initiation: $\\ce{Cl2 ->[UV] 2Cl^.}$. Propagation: $\\ce{Cl^. + CH4 -> HCl + CH3^.}$ followed by $\\ce{CH3^. + Cl2 -> CH3Cl + Cl^.}$. Termination: radicals combine, for example $\\ce{Cl^. + Cl^. -> Cl2}$, $\\ce{CH3^. + Cl^. -> CH3Cl}$ or $\\ce{CH3^. + CH3^. -> C2H6}$. Ultraviolet radiation causes homolytic fission of the chlorine-chlorine bond.",
-  markScheme: ["Initiation: ultraviolet radiation causes homolytic fission of $\\ce{Cl2}$ to form two chlorine radicals.", "First propagation step: chlorine radical removes hydrogen from methane, forming $\\ce{HCl}$ and a methyl radical.", "Second propagation step: methyl radical reacts with chlorine to form chloromethane and regenerate a chlorine radical.", "Termination involves combination of two radicals to form a stable molecule.", "At least one correct termination equation and correct identification of the radical chain process."]
+  markScheme: ["Initiation: ultraviolet radiation causes homolytic fission of $\\ce{Cl2}$ to form two chlorine radicals.", "First propagation step: chlorine radical removes hydrogen from methane, forming $\\ce{HCl}$ and a methyl radical.", "Second propagation step: methyl radical reacts with chlorine to form chloromethane and regenerate a chlorine radical.", "Termination involves combination of two radicals to form a stable molecule.", "At least one correct termination equation and correct identification of the radical chain process."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-87",
@@ -1315,7 +1405,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 4,
   question: "Explain why the complete combustion of an alkane releases energy. Write a balanced equation for the complete combustion of propane and identify the products. [4 marks]",
   modelAnswer: "Complete combustion of propane: $\\ce{C3H8 + 5O2 -> 3CO2 + 4H2O}$. The reaction is exothermic because more energy is released when the strong bonds in carbon dioxide and water form than is required to break the bonds in propane and oxygen. The products are carbon dioxide and water.",
-  markScheme: ["Correct balanced equation: $\\ce{C3H8 + 5O2 -> 3CO2 + 4H2O}$.", "Identification of carbon dioxide as a product.", "Identification of water as a product.", "Correct bond-energy explanation for the exothermic reaction."]
+  markScheme: ["Correct balanced equation: $\\ce{C3H8 + 5O2 -> 3CO2 + 4H2O}$.", "Identification of carbon dioxide as a product.", "Identification of water as a product.", "Correct bond-energy explanation for the exothermic reaction."],
+  papers: ["Paper 1", "Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-88",
@@ -1325,7 +1416,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Cracking is used to convert long-chain hydrocarbons into more useful products. (a) Explain why cracking is economically important. [2 marks] (b) Write an equation for the thermal cracking of hexadecane to form octane and an alkene. Identify the alkene. [3 marks]",
   modelAnswer: "(a) Cracking produces shorter-chain alkanes that are in greater demand as fuels and alkenes that are valuable feedstocks for polymer manufacture. (b) $\\ce{C16H34 -> C8H18 + C8H16}$. The alkene is oct-1-ene or another suitable $\\ce{C8H16}$ alkene.",
-  markScheme: ["Cracking produces shorter-chain hydrocarbons that are more useful as fuels.", "Cracking produces alkenes used as chemical feedstocks, for example in polymer manufacture.", "Correct reactant and product formulae.", "Correctly balanced equation: $\\ce{C16H34 -> C8H18 + C8H16}$.", "Correct identification of an alkene with molecular formula $\\ce{C8H16}$."] 
+  markScheme: ["Cracking produces shorter-chain hydrocarbons that are more useful as fuels.", "Cracking produces alkenes used as chemical feedstocks, for example in polymer manufacture.", "Correct reactant and product formulae.", "Correctly balanced equation: $\\ce{C16H34 -> C8H18 + C8H16}$.", "Correct identification of an alkene with molecular formula $\\ce{C8H16}$."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-89",
@@ -1335,7 +1427,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "A sample of 2-bromopropane reacts with aqueous sodium hydroxide. (a) State the type of reaction and the organic product. [2 marks] (b) Describe the nucleophilic substitution mechanism using curly arrows, showing the relevant intermediate or transition state where appropriate. [3 marks]",
   modelAnswer: "(a) Nucleophilic substitution produces propan-2-ol, $\\ce{CH3CH(OH)CH3}$. (b) The lone pair on the oxygen atom of $\\ce{OH^-}$ attacks the carbon bonded to bromine. A curly arrow originates at the oxygen lone pair and points towards that carbon. A second curly arrow originates from the carbon-bromine bond and points towards bromine, showing heterolytic fission and formation of $\\ce{Br^-}$. The substitution occurs in a single concerted step for this secondary halogenoalkane under suitable conditions.",
-  markScheme: ["Identification of nucleophilic substitution.", "Correct product: propan-2-ol.", "Curly arrow from the hydroxide oxygen lone pair to the carbon bonded to bromine.", "Curly arrow from the carbon-bromine bond to the bromine atom.", "Correct identification of bromide ion as the leaving group and the substitution product."]
+  markScheme: ["Identification of nucleophilic substitution.", "Correct product: propan-2-ol.", "Curly arrow from the hydroxide oxygen lone pair to the carbon bonded to bromine.", "Curly arrow from the carbon-bromine bond to the bromine atom.", "Correct identification of bromide ion as the leaving group and the substitution product."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-90",
@@ -1345,7 +1438,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "1-bromobutane can react with aqueous sodium hydroxide or ethanolic potassium hydroxide. (a) Give the organic product formed under aqueous conditions and explain the reaction type. [2 marks] (b) Give the organic product formed under ethanolic conditions and explain the reaction type. [2 marks] (c) Explain how changing the solvent conditions alters the relative importance of substitution and elimination. [2 marks]",
   modelAnswer: "(a) Butan-1-ol is formed by nucleophilic substitution. (b) But-1-ene is formed by elimination. (c) Aqueous hydroxide favours nucleophilic substitution, whereas ethanolic hydroxide favours elimination. In elimination, a hydrogen atom on a carbon adjacent to the carbon bearing bromine is removed while the carbon-bromine bond breaks, forming a carbon-carbon double bond.",
-  markScheme: ["Aqueous conditions produce butan-1-ol.", "Correct identification of nucleophilic substitution.", "Ethanolic conditions produce but-1-ene.", "Correct identification of elimination.", "Aqueous conditions favour substitution.", "Ethanolic conditions favour elimination, involving loss of hydrogen and bromide to form a double bond."]
+  markScheme: ["Aqueous conditions produce butan-1-ol.", "Correct identification of nucleophilic substitution.", "Ethanolic conditions produce but-1-ene.", "Correct identification of elimination.", "Aqueous conditions favour substitution.", "Ethanolic conditions favour elimination, involving loss of hydrogen and bromide to form a double bond."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-91",
@@ -1355,7 +1449,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Draw the curly-arrow mechanism for the reaction between bromoethane and hydroxide ions to form ethanol. Include the origin and destination of each curly arrow and explain the role of the hydroxide ion. [5 marks]",
   modelAnswer: "The reaction is $\\ce{CH3CH2Br + OH^- -> CH3CH2OH + Br^-}$. Hydroxide acts as a nucleophile because it donates a lone pair of electrons. Draw a curly arrow from a lone pair on oxygen in $\\ce{OH^-}$ to the carbon atom bonded to bromine. Simultaneously, draw a curly arrow from the carbon-bromine bond to bromine. The products are ethanol and bromide ions.",
-  markScheme: ["Correct reactant structures and identification of hydroxide as the nucleophile.", "Correct curly arrow originating at the oxygen lone pair.", "Arrow correctly directed towards the carbon bonded to bromine.", "Correct curly arrow from the carbon-bromine bond to bromine.", "Correct products: ethanol and bromide ions."]
+  markScheme: ["Correct reactant structures and identification of hydroxide as the nucleophile.", "Correct curly arrow originating at the oxygen lone pair.", "Arrow correctly directed towards the carbon bonded to bromine.", "Correct curly arrow from the carbon-bromine bond to bromine.", "Correct products: ethanol and bromide ions."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-92",
@@ -1365,7 +1460,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Explain why iodoalkanes generally undergo nucleophilic substitution faster than corresponding bromoalkanes and chloroalkanes. Refer to bond enthalpies and bond polarity. [5 marks]",
   modelAnswer: "The carbon-iodine bond has the lowest bond enthalpy because iodine is the largest halogen atom and the bond is longest. It is therefore easier to break than the carbon-bromine and carbon-chlorine bonds. The carbon-iodine bond breaks more readily during nucleophilic substitution, so iodoalkanes react faster. Although carbon-halogen bond polarity also affects reactivity, bond strength is the key factor in this comparison.",
-  markScheme: ["Carbon-iodine bond has a lower bond enthalpy than carbon-bromine.", "Carbon-bromine bond has a lower bond enthalpy than carbon-chlorine.", "Larger iodine atom produces a longer carbon-halogen bond.", "The weaker carbon-iodine bond is broken more readily.", "Correct conclusion that iodoalkanes generally undergo substitution faster."]
+  markScheme: ["Carbon-iodine bond has a lower bond enthalpy than carbon-bromine.", "Carbon-bromine bond has a lower bond enthalpy than carbon-chlorine.", "Larger iodine atom produces a longer carbon-halogen bond.", "The weaker carbon-iodine bond is broken more readily.", "Correct conclusion that iodoalkanes generally undergo substitution faster."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-93",
@@ -1375,7 +1471,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "An unknown hydrocarbon decolourises bromine water at room temperature. (a) State the observation and explain what it indicates. [2 marks] (b) Write an equation for the reaction between ethene and bromine. [2 marks] (c) Name the reaction mechanism. [1 mark]",
   modelAnswer: "(a) Orange bromine water turns colourless, indicating the presence of a carbon-carbon double bond. (b) $\\ce{CH2=CH2 + Br2 -> CH2BrCH2Br}$. (c) Electrophilic addition.",
-  markScheme: ["Bromine water changes from orange to colourless.", "The result indicates the presence of a carbon-carbon double bond.", "Correct equation forming 1,2-dibromoethane.", "Correct formula for 1,2-dibromoethane.", "Electrophilic addition."]
+  markScheme: ["Bromine water changes from orange to colourless.", "The result indicates the presence of a carbon-carbon double bond.", "Correct equation forming 1,2-dibromoethane.", "Correct formula for 1,2-dibromoethane.", "Electrophilic addition."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-94",
@@ -1385,7 +1482,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Propene reacts with hydrogen bromide to form predominantly 2-bromopropane. (a) Draw the displayed formula of propene and hydrogen bromide. [1 mark] (b) Draw the curly-arrow mechanism for electrophilic addition, including the formation of the carbocation intermediate. [3 marks] (c) Explain why 2-bromopropane is the major product. [2 marks]",
   modelAnswer: "(a) Propene is $\\ce{CH3CH=CH2}$. (b) The electron-rich carbon-carbon double bond attacks the hydrogen atom of $\\ce{HBr}$, with a curly arrow from the double bond to hydrogen. A second arrow from the H-Br bond to bromine forms $\\ce{Br^-}$. Protonation produces the secondary carbocation $\\ce{CH3CH+CH3}$. A lone pair on bromide then attacks the positively charged carbon, producing $\\ce{CH3CHBrCH3}$. (c) The secondary carbocation is more stable than the alternative primary carbocation because of electron-releasing alkyl groups.",
-  markScheme: ["Correct structure of propene.", "Curly arrow from the carbon-carbon double bond to hydrogen in $\\ce{HBr}$.", "Curly arrow from the H-Br bond to bromine, forming bromide ions.", "Correct secondary carbocation intermediate.", "Bromide ion attacks the positively charged carbon to form 2-bromopropane.", "Secondary carbocation is more stable than primary carbocation due to the electron-releasing effect of alkyl groups."]
+  markScheme: ["Correct structure of propene.", "Curly arrow from the carbon-carbon double bond to hydrogen in $\\ce{HBr}$.", "Curly arrow from the H-Br bond to bromine, forming bromide ions.", "Correct secondary carbocation intermediate.", "Bromide ion attacks the positively charged carbon to form 2-bromopropane.", "Secondary carbocation is more stable than primary carbocation due to the electron-releasing effect of alkyl groups."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-95",
@@ -1395,7 +1493,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Ethene reacts with steam to form ethanol. State the conditions, write the balanced equation and explain why this reaction is classified as an addition reaction. [5 marks]",
   modelAnswer: "Conditions: approximately $300\\,^{\\circ}\\text{C}$, $60$-$70\\,\\text{atm}$ and a phosphoric acid catalyst. Equation: $\\ce{CH2=CH2 + H2O <=> CH3CH2OH}$. Steam adds across the carbon-carbon double bond, converting the alkene into a saturated alcohol. Both reactants combine to produce a single organic product.",
-  markScheme: ["Temperature approximately $300\\,^{\\circ}\\text{C}$.", "Pressure approximately $60$-$70\\,\\text{atm}$.", "Phosphoric acid catalyst.", "Correct balanced reversible equation.", "Addition across the carbon-carbon double bond produces ethanol."]
+  markScheme: ["Temperature approximately $300\\,^{\\circ}\\text{C}$.", "Pressure approximately $60$-$70\\,\\text{atm}$.", "Phosphoric acid catalyst.", "Correct balanced reversible equation.", "Addition across the carbon-carbon double bond produces ethanol."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-96",
@@ -1405,7 +1504,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 4,
   question: "Draw the repeat unit of poly(propene), showing the correct connectivity and indicating the bonds that continue through the polymer chain. Explain how propene molecules form this addition polymer. [4 marks]",
   modelAnswer: "The repeat unit is $\\ce{[-CH2-CH(CH3)-]_{n}}$. The carbon-carbon double bond in each propene molecule opens, allowing adjacent monomers to form new carbon-carbon single bonds. No small molecule is eliminated.",
-  markScheme: ["Correct two-carbon backbone in the repeat unit.", "Correct methyl side group attached to the second backbone carbon.", "Correct continuation bonds and brackets around the repeat unit.", "Correct explanation of addition polymerisation involving opening of carbon-carbon double bonds without elimination of a small molecule."]
+  markScheme: ["Correct two-carbon backbone in the repeat unit.", "Correct methyl side group attached to the second backbone carbon.", "Correct continuation bonds and brackets around the repeat unit.", "Correct explanation of addition polymerisation involving opening of carbon-carbon double bonds without elimination of a small molecule."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-97",
@@ -1415,7 +1515,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "A student compares the combustion of ethanol in air with its complete oxidation using acidified potassium dichromate(VI). (a) Write an equation for the complete combustion of ethanol. [2 marks] (b) State the colour change when ethanol is oxidised by acidified potassium dichromate(VI). [1 mark] (c) Give the organic product formed under controlled oxidation using distillation. [2 marks]",
   modelAnswer: "(a) $\\ce{C2H5OH + 3O2 -> 2CO2 + 3H2O}$. (b) Orange dichromate(VI) ions change to green chromium(III) ions. (c) Ethanal, $\\ce{CH3CHO}$, is produced by controlled oxidation of ethanol using distillation to remove the aldehyde as it forms.",
-  markScheme: ["Correct reactant formulae and balanced combustion equation.", "Correct formation of two carbon dioxide and three water molecules.", "Orange to green colour change.", "Correct product: ethanal.", "Distillation removes ethanal to minimise further oxidation."]
+  markScheme: ["Correct reactant formulae and balanced combustion equation.", "Correct formation of two carbon dioxide and three water molecules.", "Orange to green colour change.", "Correct product: ethanal.", "Distillation removes ethanal to minimise further oxidation."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-98",
@@ -1425,7 +1526,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Explain the difference between primary, secondary and tertiary alcohols. Draw or describe one example of each and state the product formed when each is oxidised under suitable conditions. [5 marks]",
   modelAnswer: "A primary alcohol has one alkyl group attached to the carbon bearing the hydroxyl group. For example, ethanol oxidises to ethanal and then ethanoic acid. A secondary alcohol has two alkyl groups attached to this carbon. For example, propan-2-ol oxidises to propanone. A tertiary alcohol has three alkyl groups attached to this carbon and is not readily oxidised under normal conditions used for primary and secondary alcohols.",
-  markScheme: ["Correct definition and example of a primary alcohol.", "Primary alcohol oxidises first to an aldehyde and can oxidise further to a carboxylic acid.", "Correct definition and example of a secondary alcohol.", "Secondary alcohol oxidises to a ketone.", "Correct definition of a tertiary alcohol and recognition that it is resistant to oxidation under standard conditions."]
+  markScheme: ["Correct definition and example of a primary alcohol.", "Primary alcohol oxidises first to an aldehyde and can oxidise further to a carboxylic acid.", "Correct definition and example of a secondary alcohol.", "Secondary alcohol oxidises to a ketone.", "Correct definition of a tertiary alcohol and recognition that it is resistant to oxidation under standard conditions."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-99",
@@ -1435,7 +1537,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Ethanol can be manufactured by fermentation. Describe the conditions required, write the overall equation and explain two disadvantages of fermentation compared with industrial hydration of ethene. [5 marks]",
   modelAnswer: "Fermentation uses aqueous glucose, yeast enzymes, anaerobic conditions and a temperature of approximately $30$-$40\\,^{\\circ}\\text{C}$. Equation: $\\ce{C6H12O6 -> 2C2H5OH + 2CO2}$. Fermentation is slow and produces dilute ethanol, which requires energy-intensive separation by distillation. It also depends on agricultural feedstocks and can require significant land.",
-  markScheme: ["Aqueous glucose and yeast are required.", "Anaerobic conditions and suitable temperature, approximately $30$-$40\\,^{\\circ}\\text{C}$.", "Correct balanced fermentation equation.", "Fermentation is relatively slow and produces dilute ethanol requiring distillation.", "Correct additional disadvantage, such as agricultural land use or dependence on crops."]
+  markScheme: ["Aqueous glucose and yeast are required.", "Anaerobic conditions and suitable temperature, approximately $30$-$40\\,^{\\circ}\\text{C}$.", "Correct balanced fermentation equation.", "Fermentation is relatively slow and produces dilute ethanol requiring distillation.", "Correct additional disadvantage, such as agricultural land use or dependence on crops."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-100",
@@ -1445,7 +1548,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "A student carries out tests on four organic compounds. Describe the observations and conclusions for each: (a) an alkene with bromine water; (b) an aldehyde with Tollens' reagent; (c) an aldehyde with Fehling's solution; (d) a carboxylic acid with aqueous sodium carbonate. [6 marks]",
   modelAnswer: "(a) Bromine water changes from orange to colourless, indicating a carbon-carbon double bond. (b) Tollens' reagent produces a silver mirror due to reduction of silver(I) ions. (c) Fehling's solution changes from blue to a brick-red precipitate of copper(I) oxide. (d) Sodium carbonate produces effervescence as carbon dioxide is released, indicating a carboxylic acid.",
-  markScheme: ["Bromine water decolourises from orange to colourless, indicating an alkene.", "Tollens' reagent produces a silver mirror with an aldehyde.", "Aldehyde oxidises while silver(I) ions are reduced.", "Fehling's solution changes from blue to a brick-red precipitate.", "The precipitate is copper(I) oxide.", "Carboxylic acid reacts with sodium carbonate to release carbon dioxide, producing effervescence."]
+  markScheme: ["Bromine water decolourises from orange to colourless, indicating an alkene.", "Tollens' reagent produces a silver mirror with an aldehyde.", "Aldehyde oxidises while silver(I) ions are reduced.", "Fehling's solution changes from blue to a brick-red precipitate.", "The precipitate is copper(I) oxide.", "Carboxylic acid reacts with sodium carbonate to release carbon dioxide, producing effervescence."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-101",
@@ -1455,7 +1559,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "An organic compound has molecular formula $\\ce{C3H6O}$. Its infrared spectrum contains a strong absorption at $1720\\,\\text{cm}^{-1}$ and no broad absorption between $2500$ and $3600\\,\\text{cm}^{-1}$. It gives a positive Tollens' test. Deduce its functional group and identify the most likely compound. Explain your reasoning. [5 marks]",
   modelAnswer: "The absorption at approximately $1720\\,\\text{cm}^{-1}$ indicates a carbonyl group, $\\ce{C=O}$. The absence of a broad O-H absorption suggests that the compound is not an alcohol or carboxylic acid. A positive Tollens' test identifies an aldehyde. The compound is propanal, $\\ce{CH3CH2CHO}$.",
-  markScheme: ["Identification of a strong carbonyl absorption around $1720\\,\\text{cm}^{-1}$.", "Correct identification of a carbonyl group.", "Absence of broad O-H absorption excludes an alcohol or carboxylic acid.", "Positive Tollens' test indicates an aldehyde.", "Correct identification of propanal."]
+  markScheme: ["Identification of a strong carbonyl absorption around $1720\\,\\text{cm}^{-1}$.", "Correct identification of a carbonyl group.", "Absence of broad O-H absorption excludes an alcohol or carboxylic acid.", "Positive Tollens' test indicates an aldehyde.", "Correct identification of propanal."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-102",
@@ -1465,7 +1570,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "A compound has a molecular ion peak at $m/z=74$ in its mass spectrum. Its infrared spectrum contains a strong absorption at $1740\\,\\text{cm}^{-1}$ and no broad O-H absorption. Suggest a possible functional group and molecular formula. Explain why high-resolution mass spectrometry can help distinguish compounds with the same nominal molecular mass. [6 marks]",
   modelAnswer: "The absorption at $1740\\,\\text{cm}^{-1}$ indicates a carbonyl group. The absence of an O-H absorption makes a carboxylic acid less likely. An ester with molecular formula $\\ce{C3H6O2}$ has relative molecular mass $74$. High-resolution mass spectrometry measures mass with sufficient precision to distinguish compounds with the same nominal mass but different exact masses arising from different elemental compositions.",
-  markScheme: ["Correct identification of the molecular ion peak as corresponding to relative molecular mass approximately $74$.", "Identification of the carbonyl absorption.", "Recognition that the absence of O-H absorption is inconsistent with a typical carboxylic acid.", "Ester suggested as a possible functional group.", "Correct possible molecular formula $\\ce{C3H6O2}$.", "High-resolution mass spectrometry distinguishes different elemental compositions through accurate mass measurements."]
+  markScheme: ["Correct identification of the molecular ion peak as corresponding to relative molecular mass approximately $74$.", "Identification of the carbonyl absorption.", "Recognition that the absence of O-H absorption is inconsistent with a typical carboxylic acid.", "Ester suggested as a possible functional group.", "Correct possible molecular formula $\\ce{C3H6O2}$.", "High-resolution mass spectrometry distinguishes different elemental compositions through accurate mass measurements."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-103",
@@ -1475,7 +1581,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Explain how infrared spectroscopy can be used to identify functional groups in organic compounds. State the approximate wavenumber ranges for carbonyl, O-H and C-H absorptions and explain why a fingerprint region is useful. [5 marks]",
   modelAnswer: "Infrared radiation is absorbed when its frequency matches a vibrational transition in a bond. Carbonyl groups absorb strongly around $1650$-$1750\\,\\text{cm}^{-1}$. O-H bonds produce broad absorptions, approximately $2500$-$3600\\,\\text{cm}^{-1}$ depending on the functional group and hydrogen bonding. C-H bonds absorb approximately $2850$-$3300\\,\\text{cm}^{-1}$. The fingerprint region below approximately $1500\\,\\text{cm}^{-1}$ contains a complex pattern characteristic of an individual molecule and can be compared with reference spectra.",
-  markScheme: ["Infrared absorption causes changes in bond vibrational energy.", "Carbonyl absorption correctly identified around $1650$-$1750\\,\\text{cm}^{-1}$.", "O-H absorption correctly identified as broad and within an appropriate range.", "C-H absorption correctly identified around $2850$-$3300\\,\\text{cm}^{-1}$.", "Fingerprint region provides a characteristic pattern that can be compared with reference spectra."]
+  markScheme: ["Infrared absorption causes changes in bond vibrational energy.", "Carbonyl absorption correctly identified around $1650$-$1750\\,\\text{cm}^{-1}$.", "O-H absorption correctly identified as broad and within an appropriate range.", "C-H absorption correctly identified around $2850$-$3300\\,\\text{cm}^{-1}$.", "Fingerprint region provides a characteristic pattern that can be compared with reference spectra."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-104",
@@ -1485,7 +1592,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "A compound has molecular formula $\\ce{C4H8O2}$. Its infrared spectrum shows a strong absorption at $1715\\,\\text{cm}^{-1}$ and a very broad absorption between $2500$ and $3300\\,\\text{cm}^{-1}$. It reacts with sodium carbonate to produce a gas. (a) Identify the functional group. [2 marks] (b) Suggest two possible structural isomers. [2 marks] (c) Explain how the gas can be identified experimentally. [2 marks]",
   modelAnswer: "(a) The compound contains a carboxylic acid group. (b) Possible isomers include butanoic acid, $\\ce{CH3CH2CH2COOH}$, and 2-methylpropanoic acid, $\\ce{(CH3)2CHCOOH}$. (c) The gas is carbon dioxide. Bubble it through limewater; the limewater turns milky due to the formation of insoluble calcium carbonate.",
-  markScheme: ["Identification of the carboxylic acid functional group.", "Correct interpretation of the carbonyl and broad O-H absorptions.", "Correct first structural isomer: butanoic acid.", "Correct second structural isomer: 2-methylpropanoic acid.", "Identification of carbon dioxide as the gas.", "Carbon dioxide turns limewater milky through formation of calcium carbonate."]
+  markScheme: ["Identification of the carboxylic acid functional group.", "Correct interpretation of the carbonyl and broad O-H absorptions.", "Correct first structural isomer: butanoic acid.", "Correct second structural isomer: 2-methylpropanoic acid.", "Identification of carbon dioxide as the gas.", "Carbon dioxide turns limewater milky through formation of calcium carbonate."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-105",
@@ -1495,7 +1603,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "A compound with molecular formula $\\ce{C4H8O}$ has a molecular ion peak at $m/z=72$. It gives a positive 2,4-dinitrophenylhydrazine test but a negative Tollens' test. Its infrared spectrum has a strong absorption near $1715\\,\\text{cm}^{-1}$. Deduce the functional group and propose a structure. [6 marks]",
   modelAnswer: "The positive 2,4-dinitrophenylhydrazine test indicates a carbonyl compound. The negative Tollens' test indicates that the compound is not an aldehyde. The carbonyl compound is therefore a ketone. One possible structure is butan-2-one, $\\ce{CH3COCH2CH3}$. Its molecular formula is $\\ce{C4H8O}$ and its relative molecular mass is $72$.",
-  markScheme: ["Correct interpretation of the molecular ion peak as $M_r=72$.", "Positive 2,4-dinitrophenylhydrazine test indicates a carbonyl group.", "Negative Tollens' test excludes an aldehyde.", "Correct deduction that the functional group is a ketone.", "Correct structure of butan-2-one.", "Structure is consistent with molecular formula $\\ce{C4H8O}$."]
+  markScheme: ["Correct interpretation of the molecular ion peak as $M_r=72$.", "Positive 2,4-dinitrophenylhydrazine test indicates a carbonyl group.", "Negative Tollens' test excludes an aldehyde.", "Correct deduction that the functional group is a ketone.", "Correct structure of butan-2-one.", "Structure is consistent with molecular formula $\\ce{C4H8O}$."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-106",
@@ -1505,7 +1614,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Explain what is meant by optical isomerism. Draw the two optical isomers of 2-butanol using wedge-and-dash notation and identify the chiral carbon atom. [5 marks]",
   modelAnswer: "Optical isomers are non-superimposable mirror images called enantiomers. In 2-butanol, carbon 2 is attached to four different groups: $\\ce{H}$, $\\ce{OH}$, $\\ce{CH3}$ and $\\ce{CH2CH3}$. It is therefore a chiral centre. The two enantiomers have opposite configurations at carbon 2. A correct wedge-and-dash drawing shows one substituent projecting towards the observer and another projecting away, with the arrangement reversed in the mirror-image structure.",
-  markScheme: ["Definition of optical isomerism as non-superimposable mirror images.", "Correct identification of carbon 2 as the chiral centre.", "Identification of four different groups attached to the chiral centre.", "Correct wedge-and-dash representation of one enantiomer.", "Correct mirror-image wedge-and-dash representation of the second enantiomer."]
+  markScheme: ["Definition of optical isomerism as non-superimposable mirror images.", "Correct identification of carbon 2 as the chiral centre.", "Identification of four different groups attached to the chiral centre.", "Correct wedge-and-dash representation of one enantiomer.", "Correct mirror-image wedge-and-dash representation of the second enantiomer."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-107",
@@ -1515,7 +1625,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "A racemic mixture of 2-butanol is prepared. Explain what is meant by a racemic mixture and why it does not rotate plane-polarised light, despite containing optically active molecules. [5 marks]",
   modelAnswer: "A racemic mixture contains equal quantities of the two enantiomers. Each enantiomer rotates plane-polarised light by the same magnitude but in opposite directions. Their optical rotations cancel, so the overall mixture produces no net rotation of plane-polarised light.",
-  markScheme: ["A racemic mixture contains equal amounts of two enantiomers.", "Each enantiomer is individually optically active.", "The enantiomers rotate plane-polarised light in opposite directions.", "The magnitude of their rotations is equal under identical conditions.", "The overall optical rotation is zero due to cancellation."]
+  markScheme: ["A racemic mixture contains equal amounts of two enantiomers.", "Each enantiomer is individually optically active.", "The enantiomers rotate plane-polarised light in opposite directions.", "The magnitude of their rotations is equal under identical conditions.", "The overall optical rotation is zero due to cancellation."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-108",
@@ -1525,7 +1636,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Propanal reacts with hydrogen cyanide to produce a hydroxynitrile. (a) Draw the displayed formula of propanal and identify the electrophilic atom. [2 marks] (b) Describe the nucleophilic addition mechanism, showing the curly arrows and intermediate. [3 marks] (c) Name the reaction product. [1 mark]",
   modelAnswer: "(a) Propanal is $\\ce{CH3CH2CHO}$. The carbon atom in the carbonyl group is electrophilic because the C=O bond is polarised towards oxygen. (b) A lone pair on the carbon atom of $\\ce{CN^-}$ attacks the carbonyl carbon. A curly arrow is drawn from the cyanide carbon lone pair to the carbonyl carbon, while another arrow moves from the carbon-oxygen double bond to oxygen. The intermediate is $\\ce{CH3CH2CH(O^-)CN}$. The alkoxide ion accepts a proton from hydrogen cyanide or another suitable proton donor. (c) The product is 2-hydroxybutanenitrile.",
-  markScheme: ["Correct displayed structure of propanal.", "Identification of the carbonyl carbon as electrophilic due to polarisation of the C=O bond.", "Curly arrow from the cyanide carbon lone pair to the carbonyl carbon.", "Curly arrow from the C=O bond to oxygen.", "Correct alkoxide intermediate and subsequent protonation.", "Correct product name: 2-hydroxybutanenitrile."]
+  markScheme: ["Correct displayed structure of propanal.", "Identification of the carbonyl carbon as electrophilic due to polarisation of the C=O bond.", "Curly arrow from the cyanide carbon lone pair to the carbonyl carbon.", "Curly arrow from the C=O bond to oxygen.", "Correct alkoxide intermediate and subsequent protonation.", "Correct product name: 2-hydroxybutanenitrile."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-109",
@@ -1535,7 +1647,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Propanone reacts with sodium borohydride. (a) State the type of reaction and the organic product. [2 marks] (b) Explain the role of the hydride ion and describe the subsequent protonation step. [3 marks]",
   modelAnswer: "(a) Reduction by nucleophilic addition produces propan-2-ol, $\\ce{CH3CH(OH)CH3}$. (b) A hydride ion acts as a nucleophile and attacks the electrophilic carbonyl carbon. The C=O pi bond electrons move onto oxygen, producing an alkoxide ion. The alkoxide ion is subsequently protonated by a suitable proton donor to form the alcohol.",
-  markScheme: ["Identification of reduction by nucleophilic addition.", "Correct product: propan-2-ol.", "Hydride ion attacks the electrophilic carbonyl carbon.", "Curly arrow from the C=O bond to oxygen forms an alkoxide intermediate.", "Protonation of the alkoxide produces the alcohol."]
+  markScheme: ["Identification of reduction by nucleophilic addition.", "Correct product: propan-2-ol.", "Hydride ion attacks the electrophilic carbonyl carbon.", "Curly arrow from the C=O bond to oxygen forms an alkoxide intermediate.", "Protonation of the alkoxide produces the alcohol."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-110",
@@ -1545,7 +1658,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Compare aldehydes and ketones in terms of their structures, oxidation reactions and reactions with 2,4-dinitrophenylhydrazine. Include suitable chemical equations or examples. [6 marks]",
   modelAnswer: "Aldehydes contain a terminal carbonyl group, $\\ce{-CHO}$, whereas ketones contain a carbonyl group bonded to two carbon-containing groups. Aldehydes are readily oxidised to carboxylic acids using suitable oxidising agents, whereas ketones are resistant to oxidation under these conditions. Both aldehydes and ketones react with 2,4-dinitrophenylhydrazine to form an orange or yellow precipitate, indicating the presence of a carbonyl group. For example, ethanal oxidises to ethanoic acid.",
-  markScheme: ["Aldehyde correctly identified as containing a terminal $\\ce{-CHO}$ group.", "Ketone correctly identified as containing a carbonyl group between two carbon-containing groups.", "Aldehydes oxidise to carboxylic acids.", "Ketones are not readily oxidised under standard conditions.", "Both functional groups give a positive 2,4-dinitrophenylhydrazine test.", "Formation of an orange or yellow precipitate is correctly described."]
+  markScheme: ["Aldehyde correctly identified as containing a terminal $\\ce{-CHO}$ group.", "Ketone correctly identified as containing a carbonyl group between two carbon-containing groups.", "Aldehydes oxidise to carboxylic acids.", "Ketones are not readily oxidised under standard conditions.", "Both functional groups give a positive 2,4-dinitrophenylhydrazine test.", "Formation of an orange or yellow precipitate is correctly described."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-111",
@@ -1555,7 +1669,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Draw the structures of ethanoic acid and methyl ethanoate. Explain how an ester can be prepared from a carboxylic acid and an alcohol, including the reaction conditions and the type of reaction. [5 marks]",
   modelAnswer: "Ethanoic acid: $\\ce{CH3COOH}$. Methyl ethanoate: $\\ce{CH3COOCH3}$. Ethanoic acid reacts with methanol under reflux in the presence of concentrated sulfuric acid as an acid catalyst. The reaction is reversible esterification, which is a condensation reaction because water is eliminated. Equation: $\\ce{CH3COOH + CH3OH <=> CH3COOCH3 + H2O}$.",
-  markScheme: ["Correct structure of ethanoic acid.", "Correct structure of methyl ethanoate.", "Methanol and ethanoic acid are identified as reactants.", "Concentrated sulfuric acid catalyst and heating under reflux are identified.", "Correct reversible esterification equation and identification of water as the condensation product."]
+  markScheme: ["Correct structure of ethanoic acid.", "Correct structure of methyl ethanoate.", "Methanol and ethanoic acid are identified as reactants.", "Concentrated sulfuric acid catalyst and heating under reflux are identified.", "Correct reversible esterification equation and identification of water as the condensation product."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-112",
@@ -1565,7 +1680,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "An ester is formed from propanoic acid and ethanol. (a) Draw its displayed structure. [2 marks] (b) Name the ester using IUPAC nomenclature. [1 mark] (c) Write the balanced equation for its formation and explain why the reaction is reversible. [3 marks]",
   modelAnswer: "(a) The structure is $\\ce{CH3CH2COOCH2CH3}$. (b) Ethyl propanoate. (c) $\\ce{CH3CH2COOH + CH3CH2OH <=> CH3CH2COOCH2CH3 + H2O}$. Esterification is reversible because the ester can react with water to regenerate the carboxylic acid and alcohol.",
-  markScheme: ["Correct three-carbon carboxylic acid-derived portion.", "Correct ethoxy group attached through the ester oxygen.", "Correct IUPAC name: ethyl propanoate.", "Correct balanced reversible esterification equation.", "Recognition that water is formed.", "Explanation that ester hydrolysis is the reverse reaction."]
+  markScheme: ["Correct three-carbon carboxylic acid-derived portion.", "Correct ethoxy group attached through the ester oxygen.", "Correct IUPAC name: ethyl propanoate.", "Correct balanced reversible esterification equation.", "Recognition that water is formed.", "Explanation that ester hydrolysis is the reverse reaction."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-113",
@@ -1575,7 +1691,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Explain how acid hydrolysis and alkaline hydrolysis of an ester differ. Write equations for the hydrolysis of ethyl ethanoate under both conditions and identify the products. [5 marks]",
   modelAnswer: "Acid hydrolysis uses dilute aqueous acid and is reversible, producing a carboxylic acid and an alcohol. $\\ce{CH3COOCH2CH3 + H2O <=> CH3COOH + CH3CH2OH}$. Alkaline hydrolysis uses aqueous hydroxide and produces a carboxylate salt and an alcohol. $\\ce{CH3COOCH2CH3 + OH^- -> CH3COO^- + CH3CH2OH}$. The alkaline reaction is effectively irreversible because the carboxylate ion is formed.",
-  markScheme: ["Acid hydrolysis produces a carboxylic acid and an alcohol.", "Correct acid hydrolysis equation.", "Acid hydrolysis is reversible.", "Alkaline hydrolysis produces a carboxylate ion and an alcohol.", "Correct alkaline hydrolysis equation and recognition that carboxylate formation drives the reaction towards products."]
+  markScheme: ["Acid hydrolysis produces a carboxylic acid and an alcohol.", "Correct acid hydrolysis equation.", "Acid hydrolysis is reversible.", "Alkaline hydrolysis produces a carboxylate ion and an alcohol.", "Correct alkaline hydrolysis equation and recognition that carboxylate formation drives the reaction towards products."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-114",
@@ -1585,7 +1702,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Biodiesel can be manufactured from vegetable oils. Explain the chemical process used to produce biodiesel, identify the reactants and products, and discuss one environmental advantage and one limitation. [6 marks]",
   modelAnswer: "Vegetable oils contain triglycerides, which react with methanol in the presence of a suitable catalyst to undergo transesterification. The products are fatty acid methyl esters, which form biodiesel, and glycerol. Biodiesel is renewable when produced from sustainably sourced biomass and can reduce reliance on fossil fuels. However, growing crops for biodiesel can compete with food production and require substantial agricultural land.",
-  markScheme: ["Vegetable oils contain triglycerides.", "Methanol reacts with triglycerides in transesterification.", "A suitable catalyst is used.", "Fatty acid methyl esters and glycerol are formed.", "Correct environmental advantage, such as renewable feedstock or reduced fossil-fuel dependence.", "Correct limitation, such as competition with food crops or land-use impacts."]
+  markScheme: ["Vegetable oils contain triglycerides.", "Methanol reacts with triglycerides in transesterification.", "A suitable catalyst is used.", "Fatty acid methyl esters and glycerol are formed.", "Correct environmental advantage, such as renewable feedstock or reduced fossil-fuel dependence.", "Correct limitation, such as competition with food crops or land-use impacts."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-115",
@@ -1595,7 +1713,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Draw the displayed structure of ethanoyl chloride and explain its reaction with water. Include the balanced equation, the organic product and the inorganic product. [5 marks]",
   modelAnswer: "Ethanoyl chloride is $\\ce{CH3COCl}$. It reacts vigorously with water to produce ethanoic acid and hydrogen chloride. Equation: $\\ce{CH3COCl + H2O -> CH3COOH + HCl}$. This is a nucleophilic addition-elimination reaction in which water attacks the electrophilic carbonyl carbon, followed by elimination of chloride.",
-  markScheme: ["Correct displayed structure of ethanoyl chloride.", "Water acts as a nucleophile and attacks the carbonyl carbon.", "Correct identification of ethanoic acid as the organic product.", "Correct identification of hydrogen chloride as the inorganic product.", "Correct balanced equation and addition-elimination classification."]
+  markScheme: ["Correct displayed structure of ethanoyl chloride.", "Water acts as a nucleophile and attacks the carbonyl carbon.", "Correct identification of ethanoic acid as the organic product.", "Correct identification of hydrogen chloride as the inorganic product.", "Correct balanced equation and addition-elimination classification."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-116",
@@ -1605,7 +1724,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 7,
   question: "Describe the mechanism for the reaction between ethanoyl chloride and ammonia to form ethanamide. Include curly arrows, the tetrahedral intermediate and the final products. [7 marks]",
   modelAnswer: "Ammonia acts as a nucleophile. A lone pair on nitrogen attacks the electrophilic carbonyl carbon of $\\ce{CH3COCl}$, and the carbonyl pi bond moves onto oxygen. This forms a tetrahedral intermediate containing $\\ce{O^-}$ and a positively charged nitrogen attached to the carbonyl carbon. The oxygen reforms the carbonyl double bond while the carbon-chlorine bond breaks, eliminating chloride. Deprotonation produces ethanamide, $\\ce{CH3CONH2}$. Overall, $\\ce{CH3COCl + 2NH3 -> CH3CONH2 + NH4Cl}$.",
-  markScheme: ["Correct identification of ammonia as the nucleophile.", "Curly arrow from the nitrogen lone pair to the carbonyl carbon.", "Curly arrow from the carbonyl pi bond to oxygen.", "Correct tetrahedral intermediate with negatively charged oxygen.", "Correct reformation of the carbonyl bond.", "Correct elimination of chloride and formation of ethanamide.", "Correct overall equation including ammonium chloride."]
+  markScheme: ["Correct identification of ammonia as the nucleophile.", "Curly arrow from the nitrogen lone pair to the carbonyl carbon.", "Curly arrow from the carbonyl pi bond to oxygen.", "Correct tetrahedral intermediate with negatively charged oxygen.", "Correct reformation of the carbonyl bond.", "Correct elimination of chloride and formation of ethanamide.", "Correct overall equation including ammonium chloride."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-117",
@@ -1615,7 +1735,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Compare the reactivity of acyl chlorides and carboxylic acids towards nucleophiles. Explain why acyl chlorides undergo nucleophilic addition-elimination more readily, referring to the leaving group and bond polarity. [5 marks]",
   modelAnswer: "Acyl chlorides are more reactive than carboxylic acids towards nucleophilic substitution. The carbonyl carbon in an acyl chloride is strongly electrophilic because chlorine withdraws electron density inductively. Chloride ions are relatively stable leaving groups and can be eliminated readily. In carboxylic acids, the hydroxyl group is a poor leaving group, making nucleophilic substitution less favourable.",
-  markScheme: ["Acyl chlorides are more reactive than carboxylic acids towards nucleophilic substitution.", "The acyl chloride carbonyl carbon is strongly electrophilic.", "Chlorine withdraws electron density through its inductive effect.", "Chloride is a relatively stable leaving group.", "The hydroxyl group in carboxylic acids is a poor leaving group."]
+  markScheme: ["Acyl chlorides are more reactive than carboxylic acids towards nucleophilic substitution.", "The acyl chloride carbonyl carbon is strongly electrophilic.", "Chlorine withdraws electron density through its inductive effect.", "Chloride is a relatively stable leaving group.", "The hydroxyl group in carboxylic acids is a poor leaving group."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-118",
@@ -1625,7 +1746,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Benzene undergoes nitration using concentrated nitric acid and concentrated sulfuric acid. (a) State the temperature range used. [1 mark] (b) Explain how the electrophile is generated. [2 marks] (c) Describe the electrophilic substitution mechanism, including curly arrows and the intermediate. [3 marks]",
   modelAnswer: "(a) Approximately $50$-$55\\,^{\\circ}\\text{C}$. (b) Concentrated sulfuric acid reacts with nitric acid to generate the nitronium ion, $\\ce{NO2+}$, the electrophile. (c) A pair of electrons from the benzene ring attacks the nitrogen atom of $\\ce{NO2+}$, forming a sigma complex in which aromaticity is temporarily lost. A curly arrow shows the electron pair moving from the ring to the electrophile. A hydrogen ion is subsequently removed from the carbon bonded to the nitro group, and the electrons from the C-H bond restore the delocalised pi system.",
-  markScheme: ["Temperature approximately $50$-$55\\,^{\\circ}\\text{C}$.", "Concentrated sulfuric acid protonates nitric acid.", "Correct identification of the nitronium ion, $\\ce{NO2+}$.", "Curly arrow from the benzene pi system to the electrophile.", "Correct sigma complex intermediate with temporarily disrupted aromaticity.", "Loss of hydrogen ion and restoration of aromaticity."]
+  markScheme: ["Temperature approximately $50$-$55\\,^{\\circ}\\text{C}$.", "Concentrated sulfuric acid protonates nitric acid.", "Correct identification of the nitronium ion, $\\ce{NO2+}$.", "Curly arrow from the benzene pi system to the electrophile.", "Correct sigma complex intermediate with temporarily disrupted aromaticity.", "Loss of hydrogen ion and restoration of aromaticity."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-119",
@@ -1635,7 +1757,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Benzene reacts with ethanoyl chloride in the presence of an aluminium chloride catalyst. (a) Name the reaction. [1 mark] (b) Identify the electrophile. [2 marks] (c) Describe the electrophilic substitution mechanism and name the organic product. [3 marks]",
   modelAnswer: "(a) Friedel-Crafts acylation. (b) The electrophile is the acylium ion, $\\ce{CH3CO+}$, generated when ethanoyl chloride reacts with aluminium chloride. (c) The benzene ring attacks the acylium ion, forming a sigma complex. Loss of a hydrogen ion restores aromaticity. The product is phenylethanone, also called acetophenone, $\\ce{C6H5COCH3}$.",
-  markScheme: ["Correct identification of Friedel-Crafts acylation.", "Aluminium chloride acts as a Lewis acid catalyst.", "Correct electrophile: $\\ce{CH3CO+}$.", "Benzene ring attacks the electrophile, forming a sigma complex.", "Loss of hydrogen ion restores the delocalised aromatic system.", "Correct product: phenylethanone."]
+  markScheme: ["Correct identification of Friedel-Crafts acylation.", "Aluminium chloride acts as a Lewis acid catalyst.", "Correct electrophile: $\\ce{CH3CO+}$.", "Benzene ring attacks the electrophile, forming a sigma complex.", "Loss of hydrogen ion restores the delocalised aromatic system.", "Correct product: phenylethanone."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-120",
@@ -1645,7 +1768,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Explain why benzene undergoes electrophilic substitution rather than electrophilic addition under typical reaction conditions. Refer to the delocalised electron system and relative stability of the products. [5 marks]",
   modelAnswer: "Benzene contains a delocalised pi electron system above and below the plane of the ring. This delocalisation gives benzene additional stability compared with a hypothetical structure containing three isolated double bonds. Electrophilic substitution temporarily disrupts aromaticity but restores the delocalised system when a hydrogen ion is eliminated. Electrophilic addition would permanently destroy aromaticity, producing a less stable product. Therefore, substitution is favoured.",
-  markScheme: ["Benzene contains a delocalised pi electron system.", "Delocalisation provides additional stability.", "Electrophilic substitution temporarily disrupts aromaticity.", "Elimination of hydrogen restores aromaticity.", "Electrophilic addition would permanently remove aromatic stabilisation and is therefore less favourable."]
+  markScheme: ["Benzene contains a delocalised pi electron system.", "Delocalisation provides additional stability.", "Electrophilic substitution temporarily disrupts aromaticity.", "Elimination of hydrogen restores aromaticity.", "Electrophilic addition would permanently remove aromatic stabilisation and is therefore less favourable."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-121",
@@ -1655,7 +1779,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Explain the difference in basicity between ammonia and phenylamine. Include a discussion of the availability of the nitrogen lone pair and its interaction with the benzene ring. [6 marks]",
   modelAnswer: "Ammonia is a stronger base than phenylamine. In ammonia, the nitrogen lone pair is localised and readily available to accept a proton. In phenylamine, the nitrogen lone pair is partially delocalised into the benzene ring through interaction with its pi electron system. This reduces the availability of the lone pair for proton acceptance, so phenylamine is less basic.",
-  markScheme: ["Ammonia is more basic than phenylamine.", "Ammonia has a localised nitrogen lone pair.", "The lone pair on ammonia is readily available to accept a proton.", "Phenylamine has a nitrogen lone pair that interacts with the benzene pi system.", "The lone pair is partially delocalised into the ring.", "This reduces lone-pair availability and therefore decreases basicity."]
+  markScheme: ["Ammonia is more basic than phenylamine.", "Ammonia has a localised nitrogen lone pair.", "The lone pair on ammonia is readily available to accept a proton.", "Phenylamine has a nitrogen lone pair that interacts with the benzene pi system.", "The lone pair is partially delocalised into the ring.", "This reduces lone-pair availability and therefore decreases basicity."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-122",
@@ -1665,7 +1790,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Draw the displayed structures of ethylamine and phenylamine. Write equations showing their reactions with water and explain why both compounds behave as weak bases. [6 marks]",
   modelAnswer: "Ethylamine: $\\ce{CH3CH2NH2}$. Phenylamine: $\\ce{C6H5NH2}$. Ethylamine: $\\ce{CH3CH2NH2 + H2O <=> CH3CH2NH3+ + OH^-}$. Phenylamine: $\\ce{C6H5NH2 + H2O <=> C6H5NH3+ + OH^-}$. Both act as proton acceptors because nitrogen has a lone pair. They are weak bases because only a proportion of their molecules react with water to accept a proton.",
-  markScheme: ["Correct displayed structure of ethylamine.", "Correct displayed structure of phenylamine.", "Correct equilibrium equation for ethylamine reacting with water.", "Correct equilibrium equation for phenylamine reacting with water.", "Identification of the nitrogen lone pair as responsible for basic behaviour.", "Explanation that weak bases only partially accept protons in aqueous solution."]
+  markScheme: ["Correct displayed structure of ethylamine.", "Correct displayed structure of phenylamine.", "Correct equilibrium equation for ethylamine reacting with water.", "Correct equilibrium equation for phenylamine reacting with water.", "Identification of the nitrogen lone pair as responsible for basic behaviour.", "Explanation that weak bases only partially accept protons in aqueous solution."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-123",
@@ -1675,7 +1801,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Describe the reaction of bromoethane with excess ethanolic ammonia to form ethylamine. Include the mechanism, conditions and an equation. Explain why excess ammonia is used. [6 marks]",
   modelAnswer: "Bromoethane is heated with excess ethanolic ammonia in a sealed tube or under pressure. Ammonia acts as a nucleophile and attacks the carbon bonded to bromine using its nitrogen lone pair. The C-Br bond breaks heterolytically, producing bromide ions. Deprotonation forms ethylamine. Overall: $\\ce{CH3CH2Br + 2NH3 -> CH3CH2NH2 + NH4Br}$. Excess ammonia reduces further substitution of the ethylamine product, limiting formation of secondary and tertiary amines and quaternary ammonium salts.",
-  markScheme: ["Correct identification of ethanolic ammonia and heating under pressure or in a sealed vessel.", "Ammonia acts as a nucleophile through its nitrogen lone pair.", "Curly arrow from nitrogen lone pair to the carbon bonded to bromine.", "Curly arrow from the carbon-bromine bond to bromine.", "Correct equation producing ethylamine and ammonium bromide.", "Excess ammonia reduces further alkylation and formation of multiple-substitution products."]
+  markScheme: ["Correct identification of ethanolic ammonia and heating under pressure or in a sealed vessel.", "Ammonia acts as a nucleophile through its nitrogen lone pair.", "Curly arrow from nitrogen lone pair to the carbon bonded to bromine.", "Curly arrow from the carbon-bromine bond to bromine.", "Correct equation producing ethylamine and ammonium bromide.", "Excess ammonia reduces further alkylation and formation of multiple-substitution products."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-124",
@@ -1685,7 +1812,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Explain how an acyl chloride reacts with ammonia to produce a primary amide and how it reacts with a primary amine to produce a substituted amide. Give suitable equations using ethanoyl chloride. [6 marks]",
   modelAnswer: "Ethanoyl chloride reacts with ammonia to form ethanamide: $\\ce{CH3COCl + 2NH3 -> CH3CONH2 + NH4Cl}$. With methylamine, it forms N-methylethanamide: $\\ce{CH3COCl + 2CH3NH2 -> CH3CONHCH3 + CH3NH3Cl}$. Both reactions involve nucleophilic addition-elimination at the carbonyl carbon, followed by elimination of chloride and removal of a proton. Ammonia forms a primary amide, whereas a primary amine forms an N-substituted amide.",
-  markScheme: ["Correct reaction of ethanoyl chloride with ammonia.", "Correct product: ethanamide.", "Correct balanced equation including ammonium chloride.", "Correct reaction of ethanoyl chloride with methylamine.", "Correct product: N-methylethanamide.", "Correct explanation of nucleophilic addition-elimination and the difference in amide substitution."]
+  markScheme: ["Correct reaction of ethanoyl chloride with ammonia.", "Correct product: ethanamide.", "Correct balanced equation including ammonium chloride.", "Correct reaction of ethanoyl chloride with methylamine.", "Correct product: N-methylethanamide.", "Correct explanation of nucleophilic addition-elimination and the difference in amide substitution."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-125",
@@ -1695,7 +1823,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Draw the repeat unit of a polyester formed from a dicarboxylic acid and a diol. Use ethanedioic acid and ethane-1,2-diol as monomers. Explain the bonds formed and the small molecule eliminated during polymerisation. [5 marks]",
   modelAnswer: "The repeat unit is $\\ce{[-O-CH2-CH2-O-CO-CO-]_{n}}$. Ester linkages, $\\ce{-COO-}$, connect the monomer units. Each ester linkage forms by reaction between a carboxyl group and a hydroxyl group, eliminating water. The polymer is formed by condensation polymerisation.",
-  markScheme: ["Correct two-carbon diol-derived section in the polymer backbone.", "Correct ethanedioate-derived section in the polymer backbone.", "Correct ester linkages between the monomer-derived sections.", "Correct repeat-unit brackets and continuation bonds.", "Correct identification of condensation polymerisation with water elimination."]
+  markScheme: ["Correct two-carbon diol-derived section in the polymer backbone.", "Correct ethanedioate-derived section in the polymer backbone.", "Correct ester linkages between the monomer-derived sections.", "Correct repeat-unit brackets and continuation bonds.", "Correct identification of condensation polymerisation with water elimination."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-126",
@@ -1705,7 +1834,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Describe the formation of a polyamide from a dicarboxylic acid and a diamine. Draw the repeat unit formed from hexanedioic acid and hexane-1,6-diamine. Explain why the polymer contains amide links. [6 marks]",
   modelAnswer: "Hexanedioic acid reacts with hexane-1,6-diamine by condensation polymerisation. The repeat unit is $\\ce{[-NH-(CH2)6-NH-CO-(CH2)4-CO-]_{n}}$. The amide link, $\\ce{-CONH-}$, forms when a carboxyl group reacts with an amino group, eliminating water. Both monomers contain two functional groups, allowing polymer chains to form.",
-  markScheme: ["Correct identification of hexanedioic acid and hexane-1,6-diamine as monomers.", "Correct six-carbon diamine-derived section.", "Correct four-carbon dicarboxylic acid-derived section.", "Correct amide linkage, $\\ce{-CONH-}$.", "Correct repeat-unit brackets and continuation bonds.", "Condensation polymerisation and elimination of water correctly explained."]
+  markScheme: ["Correct identification of hexanedioic acid and hexane-1,6-diamine as monomers.", "Correct six-carbon diamine-derived section.", "Correct four-carbon dicarboxylic acid-derived section.", "Correct amide linkage, $\\ce{-CONH-}$.", "Correct repeat-unit brackets and continuation bonds.", "Condensation polymerisation and elimination of water correctly explained."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-127",
@@ -1715,7 +1845,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Compare addition and condensation polymerisation. Include the type of monomer used, whether a small molecule is eliminated and one example of each type. [5 marks]",
   modelAnswer: "Addition polymerisation involves unsaturated monomers, usually alkenes, joining through their carbon-carbon double bonds. No small molecule is eliminated. An example is poly(ethene). Condensation polymerisation involves monomers with two functional groups reacting to form links such as ester or amide bonds, with a small molecule such as water eliminated. Examples include polyesters and polyamides.",
-  markScheme: ["Addition polymerisation uses unsaturated monomers, usually containing carbon-carbon double bonds.", "Addition polymerisation does not eliminate a small molecule.", "Correct addition polymer example, such as poly(ethene).", "Condensation polymerisation uses monomers with two functional groups and eliminates a small molecule.", "Correct condensation polymer example, such as a polyester or polyamide."]
+  markScheme: ["Addition polymerisation uses unsaturated monomers, usually containing carbon-carbon double bonds.", "Addition polymerisation does not eliminate a small molecule.", "Correct addition polymer example, such as poly(ethene).", "Condensation polymerisation uses monomers with two functional groups and eliminates a small molecule.", "Correct condensation polymer example, such as a polyester or polyamide."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-128",
@@ -1725,7 +1856,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Explain why some condensation polymers are biodegradable while many addition polymers are not readily biodegradable. Refer to polymer structure and chemical bonds. [5 marks]",
   modelAnswer: "Some condensation polymers contain ester or amide links that can be hydrolysed by water or enzymes. This breaks the polymer chain into smaller molecules that may be further degraded by microorganisms. Many addition polymers have carbon-carbon backbones with strong covalent bonds and relatively unreactive structures. These are not readily hydrolysed and can persist in the environment.",
-  markScheme: ["Some condensation polymers contain hydrolysable functional groups.", "Correct identification of ester or amide links.", "Hydrolysis breaks polymer chains into smaller molecules.", "Many addition polymers have relatively unreactive carbon-carbon backbones.", "Correct explanation that resistance to hydrolysis contributes to persistence in the environment."]
+  markScheme: ["Some condensation polymers contain hydrolysable functional groups.", "Correct identification of ester or amide links.", "Hydrolysis breaks polymer chains into smaller molecules.", "Many addition polymers have relatively unreactive carbon-carbon backbones.", "Correct explanation that resistance to hydrolysis contributes to persistence in the environment."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-129",
@@ -1735,7 +1867,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Describe the structure of an amino acid and explain how amino acids form a dipeptide. Draw the displayed structure of the dipeptide formed from two glycine molecules and identify the peptide bond. [6 marks]",
   modelAnswer: "An amino acid contains an amino group, $\\ce{-NH2}$, and a carboxyl group, $\\ce{-COOH}$, attached to the same carbon atom, along with a hydrogen atom and an R group. Glycine has the structure $\\ce{H2NCH2COOH}$. Two glycine molecules undergo condensation, eliminating water and forming glycylglycine: $\\ce{H2NCH2CONHCH2COOH}$. The peptide bond is the amide linkage $\\ce{-CONH-}$.",
-  markScheme: ["Correct general amino acid structure with amino group, carboxyl group, hydrogen and R group.", "Correct structure of glycine.", "Correct identification of condensation between two amino acids.", "Correct dipeptide connectivity: $\\ce{H2NCH2CONHCH2COOH}$.", "Correct identification of the peptide bond as $\\ce{-CONH-}$.", "Correct identification of water as the eliminated molecule."]
+  markScheme: ["Correct general amino acid structure with amino group, carboxyl group, hydrogen and R group.", "Correct structure of glycine.", "Correct identification of condensation between two amino acids.", "Correct dipeptide connectivity: $\\ce{H2NCH2CONHCH2COOH}$.", "Correct identification of the peptide bond as $\\ce{-CONH-}$.", "Correct identification of water as the eliminated molecule."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-130",
@@ -1745,7 +1878,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 5,
   question: "Explain the difference between the primary and secondary structures of proteins. Describe the role of peptide bonds in maintaining the primary structure and identify the type of interaction responsible for the secondary structure. [5 marks]",
   modelAnswer: "The primary structure is the specific sequence of amino acids in a polypeptide chain, joined by covalent peptide bonds. The secondary structure is the regular folding of sections of the chain into structures such as alpha helices and beta-pleated sheets. These structures are stabilised by hydrogen bonds between peptide backbone groups.",
-  markScheme: ["Primary structure is the amino acid sequence.", "Amino acids are joined by covalent peptide bonds.", "Secondary structure involves regular folding of the polypeptide chain.", "Correct example of an alpha helix or beta-pleated sheet.", "Secondary structure is stabilised by hydrogen bonding between backbone groups."]
+  markScheme: ["Primary structure is the amino acid sequence.", "Amino acids are joined by covalent peptide bonds.", "Secondary structure involves regular folding of the polypeptide chain.", "Correct example of an alpha helix or beta-pleated sheet.", "Secondary structure is stabilised by hydrogen bonding between backbone groups."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-131",
@@ -1755,7 +1889,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Describe the basic structure of DNA and explain the roles of its main components. Include the sugar-phosphate backbone, complementary base pairing and the bonds involved in maintaining the double helix. [6 marks]",
   modelAnswer: "DNA consists of two antiparallel polynucleotide strands arranged in a double helix. Each nucleotide contains deoxyribose sugar, a phosphate group and a nitrogenous base. The sugar and phosphate groups form the covalent sugar-phosphate backbone through phosphodiester bonds. The bases pair complementarily: adenine pairs with thymine, and cytosine pairs with guanine. Hydrogen bonds hold complementary bases together between the two strands.",
-  markScheme: ["DNA contains two antiparallel polynucleotide strands.", "Correct identification of the double-helical structure.", "Each nucleotide contains deoxyribose, phosphate and a nitrogenous base.", "Sugar-phosphate backbone contains covalent phosphodiester bonds.", "Correct complementary base pairs: A-T and C-G.", "Hydrogen bonds hold complementary bases together."]
+  markScheme: ["DNA contains two antiparallel polynucleotide strands.", "Correct identification of the double-helical structure.", "Each nucleotide contains deoxyribose, phosphate and a nitrogenous base.", "Sugar-phosphate backbone contains covalent phosphodiester bonds.", "Correct complementary base pairs: A-T and C-G.", "Hydrogen bonds hold complementary bases together."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-132",
@@ -1765,7 +1900,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 6,
   question: "Cisplatin, $\\ce{[Pt(NH3)2Cl2]}$, is used as an anticancer drug. Explain how its structure allows it to interact with DNA and how this interaction can interfere with cell division. [6 marks]",
   modelAnswer: "Cisplatin contains a square-planar platinum(II) centre with two ammonia ligands and two chloride ligands in adjacent positions. In the cell, chloride ligands can be replaced by water molecules. The activated platinum complex can coordinate to nitrogen atoms on guanine bases in DNA, forming cross-links between DNA sites. These cross-links distort the DNA double helix and prevent normal replication and transcription. This interferes with cell division and can trigger cell death.",
-  markScheme: ["Correct identification of cisplatin as a square-planar platinum(II) complex.", "Correct recognition that the two chloride ligands are adjacent in the cis arrangement.", "Chloride ligands can undergo substitution by water in cells.", "Activated cisplatin coordinates to nitrogen atoms in guanine bases.", "DNA cross-linking distorts the double helix and interferes with replication or transcription.", "Disruption of DNA function can inhibit cell division and trigger cell death."]
+  markScheme: ["Correct identification of cisplatin as a square-planar platinum(II) complex.", "Correct recognition that the two chloride ligands are adjacent in the cis arrangement.", "Chloride ligands can undergo substitution by water in cells.", "Activated cisplatin coordinates to nitrogen atoms in guanine bases.", "DNA cross-linking distorts the double helix and interferes with replication or transcription.", "Disruption of DNA function can inhibit cell division and trigger cell death."],
+  papers: ["Paper 1", "Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-133",
@@ -1775,7 +1911,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 7,
   question: "A compound X has molecular formula $\\ce{C4H8O2}$ and a molecular ion peak at $m/z=88$. Its infrared spectrum contains a strong absorption at $1740\\,\\text{cm}^{-1}$ but no broad O-H absorption. Its $^1\\text{H}$ NMR spectrum contains three signals with integration ratio $3:2:3$ at $\\delta=1.2$, $2.3$ and $4.1\\,\\text{ppm}$. Deduce the structure of X and explain how each piece of evidence supports your answer. [7 marks]",
   modelAnswer: "The molecular ion peak at $m/z=88$ agrees with the relative molecular mass of $\\ce{C4H8O2}$. The strong absorption at $1740\\,\\text{cm}^{-1}$ indicates a carbonyl group, while the absence of broad O-H absorption suggests an ester rather than a carboxylic acid. The NMR signals indicate three distinct proton environments: a three-proton methyl group near $1.2\\,\\text{ppm}$, a two-proton methylene group near $2.3\\,\\text{ppm}$ adjacent to a carbonyl group, and a three-proton methyl group near $4.1\\,\\text{ppm}$ attached to oxygen. The structure is methyl propanoate, $\\ce{CH3CH2COOCH3}$.",
-  markScheme: ["Correct interpretation of molecular ion peak as $M_r=88$.", "Correct recognition of the carbonyl absorption at $1740\\,\\text{cm}^{-1}$.", "Absence of O-H absorption supports an ester rather than a carboxylic acid.", "Integration ratio correctly interpreted as three proton environments containing 3, 2 and 3 protons.", "Signal near $4.1\\,\\text{ppm}$ assigned to an oxygen-attached methyl group.", "Signal near $2.3\\,\\text{ppm}$ assigned to a methylene group adjacent to a carbonyl.", "Correct deduction of methyl propanoate."]
+  markScheme: ["Correct interpretation of molecular ion peak as $M_r=88$.", "Correct recognition of the carbonyl absorption at $1740\\,\\text{cm}^{-1}$.", "Absence of O-H absorption supports an ester rather than a carboxylic acid.", "Integration ratio correctly interpreted as three proton environments containing 3, 2 and 3 protons.", "Signal near $4.1\\,\\text{ppm}$ assigned to an oxygen-attached methyl group.", "Signal near $2.3\\,\\text{ppm}$ assigned to a methylene group adjacent to a carbonyl.", "Correct deduction of methyl propanoate."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-134",
@@ -1785,7 +1922,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 7,
   question: "An organic compound Y has molecular formula $\\ce{C3H6O}$. It gives a positive 2,4-dinitrophenylhydrazine test and a negative Tollens' test. Its $^1\\text{H}$ NMR spectrum contains one signal with integration ratio $6$ and no splitting. (a) Deduce the structure of Y. [3 marks] (b) Explain the NMR signal using chemical equivalence and the $(n+1)$ rule. [4 marks]",
   modelAnswer: "(a) Y is propanone, $\\ce{CH3COCH3}$. (b) The two methyl groups are chemically equivalent because the molecule is symmetrical. All six hydrogen atoms therefore occupy the same chemical environment and produce one signal. The adjacent carbonyl carbon has no hydrogen atoms, so $n=0$. The signal is a singlet according to the $(n+1)$ rule.",
-  markScheme: ["Positive 2,4-dinitrophenylhydrazine test identifies a carbonyl compound.", "Negative Tollens' test indicates a ketone rather than an aldehyde.", "Correct structure: propanone.", "Both methyl groups are chemically equivalent due to molecular symmetry.", "All six hydrogen atoms produce one NMR signal.", "No hydrogen atoms are attached to the adjacent carbonyl carbon.", "Correct application of the $(n+1)$ rule giving a singlet."]
+  markScheme: ["Positive 2,4-dinitrophenylhydrazine test identifies a carbonyl compound.", "Negative Tollens' test indicates a ketone rather than an aldehyde.", "Correct structure: propanone.", "Both methyl groups are chemically equivalent due to molecular symmetry.", "All six hydrogen atoms produce one NMR signal.", "No hydrogen atoms are attached to the adjacent carbonyl carbon.", "Correct application of the $(n+1)$ rule giving a singlet."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-135",
@@ -1795,7 +1933,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 8,
   question: "An unknown compound Z has molecular formula $\\ce{C4H8O}$. Its mass spectrum contains a molecular ion peak at $m/z=72$. Its infrared spectrum shows a strong absorption at $1720\\,\\text{cm}^{-1}$. Z gives a negative Tollens' test and a positive 2,4-dinitrophenylhydrazine test. Its $^1\\text{H}$ NMR spectrum shows three signals with integration ratio $3:2:3$ at approximately $\\delta=1.1$, $2.4$ and $2.1\\,\\text{ppm}$. Deduce the structure and explain how the evidence supports your answer. [8 marks]",
   modelAnswer: "The molecular ion peak confirms a relative molecular mass of $72$, consistent with $\\ce{C4H8O}$. The absorption at $1720\\,\\text{cm}^{-1}$ indicates a carbonyl group. The positive 2,4-dinitrophenylhydrazine test confirms a carbonyl compound, while the negative Tollens' test indicates that it is a ketone. The NMR spectrum shows three proton environments. The $3$-proton signal near $1.1\\,\\text{ppm}$ corresponds to a terminal methyl group adjacent to a methylene group. The $2$-proton signal near $2.4\\,\\text{ppm}$ corresponds to a methylene group adjacent to the carbonyl. The $3$-proton signal near $2.1\\,\\text{ppm}$ corresponds to a methyl group attached to the carbonyl carbon. Z is butan-2-one, $\\ce{CH3COCH2CH3}$.",
-  markScheme: ["Molecular ion peak at $m/z=72$ agrees with the molecular formula.", "Infrared absorption indicates a carbonyl group.", "Positive 2,4-dinitrophenylhydrazine test confirms the carbonyl group.", "Negative Tollens' test identifies a ketone rather than an aldehyde.", "Correct identification of three proton environments with a $3:2:3$ integration ratio.", "Signal near $2.1\\,\\text{ppm}$ assigned to methyl protons adjacent to a carbonyl.", "Signal near $2.4\\,\\text{ppm}$ assigned to methylene protons adjacent to a carbonyl.", "Correct structure: butan-2-one."]
+  markScheme: ["Molecular ion peak at $m/z=72$ agrees with the molecular formula.", "Infrared absorption indicates a carbonyl group.", "Positive 2,4-dinitrophenylhydrazine test confirms the carbonyl group.", "Negative Tollens' test identifies a ketone rather than an aldehyde.", "Correct identification of three proton environments with a $3:2:3$ integration ratio.", "Signal near $2.1\\,\\text{ppm}$ assigned to methyl protons adjacent to a carbonyl.", "Signal near $2.4\\,\\text{ppm}$ assigned to methylene protons adjacent to a carbonyl.", "Correct structure: butan-2-one."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-136",
@@ -1805,7 +1944,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 8,
   question: "A compound A has molecular formula $\\ce{C3H6O2}$. Its infrared spectrum shows a strong absorption at $1710\\,\\text{cm}^{-1}$ and a broad absorption between $2500$ and $3300\\,\\text{cm}^{-1}$. It reacts with sodium carbonate to release a gas that turns limewater milky. Its $^1\\text{H}$ NMR spectrum has signals at $\\delta=1.1$ and $2.3\\,\\text{ppm}$ with integration ratio $3:2$, together with a broad acidic proton signal. Identify A and justify your answer using all the evidence. [8 marks]",
   modelAnswer: "A is propanoic acid, $\\ce{CH3CH2COOH}$. The molecular formula is consistent with propanoic acid. The strong absorption at $1710\\,\\text{cm}^{-1}$ indicates a carbonyl group, and the broad absorption between $2500$ and $3300\\,\\text{cm}^{-1}$ is characteristic of the O-H bond in a carboxylic acid. Reaction with sodium carbonate produces carbon dioxide, which turns limewater milky. The $3$-proton signal at $1.1\\,\\text{ppm}$ corresponds to a terminal methyl group. The $2$-proton signal at $2.3\\,\\text{ppm}$ corresponds to a methylene group adjacent to the carbonyl. The remaining acidic proton belongs to the carboxyl group.",
-  markScheme: ["Correct identification of propanoic acid.", "Molecular formula agrees with $\\ce{C3H6O2}$.", "Carbonyl absorption supports the presence of a carboxyl group.", "Broad O-H absorption supports the carboxylic acid functional group.", "Sodium carbonate produces carbon dioxide.", "Carbon dioxide turns limewater milky.", "Correct assignment of the three-proton methyl and two-proton methylene signals.", "Correct identification of the acidic carboxyl proton."]
+  markScheme: ["Correct identification of propanoic acid.", "Molecular formula agrees with $\\ce{C3H6O2}$.", "Carbonyl absorption supports the presence of a carboxyl group.", "Broad O-H absorption supports the carboxylic acid functional group.", "Sodium carbonate produces carbon dioxide.", "Carbon dioxide turns limewater milky.", "Correct assignment of the three-proton methyl and two-proton methylene signals.", "Correct identification of the acidic carboxyl proton."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-137",
@@ -1815,7 +1955,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 8,
   question: "A compound B has molecular formula $\\ce{C4H8O2}$ and a molecular ion peak at $m/z=88$. It has no broad O-H absorption in its infrared spectrum and shows a strong carbonyl absorption at $1740\\,\\text{cm}^{-1}$. Its $^1\\text{H}$ NMR spectrum shows a triplet at $\\delta=1.2\\,\\text{ppm}$ integrating to 3 protons, a quartet at $\\delta=4.1\\,\\text{ppm}$ integrating to 2 protons and a singlet at $\\delta=2.0\\,\\text{ppm}$ integrating to 3 protons. Deduce the structure of B, explaining the chemical shifts, integrations and splitting patterns. [8 marks]",
   modelAnswer: "B is ethyl ethanoate, $\\ce{CH3COOCH2CH3}$. The molecular ion peak corresponds to $M_r=88$. The infrared spectrum indicates an ester because it contains a carbonyl absorption but no broad O-H absorption. The triplet at $1.2\\,\\text{ppm}$ is the terminal methyl group of the ethyl group, split by two neighbouring methylene protons. The quartet at $4.1\\,\\text{ppm}$ is the methylene group attached to oxygen, split by three neighbouring methyl protons. The singlet at $2.0\\,\\text{ppm}$ corresponds to the methyl group attached to the carbonyl carbon, with no neighbouring hydrogen atoms on the adjacent carbonyl carbon.",
-  markScheme: ["Correct molecular mass of $88$.", "Infrared evidence supports an ester functional group.", "Correct deduction of ethyl ethanoate.", "Triplet at $1.2\\,\\text{ppm}$ assigned to the terminal methyl group.", "Triplet explained by two neighbouring methylene protons.", "Quartet at $4.1\\,\\text{ppm}$ assigned to the oxygen-attached methylene group.", "Quartet explained by three neighbouring methyl protons.", "Singlet at $2.0\\,\\text{ppm}$ assigned to the methyl group adjacent to the carbonyl."]
+  markScheme: ["Correct molecular mass of $88$.", "Infrared evidence supports an ester functional group.", "Correct deduction of ethyl ethanoate.", "Triplet at $1.2\\,\\text{ppm}$ assigned to the terminal methyl group.", "Triplet explained by two neighbouring methylene protons.", "Quartet at $4.1\\,\\text{ppm}$ assigned to the oxygen-attached methylene group.", "Quartet explained by three neighbouring methyl protons.", "Singlet at $2.0\\,\\text{ppm}$ assigned to the methyl group adjacent to the carbonyl."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-138",
@@ -1825,7 +1966,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 8,
   question: "A compound C has molecular formula $\\ce{C4H8O2}$. It produces a molecular ion peak at $m/z=88$. It gives no effervescence with sodium carbonate. Its infrared spectrum has a strong absorption at $1740\\,\\text{cm}^{-1}$ and no broad O-H absorption. The $^1\\text{H}$ NMR spectrum contains a singlet integrating to 3 protons at $\\delta=3.7\\,\\text{ppm}$, a quartet integrating to 2 protons at $\\delta=2.3\\,\\text{ppm}$ and a triplet integrating to 3 protons at $\\delta=1.1\\,\\text{ppm}$. Deduce the structure of C and explain why it is an ester rather than a carboxylic acid. [8 marks]",
   modelAnswer: "C is methyl propanoate, $\\ce{CH3CH2COOCH3}$. The molecular ion peak agrees with the relative molecular mass of $88$. The carbonyl absorption at $1740\\,\\text{cm}^{-1}$ and absence of broad O-H absorption indicate an ester. The absence of effervescence with sodium carbonate provides further evidence against a carboxylic acid. The singlet at $3.7\\,\\text{ppm}$ corresponds to the methyl group attached to oxygen. The quartet at $2.3\\,\\text{ppm}$ corresponds to the methylene group adjacent to the carbonyl, split by the neighbouring three methyl protons. The triplet at $1.1\\,\\text{ppm}$ corresponds to the terminal methyl group, split by two methylene protons.",
-  markScheme: ["Correct molecular ion interpretation: $M_r=88$.", "Strong carbonyl absorption supports an ester or carbonyl-containing functional group.", "Absence of broad O-H absorption supports an ester rather than a carboxylic acid.", "No effervescence with sodium carbonate supports the absence of a carboxylic acid.", "Correct structure: methyl propanoate.", "Singlet at $3.7\\,\\text{ppm}$ assigned to the oxygen-attached methyl group.", "Quartet at $2.3\\,\\text{ppm}$ assigned to the carbonyl-adjacent methylene group.", "Triplet at $1.1\\,\\text{ppm}$ assigned to the terminal methyl group."]
+  markScheme: ["Correct molecular ion interpretation: $M_r=88$.", "Strong carbonyl absorption supports an ester or carbonyl-containing functional group.", "Absence of broad O-H absorption supports an ester rather than a carboxylic acid.", "No effervescence with sodium carbonate supports the absence of a carboxylic acid.", "Correct structure: methyl propanoate.", "Singlet at $3.7\\,\\text{ppm}$ assigned to the oxygen-attached methyl group.", "Quartet at $2.3\\,\\text{ppm}$ assigned to the carbonyl-adjacent methylene group.", "Triplet at $1.1\\,\\text{ppm}$ assigned to the terminal methyl group."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-139",
@@ -1835,7 +1977,8 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 8,
   question: "A compound D has molecular formula $\\ce{C5H10O}$. Its mass spectrum contains a molecular ion peak at $m/z=86$. Its infrared spectrum contains a strong absorption at $1715\\,\\text{cm}^{-1}$ but no broad O-H absorption. It gives a positive 2,4-dinitrophenylhydrazine test and a negative Tollens' test. Its $^{13}\\text{C}$ NMR spectrum contains four signals, including one at approximately $\\delta=210\\,\\text{ppm}$. Deduce a possible structure and explain the significance of the number and positions of the NMR signals. [8 marks]",
   modelAnswer: "D is a ketone because it gives a positive 2,4-dinitrophenylhydrazine test and a negative Tollens' test. The absorption at $1715\\,\\text{cm}^{-1}$ indicates a carbonyl group. The molecular ion peak at $m/z=86$ agrees with $\\ce{C5H10O}$. The $^{13}\\text{C}$ NMR signal near $210\\,\\text{ppm}$ indicates a ketone carbonyl carbon. Four signals indicate four distinct carbon environments, meaning two of the five carbon atoms are chemically equivalent. A possible structure is 3-methylbutan-2-one, $\\ce{CH3COCH(CH3)2}$. Its two equivalent methyl groups attached to the same methine carbon produce one carbon environment.",
-  markScheme: ["Correct molecular ion interpretation: $M_r=86$.", "Correct identification of a carbonyl group from the infrared absorption.", "Positive 2,4-dinitrophenylhydrazine test identifies a carbonyl compound.", "Negative Tollens' test supports a ketone rather than an aldehyde.", "Signal near $210\\,\\text{ppm}$ assigned to a ketone carbonyl carbon.", "Four signals indicate four distinct carbon environments.", "Correct explanation of equivalent carbon atoms due to molecular symmetry.", "Correct possible structure: 3-methylbutan-2-one."]
+  markScheme: ["Correct molecular ion interpretation: $M_r=86$.", "Correct identification of a carbonyl group from the infrared absorption.", "Positive 2,4-dinitrophenylhydrazine test identifies a carbonyl compound.", "Negative Tollens' test supports a ketone rather than an aldehyde.", "Signal near $210\\,\\text{ppm}$ assigned to a ketone carbonyl carbon.", "Four signals indicate four distinct carbon environments.", "Correct explanation of equivalent carbon atoms due to molecular symmetry.", "Correct possible structure: 3-methylbutan-2-one."],
+  papers: ["Paper 2", "Paper 3"]
 },
 {
   id: "chem-3.3-140",
@@ -1845,6 +1988,7 @@ export const CHEMISTRY_BANK: ExamQuestion[] = [
   marks: 8,
   question: "A chemist is given an unknown compound E with molecular formula $\\ce{C4H8O2}$ and a molecular ion peak at $m/z=88$. E has a strong infrared absorption at $1740\\,\\text{cm}^{-1}$, no broad O-H absorption, and does not react with sodium carbonate. Its $^1\\text{H}$ NMR spectrum contains a triplet at $\\delta=1.2\\,\\text{ppm}$ integrating to 3 protons, a quartet at $\\delta=4.1\\,\\text{ppm}$ integrating to 2 protons and a singlet at $\\delta=2.0\\,\\text{ppm}$ integrating to 3 protons. Its $^{13}\\text{C}$ NMR spectrum contains four distinct signals, including one at approximately $\\delta=170\\,\\text{ppm}$. (a) Deduce the identity of E. [3 marks] (b) Explain the evidence from infrared spectroscopy and the sodium carbonate test. [2 marks] (c) Explain the $^1\\text{H}$ NMR and $^{13}\\text{C}$ NMR evidence, including the splitting patterns. [3 marks]",
   modelAnswer: "(a) E is ethyl ethanoate, $\\ce{CH3COOCH2CH3}$. (b) The absorption at $1740\\,\\text{cm}^{-1}$ indicates an ester carbonyl group. The absence of a broad O-H absorption and lack of effervescence with sodium carbonate indicate that E is not a carboxylic acid. (c) The triplet at $1.2\\,\\text{ppm}$ corresponds to the terminal methyl group of the ethyl group, split by two neighbouring methylene protons. The quartet at $4.1\\,\\text{ppm}$ corresponds to the methylene group attached to oxygen, split by three neighbouring methyl protons. The singlet at $2.0\\,\\text{ppm}$ corresponds to the methyl group attached to the carbonyl carbon. Four $^{13}\\text{C}$ NMR signals indicate four distinct carbon environments. The signal at approximately $170\\,\\text{ppm}$ corresponds to the ester carbonyl carbon.",
-  markScheme: ["Correct identification of ethyl ethanoate.", "Molecular ion peak at $m/z=88$ agrees with the molecular formula.", "Correct structure: $\\ce{CH3COOCH2CH3}$.", "Infrared absorption at $1740\\,\\text{cm}^{-1}$ indicates an ester carbonyl.", "Absence of O-H absorption and no sodium carbonate reaction exclude a typical carboxylic acid.", "Correct assignment of the triplet and quartet using the $(n+1)$ rule.", "Correct assignment of the singlet to the carbonyl-adjacent methyl group.", "Four $^{13}\\text{C}$ signals indicate four distinct carbon environments, with the signal near $170\\,\\text{ppm}$ assigned to the ester carbonyl."]
+  markScheme: ["Correct identification of ethyl ethanoate.", "Molecular ion peak at $m/z=88$ agrees with the molecular formula.", "Correct structure: $\\ce{CH3COOCH2CH3}$.", "Infrared absorption at $1740\\,\\text{cm}^{-1}$ indicates an ester carbonyl.", "Absence of O-H absorption and no sodium carbonate reaction exclude a typical carboxylic acid.", "Correct assignment of the triplet and quartet using the $(n+1)$ rule.", "Correct assignment of the singlet to the carbonyl-adjacent methyl group.", "Four $^{13}\\text{C}$ signals indicate four distinct carbon environments, with the signal near $170\\,\\text{ppm}$ assigned to the ester carbonyl."],
+  papers: ["Paper 2", "Paper 3"]
 }
 ];
