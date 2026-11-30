@@ -19,6 +19,7 @@ import { BIOLOGY_BANK, type ExamQuestion } from "../data/biologybank";
 import { CHEMISTRY_BANK } from "../data/chemistrybank";
 import { MATHS_BANK } from "../data/mathsbank";
 import BlitzGame from "@/components/BlitzGame";
+import NameWelcomeModal from "@/components/NameWelcomeModal";
 
 
 type Year = 12 | 13;
@@ -1979,6 +1980,7 @@ export default function Page() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState<HistoryFilter | null>(null);
+  const [showWelcome, setShowWelcome] = useState(false);
   const [pending, setPending] = useState(0); // photos still being compressed
   const [msgs, setMsgs] = useState<UIMsg[]>([]);
   const [input, setInput] = useState("");
@@ -2042,6 +2044,10 @@ export default function Page() {
         if (s.theme === "dark" || s.theme === "light") setTheme(s.theme);
         if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 20) setMarks(s.marks);
       }
+    } catch {}
+    // first visit only: no name key saved yet
+    try {
+      setShowWelcome(localStorage.getItem("mobic_student_name") === null);
     } catch {}
     setReady(true);
   }, []);
@@ -2701,6 +2707,7 @@ export default function Page() {
           onClose={() => setHistoryOpen(null)}
         />
       )}
+      {showWelcome && <NameWelcomeModal onSave={() => setShowWelcome(false)} />}
     </div>
   );
 }
