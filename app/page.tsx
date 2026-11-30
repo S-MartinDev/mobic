@@ -21,10 +21,12 @@ import { MATHS_BANK } from "../data/mathsbank";
 import BlitzGame from "@/components/BlitzGame";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
+import FlashcardsGame from "@/components/FlashcardsGame";
+import RequiredPracticals from "@/components/RequiredPracticals";
 
 
 type Year = 12 | 13;
-type View = "chat" | "exam" | "blitz" | "chess";
+type View = "chat" | "exam" | "blitz" | "chess" | "flashcards" | "practicals";
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
 type UIMsg = ChatMessage & { images?: string[] };
 type ReplyData = NonNullable<ChatMessage["data"]>;
@@ -1073,6 +1075,22 @@ const ChessIcon = ({ size = 14 }: { size?: number }) => (
     <path d="M9 11.5h6" />
     <path d="M10 11.5c0 3-1.5 4.5-3 6.5h10c-1.5-2-3-3.5-3-6.5" />
     <path d="M5.5 21h13" />
+  </svg>
+);
+
+/** Two stacked cards. */
+const CardsIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <rect x="3" y="8" width="14" height="12" rx="2" />
+    <path d="M7 4h12a2 2 0 0 1 2 2v10" />
+  </svg>
+);
+
+/** A conical flask. */
+const FlaskIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" />
+    <path d="M7.5 15h9" />
   </svg>
 );
 
@@ -2233,12 +2251,13 @@ export default function Page() {
     setShuffle((n) => n + 1);
   };
 
-  /** Switch between Chat, Exam Papers, Speed Blitz and Revision Chess (sidebar and header both use this). Keeps the current chat. */
+  /** Switch between Chat, Exam Papers, Speed Blitz, Revision Chess, Flashcards and Required Practicals. Keeps the current chat. */
   const goView = (v: View) => {
     setView(v);
     setNav(false);
     setSettingsOpen(false);
-    if (v === "exam" || v === "blitz" || v === "chess") scrollRef.current?.scrollTo({ top: 0 });
+    if (v === "exam" || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
+      scrollRef.current?.scrollTo({ top: 0 });
   };
 
   /** Back to the Chat welcome screen. Subject, year and theme are kept. */
@@ -2388,6 +2407,12 @@ export default function Page() {
         </NavItem>
         <NavItem active={view === "chess"} onClick={() => goView("chess")} icon={<ChessIcon size={16} />} accent>
           Revision Chess
+        </NavItem>
+        <NavItem active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={16} />} accent>
+          Flashcards
+        </NavItem>
+        <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={16} />} accent>
+          Required Practicals
         </NavItem>
       </nav>
 
@@ -2582,6 +2607,16 @@ export default function Page() {
                 onAskAI={(p) => { goView("chat"); send(p); }}
                 onClose={() => goView("chat")}
               />
+            </div>
+          )}
+          {view === "flashcards" && (
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950">
+              <FlashcardsGame onClose={() => goView("chat")} />
+            </div>
+          )}
+          {view === "practicals" && (
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950">
+              <RequiredPracticals onClose={() => goView("chat")} />
             </div>
           )}
 
