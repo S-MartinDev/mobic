@@ -269,7 +269,10 @@ function repairControlChars(s: string): string {
     .replace(/\x07/g, "\\a")
     .replace(/\x0b/g, "\\v")
     .replace(/\r(?=[a-zA-Z])/g, "\\r")
-    .replace(/\t(?=(?:ext|extbf|extit|extrm|imes|heta|au|an|ilde|riangle|herefore|o|op)(?![a-zA-Z]))/g, "\\t");
+    .replace(
+      /\t(?=(?:ext(?:bf|it|rm|sf|tt|style)?|heta|vartheta|au|an|anh|ilde|imes|o|op|riangle|herefore|frac|binom|hickapprox|hicksim|hinspace|iny)(?![a-zA-Z]))/g,
+      "\\t"
+    );
 }
 
 /* Re-balance { } and \left ... \right so a single missing brace never kills a whole card. */
@@ -499,11 +502,23 @@ function pickText(d: unknown): string | null {
   return null;
 }
 
+/* Strict JSON first; if the model emitted invalid escapes (\mathrm, \underline, \alpha ...),
+   double those stray backslashes and try again so one bad escape never loses the card. */
+function lenientJsonParse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    /* repair below */
+  }
+  const fixed = raw.replace(/\\(["\\/]|u[0-9a-fA-F]{4})|\\/g, (m: string, g?: string) => (g ? m : "\\\\"));
+  return JSON.parse(fixed);
+}
+
 function parseChatPayload(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return "";
   try {
-    const data = JSON.parse(trimmed);
+    const data = lenientJsonParse(trimmed);
     return pickText(data) ?? trimmed;
   } catch {
     return trimmed;
@@ -550,7 +565,7 @@ async function callChatFull(prompt: string, subject: Subject): Promise<ChatResul
 }
 
 function asStr(v: unknown): string {
-  return typeof v === "string" ? v.trim() : "";
+  return typeof v === "string" ? repairControlChars(v).trim() : "";
 }
 
 function fixNewlines(s: string): string {
