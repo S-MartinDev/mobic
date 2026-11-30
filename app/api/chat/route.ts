@@ -402,11 +402,9 @@ export async function POST(req: Request) {
     return fail("BAD_REQUEST", "Invalid JSON body.", 400);
   }
 
-     const { messages } = body ?? {};
+       const { messages } = body ?? {};
     const rawSub = String(body?.subject ?? "").trim().toLowerCase();
-    const prefix = rawSub.startsWith("bio") ? "bio" : rawSub.startsWith("chem") ? "chem" : rawSub.startsWith("math") ? "math" : rawSub;
-    const subject = (SUBJECTS.find((s) => s.toLowerCase().startsWith(prefix)) ?? body?.subject) as Subject;
-
+    const subject = (SUBJECTS.find((s) => s.toLowerCase().includes(rawSub.slice(0, 3))) ?? SUBJECTS[0]) as Subject;
 
   const marks = Math.max(0, Math.min(Number(body?.marks) || 0, 20));
   if (!SUBJECTS.includes(subject) || !Array.isArray(messages))
