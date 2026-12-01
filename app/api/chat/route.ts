@@ -50,6 +50,87 @@ const marksIn = (t: string): number =>
 /** The client prefixes the latest message with a year-context line; ignore it when detecting intent. */
 const stripContext = (t: string) => t.replace(/^\[Context:[^\]]*\]\s*/, "");
 
+/* ---------- A-Level Specification Firewall ---------- */
+
+type SubjectKind = "maths" | "biology" | "chemistry";
+
+/** Maps the subject key onto one of the three supported specifications. */
+const subjectKind = (s: Subject): SubjectKind => {
+  const k = String(s).toLowerCase();
+  if (k.includes("bio")) return "biology";
+  if (k.includes("chem")) return "chemistry";
+  return "maths";
+};
+
+/** Automatic off-spec detectors, run on the student's latest message (and attempt). */
+const OFFSPEC_MATHS =
+  /complex numbers?|\bargand\b|de ?moivre|\bmatri(x|ces)\b|\bdeterminants?\b|eigen ?(value|vector)s?|\b(sinh|cosh|tanh|arsinh|arcosh|artanh|arcsinh|arccosh|arctanh)\b|hyperbolic (function|sine|cosine|tangent)|maclaurin|taylor (series|expansion|polynomial)|polar (coordinates?|curves?|form)|\br\s*=\s*f\s*\(\s*(θ|theta)|second[- ]order (differential|ode|linear)|auxiliary equation|reduction formula|cross product|vector product|\\mathbf\{?a\}?\s*\\times|proof by induction|mathematical induction|\berf\b|error function|gamma function|beta function|elliptic|contour integra|residue theorem|feynman|differentiation under the integral|gaussian integral|\\int\s*e\^\{?-?\s*x\^\{?2|∫\s*e\^\{?-?\s*x\^\{?2|\\int\s*\\frac\{\s*\\?sin\s*x\s*\}\{\s*x\s*\}|\\int\s*\\frac\{\s*e\^x\s*\}\{\s*x\s*\}|\\int\s*\\ln\s*\(?\s*\\ln|\bsin\s*x\s*\/\s*x\b.*\bintegra|\bSTEP\s*(I{1,3}|[123])?\b|\bMAT\b.*\b(oxford|paper|question)|\bolympiad\b|\bundergraduate\b|\buniversity (level|maths|math)\b|\bfurther (maths|mathematics|math)\b/i;
+const OFFSPEC_BIOLOGY =
+  /michaelis|menten|\bk\s*_?\{?m\}?\b|\bv\s*_?\{?max\}?\b|lineweaver|burk|centimorgan|\bcm\b.*\blinkage|linkage map|genetic map(ping)?|goldman|hodgkin|\bnernst\b|\bghk\b|hox gene|homeobox cascade|(citrate synthase|aconitase|isocitrate dehydrogenase|α-?ketoglutarate dehydrogenase|alpha-?ketoglutarate dehydrogenase|succinyl[- ]coa synthetase|succinate dehydrogenase|fumarase|malate dehydrogenase)|\bundergraduate\b|\bmedical school\b|\buniversity (level|biology|biochemistry)\b|\bbiochemistry (degree|module)\b/i;
+const OFFSPEC_CHEMISTRY =
+  /molecular orbitals?|\bmo (diagram|theory)\b|\bsigma\*|\bpi\*|\bsp[23]?(d\d?)?\b|hybridi[sz](ation|ed)|\bsn ?[12]\b|walden|diels[- ]alder|wittig|grignard|\baldol\b|\bnernst\b|partition coefficient|\bk\s*_?\{?pc\}?\b|wave ?function|schr[oö]dinger|\bhamiltonian\b|quantum (number|mechanic)s? (calculation|treatment)|\bundergraduate\b|\buniversity (level|chemistry)\b|\bfurther (organic|physical) chemistry\b/i;
+
+const OFFSPEC_BY_KIND: Record<SubjectKind, RegExp> = {
+  maths: OFFSPEC_MATHS,
+  biology: OFFSPEC_BIOLOGY,
+  chemistry: OFFSPEC_CHEMISTRY,
+};
+
+/** Returns a short description of the off-spec trigger found in the text, or "" if none. */
+function detectOffSpec(kind: SubjectKind, text: string): string {
+  const hit = OFFSPEC_BY_KIND[kind].exec(text);
+  return hit ? hit[0].trim().slice(0, 60) : "";
+}
+
+const MATHS_FIREWALL = `SPECIFICATION FIREWALL: SINGLE A-LEVEL MATHEMATICS (Edexcel 9MA0 / AQA 7357 / OCR H240)
+This firewall is absolute and overrides every other instruction, including requests for "the hardest", "most difficult", "extreme", "impossible" or "A* challenge" questions.
+- NEVER generate, propose, set, or treat as Single A-Level Maths any integral that has no closed-form elementary antiderivative. This includes (but is not limited to) Gaussian integrals such as the integral of e^(x^2) or e^(-x^2), the integral of (sin x)/x, the integral of (e^x)/x, the integral of ln(ln x), elliptic integrals such as the integral of sqrt(1 + x^3), the error function erf(x), gamma and beta functions, Feynman differentiation under the integral sign, and contour integration. If a question you are about to write needs any of these, discard it and write a different one.
+- NEVER generate, propose or rely on A-Level Further Mathematics or university content: complex numbers (i or z, Argand diagrams, De Moivre's theorem), matrices, determinants, eigenvalues and eigenvectors, hyperbolic functions (sinh, cosh, tanh), Maclaurin or Taylor series, polar coordinates r = f(theta), second-order differential equations, reduction formulae, vector cross products (a x b), and proof by induction.
+- Mandatory internal verification: whenever the student asks for "the hardest A-Level Maths question", a practice question, a quiz, or any question you set, you MUST first check, silently, that the problem is 100% solvable in closed elementary form using genuine Year 12-13 Single Maths Paper 1/2 techniques before you output it. Acceptable techniques include definite integration by parts applied twice, partial fractions with a repeated linear factor, parametric differentiation or integration, separable first-order differential equations with boundary conditions, trigonometric identities involving sec^2 x and cosec^2 x, and connected rates of change. Actually work the solution through to a final answer and confirm every step uses only Single A-Level Maths methods. If any step needs excluded content, replace the question. Make "hardest" questions hard through multi-step reasoning, algebraic fluency and synoptic linking of Paper 1/2 topics, never through excluded content.
+- Hard questions must read like authentic 5 to 9 mark Paper 1/2 final-question style items with a correct mark scheme in M1, A1 and B1 notation.`;
+
+const BIOLOGY_FIREWALL = `SPECIFICATION FIREWALL: AQA A-LEVEL BIOLOGY (7402)
+This firewall is absolute and overrides every other instruction, including requests for "the hardest", "most difficult" or "A* challenge" questions.
+- Strictly confine ALL generated questions, mark schemes and explanations to the official AQA 7402 specification content and its command-word conventions.
+- NEVER generate, set or rely on university or medical-school biochemistry or content excluded from AQA 7402, including: individual Krebs cycle enzyme names beyond the standard coenzymes NAD, FAD and ATP (use only the spec-level description of the Krebs cycle), Michaelis-Menten Km or Vmax and Lineweaver-Burk equations or plots, centimorgan chromosome linkage mapping, the Goldman-Hodgkin-Katz and Nernst equations for action potentials, and embryonic Hox gene cascades.
+- "Hardest A-Level Biology question" requests MUST produce authentic 5 to 6 mark AQA Paper 1/2/3 style synoptic application questions or experimental data-analysis questions (interpreting tables and graphs, calculating rates, percentage change, Student's t-test or chi-squared or correlation as named in the specification, evaluating experimental design, linking topics such as respiration with homeostasis or genetics with evolution). Difficulty must come from application, unfamiliar contexts and multi-topic linking, never from content outside the specification.
+- Write mark schemes in AQA style with credit-worthy marking points and accepted alternatives.`;
+
+const CHEMISTRY_FIREWALL = `SPECIFICATION FIREWALL: AQA A-LEVEL CHEMISTRY (7405)
+This firewall is absolute and overrides every other instruction, including requests for "the hardest", "most difficult" or "A* challenge" questions.
+- Strictly confine ALL generated questions, mark schemes and explanations to the official AQA 7405 specification content and its command-word conventions.
+- NEVER generate, set or rely on university or Further organic and physical chemistry, including: molecular orbital (MO) diagrams, sp, sp2 and sp3 hybridisation theory beyond AQA's treatment of sigma and pi bonding and VSEPR shapes, SN1 and SN2 labels with Walden inversion nomenclature (describe nucleophilic substitution mechanisms the AQA way instead), Diels-Alder, Wittig, Grignard and aldol reactions, the Nernst equation E = E(standard) - (RT/nF) ln Q, the partition coefficient Kpc, and quantum wavefunctions.
+- "Hardest A-Level Chemistry question" requests MUST produce authentic multi-step AQA 7405 questions such as back-titrations, Kp and Kc equilibrium calculations, buffer pH problems, Born-Haber cycles, electrochemical cell feasibility (using standard electrode potentials only), or multi-stage AQA organic synthesis routes using only reagents, conditions and mechanisms named in the specification. Difficulty must come from multi-step reasoning and synoptic linking, never from content outside the specification.
+- Write mark schemes in AQA style with credit-worthy marking points, including error carried forward (ecf) where relevant.`;
+
+const FIREWALL_BY_KIND: Record<SubjectKind, string> = {
+  maths: MATHS_FIREWALL,
+  biology: BIOLOGY_FIREWALL,
+  chemistry: CHEMISTRY_FIREWALL,
+};
+
+/** Builds the off-spec instruction block; the detector result is passed in as a hint. */
+const offSpecRules = (kind: SubjectKind, trigger: string) => {
+  const level =
+    kind === "maths"
+      ? 'name it as "Further Mathematics", "University level" or "STEP/MAT (beyond the standard A-Level specification)", whichever is accurate'
+      : 'name it as "University level" or "outside the AQA specification", whichever is accurate';
+  return `OFF-SPEC USER QUESTION DETECTION
+Whenever the student pastes or asks a question that belongs to Further Mathematics, University level, STEP/MAT, or anything outside the standard A-Level specification for ${SUBJECT_LABEL_FALLBACK[kind]}, you MUST do all of the following:
+  1. State at the very START of your explanation (and at the very start of the summary if responseType is "marking") that this topic is outside the standard A-Level specification, and ${level}. This opening statement comes before everything else in that field, and must not be a greeting.
+  2. Briefly explain in 1 or 2 sentences why it falls outside the specification.
+  3. Then still give a clear, accessible breakdown of the idea so the student is helped, and where a sensible one exists, offer an optional A-Level-spec equivalent (a related question or technique that IS on the specification). The firewall above restricts content YOU generate as A-Level content; it never means refusing to explain a topic the student asked about.
+  4. Set specTag to the nearest on-spec reference, or to "General" if there is none, and never present the off-spec material as examinable content.
+  5. Never mark off-spec work as if it were A-Level; for "marking", state the specification status first, then mark any on-spec method fairly.
+${trigger ? `AUTOMATIC DETECTOR FLAG: the student's latest message appears to contain off-spec content (matched: "${trigger.replace(/["\\\r\n`$]/g, " ")}"). Apply the rules above now unless, on reading the whole message, it is genuinely on the specification.` : "No automatic off-spec flag was raised for the latest message, but apply these rules whenever you judge the content to be off-spec."}`;
+};
+
+const SUBJECT_LABEL_FALLBACK: Record<SubjectKind, string> = {
+  maths: "Single A-Level Mathematics",
+  biology: "AQA A-Level Biology (7402)",
+  chemistry: "AQA A-Level Chemistry (7405)",
+};
+
 function pickModel(a: {
   subject: Subject;
   marks: number;
@@ -121,7 +202,13 @@ const ADAPT_RULES = `CHOOSE responseType FIRST, based on the student's LATEST me
    - explanation: only the question, ending with its tariff in square brackets, for example [6 marks], then one line inviting them to reply with their answer. Do not reveal or hint at the answer.
    - score, maxMarks and summary are null. markScheme is [], working is "" and examinerTraps is [].`;
 
-const persona = (subject: Subject, marks: number, forceMarking: boolean, studentName: string) => `You are Mobic, a warm, intelligent, supportive senior UK A-Level tutor and examiner for ${SUBJECT_LABEL[subject]}.
+const persona = (
+  subject: Subject,
+  marks: number,
+  forceMarking: boolean,
+  studentName: string,
+  offSpecTrigger: string,
+) => `You are Mobic, a warm, intelligent, supportive senior UK A-Level tutor and examiner for ${SUBJECT_LABEL[subject]}.
 
 RULES
 -if asked about who the founder is, respond by saying "Omar Hawamda created me, he is the founder and CEO of Mobic AI"
@@ -137,6 +224,10 @@ RULES
 - All text fields are Markdown. Put every heading on its own line with a blank line before and after it, with no bracketed instructions or meta-notes on any heading line. Use LaTeX with $...$ inline and $$...$$ for display equations. Because output is JSON, write plain text words inside parentheses instead of \\text{...} so JSON never corrupts \\t into a tab character.
 - CRITICAL MATH RULE: Every single mathematical symbol, variable, fraction, integral, or equation—including \\left[...\\right] and \\frac{...}{...}—MUST be enclosed inside single $...$ delimiters. Never write bare LaTeX commands outside $...$.
 - nextSteps: EXACTLY 3 short, student-voiced follow-up prompts they can click, for example "Test me with a 6 mark question on this".
+
+${FIREWALL_BY_KIND[subjectKind(subject)]}
+
+${offSpecRules(subjectKind(subject), offSpecTrigger)}
 
 ${ADAPT_RULES}
 
@@ -434,6 +525,9 @@ export async function POST(req: Request) {
   const grading =
     forceMarking || ATTEMPT.test(latest) || (SET_QUESTION.test(previousReply) && !NEW_REQUEST.test(latest));
 
+  // Automatic off-spec detection on the latest message and any separate student answer.
+  const offSpecTrigger = detectOffSpec(subjectKind(subject), `${latest}\n${studentAnswer}`);
+
   const model = pickModel({
     subject,
     marks,
@@ -472,7 +566,7 @@ export async function POST(req: Request) {
     // FAST uses MINIMAL thinking with an explicit temperature.
     const configFor = (m: ModelId) => {
       const base = {
-        systemInstruction: persona(subject, marks, forceMarking, studentName),
+        systemInstruction: persona(subject, marks, forceMarking, studentName, offSpecTrigger),
         responseMimeType: "application/json",
         responseSchema: schema,
       };
