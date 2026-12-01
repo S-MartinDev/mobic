@@ -6,8 +6,10 @@
  * 1. "Ask AI Why": the previous version only called `onAskAI`; it did not call /api/chat itself.
  *    `onAskAI` is still honoured when passed. Without it, this file POSTs to /api/chat with
  *    { messages: [{ role: "user", content }] }. Check that against your route (see `buildChatBody`).
- * 2. Challenge links use the URL hash `#mobic-chess?...`. The parent page must open this component
- *    when the hash starts with `#mobic-chess`. A link shares a position snapshot, not a live game.
+ * 2. Friend challenge links use the query string:
+ *    /?view=chess&mode=friend&host=<name>&sub=<subject>&fen=<fen>
+ *    `app/page.tsx` opens this component when `view=chess`, `mode=friend` or `host` is present.
+ *    A link shares a position snapshot, not a live game. Old `#mobic-chess?...` hash links still open.
  * 3. ELO values are difficulty settings, not calibrated ratings. "Extreme" is unlikely to play at a
  *    true 2000+ strength, and its search runs on the main thread, so it can pause the UI briefly.
  * 4. The decorative pixel-art panels have been removed. The Mathematics calculator remains.
@@ -92,15 +94,30 @@ interface Challenge {
   lives: Record<Color, number>;
 }
 
+interface MatchSetup {
+  mode?: GameMode;
+  white?: string;
+  black?: string;
+  orient?: Color;
+}
+
+interface JoinInvite {
+  host: string;
+  hostColor: Color;
+}
+
 interface AiReply {
   status: "loading" | "done" | "error";
   text: string;
 }
 
 const MUTE_KEY = "mobic_chess_muted";
+const NAME_KEY = "mobic_student_name";
 const HASH_KEY = "mobic-chess";
 const CHAT_ENDPOINT = "/api/chat";
 const MAX_LIVES = 5;
+const MIN_NAME_LENGTH = 2;
+const MAX_NAME_LENGTH = 24;
 const ELO_MIN = 400;
 const ELO_MAX = 2200;
 const ELO_STEP = 50;
@@ -1154,18 +1171,12 @@ function capturedPieces(game: Chess, baseline: Record<Color, PieceSymbol[]>): Re
 /*  Challenge links                                                   */
 /* ================================================================== */
 
-function buildChallengeLink(challenge: Challenge): string {
-  const params = new URLSearchParams({
-    fen: challenge.fen,
-    ws: challenge.subjects.w,
-    bs: challenge.subjects.b,
-    wl: String(challenge.lives.w),
-    bl: String(challenge.lives.b),
-  });
-  const { origin, pathname, search } = window.location;
-  return `${origin}${pathname}${search}#${HASH_KEY}?${params.toString()}`;
+/** Friend challenge link: opens the app on the chess board with the host name, subject and position. */
+function buildFriendLink(playerName: string, subject: BlitzSubject, fen: string): string {
+  return `${window.location.origin}/?view=chess&mode=friend&host=${encodeURIComponent(playerName)}&sub=${encodeURIComponent(subject)}&fen=${encodeURIComponent(fen)}`;
 }
 
+/** Legacy hash links (#mobic-chess?...) are still understood. */
 function readChallenge(hash: string): Challenge | null {
   const prefix = `#${HASH_KEY}?`;
   if (!hash.startsWith(prefix)) return null;
@@ -1188,6 +1199,14 @@ function readChallenge(hash: string): Challenge | null {
     subjects: { w: subjectFrom(params.get("ws")), b: subjectFrom(params.get("bs")) },
     lives: { w: livesFrom(params.get("wl")), b: livesFrom(params.get("bl")) },
   };
+}
+
+function readStoredName(): string {
+  try {
+    return (window.localStorage.getItem(NAME_KEY) ?? "").trim().slice(0, MAX_NAME_LENGTH);
+  } catch {
+    return "";
+  }
 }
 
 /* ================================================================== */
@@ -1716,6 +1735,20 @@ const choiceGridStyle: CSSProperties = {
   gap: 10,
 };
 
+const copiedPillStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  padding: "5px 11px",
+  borderRadius: 999,
+  border: `1px solid ${C.positive}`,
+  background: "rgba(143,191,159,0.14)",
+  color: C.positive,
+  fontSize: 12,
+  fontWeight: 700,
+  whiteSpace: "nowrap",
+};
+
 const GLOBAL_CSS = `
 .mc-root *, .mc-root *::before, .mc-root *::after { box-sizing: border-box; }
 .mc-root button, .mc-root input { font-family: inherit; -webkit-tap-highlight-color: transparent; }
@@ -1774,6 +1807,155 @@ function ModeSwitch({ mode, onChange }: { mode: GameMode; onChange: (mode: GameM
           </button>
         );
       })}
+    </div>
+  );
+}
+
+interface NameModalProps {
+  title: string;
+  eyebrow: string;
+  subtitle: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  submitLabel: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  onCancel?: () => void;
+  children?: ReactNode;
+}
+
+/** Inline modal that asks for a username. The submit button stays disabled until the name is long enough. */
+function NameModal({
+  title,
+  eyebrow,
+  subtitle,
+  label,
+  placeholder,
+  value,
+  submitLabel,
+  onChange,
+  onSubmit,
+  onCancel,
+  children,
+}: NameModalProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const valid = value.trim().length >= MIN_NAME_LENGTH;
+
+  useEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 100,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+        background: "rgba(9, 11, 16, 0.88)",
+        animation: "mcFade 0.16s ease-out",
+      }}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (valid) onSubmit();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && onCancel) {
+            event.preventDefault();
+            onCancel();
+          }
+        }}
+        style={{
+          width: "100%",
+          maxWidth: 420,
+          maxHeight: "92dvh",
+          overflowY: "auto",
+          background: C.panel,
+          border: `1px solid ${C.borderStrong}`,
+          borderRadius: 14,
+          padding: "22px 20px 20px",
+          boxShadow: "0 24px 60px rgba(0,0,0,0.55)",
+        }}
+      >
+        <div style={{ ...sectionTitleStyle, marginBottom: 8, color: C.muted }}>{eyebrow}</div>
+        <h2
+          style={{
+            margin: 0,
+            fontSize: "clamp(20px, 5vw, 24px)",
+            fontWeight: 700,
+            letterSpacing: "-0.01em",
+            lineHeight: 1.25,
+            overflowWrap: "anywhere",
+            color: C.text,
+          }}
+        >
+          {title}
+        </h2>
+        <p style={{ margin: "8px 0 16px", fontSize: 13.5, lineHeight: 1.55, color: C.muted }}>{subtitle}</p>
+
+        {children}
+
+        <label
+          htmlFor="mc-username"
+          style={{ display: "block", marginBottom: 6, fontSize: 12, fontWeight: 700, color: C.muted }}
+        >
+          {label}
+        </label>
+        <input
+          id="mc-username"
+          ref={inputRef}
+          type="text"
+          value={value}
+          maxLength={MAX_NAME_LENGTH}
+          autoComplete="nickname"
+          placeholder={placeholder}
+          onChange={(event) => onChange(event.target.value)}
+          style={{
+            width: "100%",
+            padding: "11px 12px",
+            borderRadius: 8,
+            border: `1px solid ${valid ? C.borderStrong : C.border}`,
+            background: C.bg,
+            color: C.text,
+            fontSize: 15,
+            outline: "none",
+          }}
+        />
+        <div style={{ marginTop: 6, fontSize: 11.5, color: valid ? C.positive : C.faint }}>
+          {valid ? "Looks good." : `At least ${MIN_NAME_LENGTH} characters required.`}
+        </div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 18 }}>
+          <button
+            type="submit"
+            className="mc-btn"
+            disabled={!valid}
+            style={{ ...primaryButtonStyle, flex: "1 1 180px", cursor: valid ? "pointer" : "not-allowed" }}
+          >
+            {submitLabel}
+          </button>
+          {onCancel && (
+            <button
+              type="button"
+              className="mc-btn"
+              onClick={onCancel}
+              style={{ ...buttonStyle, padding: "12px 18px" }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
     </div>
   );
 }
@@ -1932,7 +2114,7 @@ function PlayerBar({ name, detail, color, lives, captured, advantage, active }: 
               border: `1px solid ${C.borderStrong}`,
             }}
           />
-          <span style={{ fontSize: 13, fontWeight: 700 }}>{name}</span>
+          <span style={{ fontSize: 13, fontWeight: 700, overflowWrap: "anywhere" }}>{name}</span>
           <span style={{ fontSize: 12, color: C.faint }}>{detail}</span>
         </div>
         {lives !== null && <LifeIndicators lives={lives} />}
@@ -2326,6 +2508,15 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
   const [share, setShare] = useState<{ copied: boolean; link: string | null }>({ copied: false, link: null });
   const [aiReplies, setAiReplies] = useState<Record<string, AiReply>>({});
 
+  /* Friend mode: usernames, the "enter friend board" modal and the "accept challenge" modal. */
+  const [playerName, setPlayerName] = useState("");
+  const [whiteName, setWhiteName] = useState("White");
+  const [blackName, setBlackName] = useState("Black");
+  const [nameModal, setNameModal] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [modalSubject, setModalSubject] = useState<BlitzSubject>("Biology");
+  const [joinInvite, setJoinInvite] = useState<JoinInvite | null>(null);
+
   const gameRef = useRef<Chess>(new Chess());
   const decksRef = useRef<Record<BlitzSubject, Deck>>(createDecks());
   const baselineRef = useRef<Record<Color, PieceSymbol[]>>(NO_CAPTURES);
@@ -2359,6 +2550,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
   const activeSubject = mode === "friend" ? subjects[turn] : subjects.w;
   const totalAttempted = stats.w.attempted + stats.b.attempted;
   const inProgress = screen === "arena" && phase !== "over" && history.length + totalAttempted > 0;
+  const modalOpen = nameModal || joinInvite !== null;
 
   /* ---------------- timers and sound ---------------- */
 
@@ -2421,7 +2613,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
 
   useEffect(() => {
     if (!share.copied) return undefined;
-    const id = window.setTimeout(() => setShare({ copied: false, link: null }), 2200);
+    const id = window.setTimeout(() => setShare({ copied: false, link: null }), 2600);
     return () => window.clearTimeout(id);
   }, [share.copied]);
 
@@ -2455,9 +2647,9 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
     }
   };
 
-  const startMatch = (challenge?: Challenge) => {
+  const startMatch = (challenge?: Challenge, setup?: MatchSetup) => {
     clearTimers();
-    const nextMode: GameMode = challenge ? "friend" : mode;
+    const nextMode: GameMode = setup?.mode ?? (challenge ? "friend" : mode);
     const game = challenge ? new Chess(challenge.fen) : new Chess();
     gameRef.current = game;
     baselineRef.current = { w: missingPieces(game, "b"), b: missingPieces(game, "w") };
@@ -2466,9 +2658,14 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
     if (challenge) {
       setMode("friend");
       setSubjects(challenge.subjects);
-    } else if (window.location.hash.startsWith(`#${HASH_KEY}`)) {
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    } else {
+      if (setup?.mode) setMode(setup.mode);
+      if (window.location.hash.startsWith(`#${HASH_KEY}`)) {
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      }
     }
+    if (setup?.white !== undefined) setWhiteName(setup.white);
+    if (setup?.black !== undefined) setBlackName(setup.black);
     clearGate();
     setFen(game.fen());
     setStartFen(game.fen());
@@ -2482,7 +2679,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
     setShare({ copied: false, link: null });
     setOutcome(null);
     setConfirming(null);
-    setOrientation(nextMode === "friend" && autoFlipRef.current ? game.turn() : "w");
+    setOrientation(setup?.orient ?? (nextMode === "friend" && autoFlipRef.current ? game.turn() : "w"));
     setNotice(`${COLOR_NAMES[game.turn()]} to move. Drag a piece, or click it and then a destination.`);
     setPhase("ready");
     setScreen("arena");
@@ -2490,8 +2687,41 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
     if (over) finishMatch(over, 0);
   };
 
-  /* Open a shared position when the page is loaded from a challenge link. */
+  /* On mount: open a shared friend challenge (?mode=friend&host=...&sub=...&fen=...), or a legacy hash link. */
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "friend" || params.has("host")) {
+      const host = (params.get("host") ?? "").trim().slice(0, MAX_NAME_LENGTH) || "Your friend";
+      const sub = SUBJECTS.find((item) => item === params.get("sub")) ?? "Biology";
+      let sharedFen = new Chess().fen();
+      const rawFen = params.get("fen");
+      if (rawFen) {
+        try {
+          new Chess(rawFen);
+          sharedFen = rawFen;
+        } catch {
+          /* An invalid position falls back to the starting position. */
+        }
+      }
+      const sideToMove = new Chess(sharedFen).turn();
+      // The host has just moved, so the host plays the side that is NOT to move; the recipient plays the side to move.
+      const hostColor: Color = sideToMove === "w" ? "b" : "w";
+      const mine: Color = sideToMove;
+      setPlayerName("");
+      setNameDraft(readStoredName());
+      setJoinInvite({ host, hostColor });
+      startMatch(
+        { fen: sharedFen, subjects: { w: sub, b: sub }, lives: FULL_LIVES },
+        {
+          mode: "friend",
+          white: hostColor === "w" ? host : "Challenger",
+          black: hostColor === "b" ? host : "Challenger",
+          orient: mine,
+        },
+      );
+      setNotice(`You are playing ${host}. Enter your username to accept the challenge.`);
+      return;
+    }
     const challenge = readChallenge(window.location.hash);
     if (challenge) startMatch(challenge);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2591,7 +2821,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
         }
         const next = game.turn();
         setNotice(
-          `${COLOR_NAMES[move.color]} played ${move.san}. ${COLOR_NAMES[next]} to move${game.inCheck() ? " (in check)" : ""}.`,
+          `${COLOR_NAMES[move.color]} played ${move.san}. ${COLOR_NAMES[next]} to move${game.inCheck() ? " (in check)" : ""}. Use Copy Link to send the updated position.`,
         );
         if (autoFlipRef.current) {
           setPhase("waiting");
@@ -2640,7 +2870,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
   };
 
   const attemptMove = (from: Square, to: Square) => {
-    if (phase !== "ready") return;
+    if (phase !== "ready" || joinInvite) return;
     const matches = position.moves({ square: from, verbose: true }).filter((move) => move.to === to);
     if (matches.length === 0) return;
     if (matches[0].promotion) {
@@ -2695,6 +2925,12 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
     goToLobby();
   };
 
+  const openFriendModal = () => {
+    setNameDraft(playerName || readStoredName());
+    setModalSubject(subjects.w);
+    setNameModal(true);
+  };
+
   const changeMode = (next: GameMode) => {
     if (next === mode) return;
     if (screen === "arena") {
@@ -2705,7 +2941,38 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
       }
       goToLobby();
     }
+    if (next === "friend") {
+      // Friend mode starts only after a username has been confirmed.
+      openFriendModal();
+      return;
+    }
     setMode(next);
+  };
+
+  /** "Enter Friend Board": confirm the host username and open the Friend Mode board. */
+  const confirmHostName = () => {
+    const name = nameDraft.trim().slice(0, MAX_NAME_LENGTH);
+    if (name.length < MIN_NAME_LENGTH) return;
+    setPlayerName(name);
+    setSubjects({ w: modalSubject, b: modalSubject });
+    setNameModal(false);
+    startMatch(undefined, { mode: "friend", white: name, black: "Friend", orient: "w" });
+  };
+
+  /** "Accept Challenge": confirm the recipient username and unlock the board. */
+  const acceptChallenge = () => {
+    if (!joinInvite) return;
+    const name = nameDraft.trim().slice(0, MAX_NAME_LENGTH);
+    if (name.length < MIN_NAME_LENGTH) return;
+    const mine: Color = joinInvite.hostColor === "w" ? "b" : "w";
+    setPlayerName(name);
+    if (mine === "w") setWhiteName(name);
+    else setBlackName(name);
+    setOrientation(mine);
+    setNotice(
+      `${name}, you are playing ${joinInvite.host}. ${COLOR_NAMES[gameRef.current.turn()]} to move. Drag a piece, or click it and then a destination.`,
+    );
+    setJoinInvite(null);
   };
 
   const toggleAutoFlip = () => {
@@ -2716,7 +2983,8 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
   };
 
   const copyChallenge = async () => {
-    const link = buildChallengeLink({ fen: gameRef.current.fen(), subjects, lives });
+    if (!playerName) return;
+    const link = buildFriendLink(playerName, subjects.w, fen);
     try {
       await navigator.clipboard.writeText(link);
       setShare({ copied: true, link: null });
@@ -2762,6 +3030,8 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
   useEffect(() => {
     keyHandlerRef.current = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      // The username modals own the keyboard while they are open.
+      if (nameModal || joinInvite) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       const key = event.key.toLowerCase();
@@ -2833,7 +3103,15 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
     const isBot = mode === "bot" && color === "b";
     return (
       <PlayerBar
-        name={mode === "friend" ? COLOR_NAMES[color] : isBot ? "Mobic Bot" : "You"}
+        name={
+          mode === "friend"
+            ? color === "w"
+              ? whiteName
+              : blackName
+            : isBot
+              ? "Mobic Bot"
+              : "You"
+        }
         detail={isBot ? `${eloLabel(elo)} · ${difficulty.tier}` : mode === "friend" ? subjects[color] : subjects.w}
         color={color}
         lives={isBot ? null : lives[color]}
@@ -2902,6 +3180,9 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
     borderBottom: HAIRLINE,
   };
 
+  const friendBoard = screen === "arena" && mode === "friend";
+  const canCopyLink = playerName.length >= MIN_NAME_LENGTH && joinInvite === null;
+
   /* ---------------- render ---------------- */
 
   return (
@@ -2933,7 +3214,23 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
           </button>
         )}
         <ModeSwitch mode={mode} onChange={changeMode} />
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          {friendBoard && (
+            <>
+              <span role="status" aria-live="polite" style={{ display: "inline-flex" }}>
+                {share.copied && <span style={copiedPillStyle}>Challenge link copied</span>}
+              </span>
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => void copyChallenge()}
+                disabled={!canCopyLink}
+                style={{ ...buttonStyle, borderColor: C.borderStrong }}
+              >
+                Copy Challenge Link
+              </button>
+            </>
+          )}
           {soundButton}
           {screen === "arena" && (
             <button
@@ -2958,7 +3255,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
             <p style={{ margin: "6px 0 0", color: C.muted, fontSize: 14, lineHeight: 1.55 }}>
               {mode === "bot"
                 ? "Answer an A-Level question correctly to play each move."
-                : "Two players, one device. White and Black each answer a question to play their move."}
+                : "Two players. White and Black each answer a question to play their move."}
             </p>
           </div>
 
@@ -3027,6 +3324,57 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
       {screen === "arena" && (
         <main className="mc-arena" style={{ padding: "8px 12px 32px" }}>
           <section className="mc-board-column">
+            {mode === "friend" && (
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  margin: "6px 0",
+                  padding: "10px 12px",
+                  background: C.raised,
+                  border: `1px solid ${C.borderStrong}`,
+                  borderRadius: 10,
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: "1 1 180px" }}>
+                  <span
+                    style={{
+                      alignSelf: "flex-start",
+                      padding: "3px 9px",
+                      borderRadius: 999,
+                      border: `1px solid ${C.positive}`,
+                      background: "rgba(143,191,159,0.12)",
+                      color: C.positive,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: "0.04em",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Friend Match · Live Position
+                  </span>
+                  <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35, overflowWrap: "anywhere" }}>
+                    {whiteName} <span style={{ color: C.faint, fontWeight: 600 }}>vs</span> {blackName}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="mc-btn"
+                  onClick={() => void copyChallenge()}
+                  disabled={!canCopyLink}
+                  style={{
+                    ...buttonStyle,
+                    borderColor: share.copied ? C.positive : C.borderStrong,
+                    color: share.copied ? C.positive : C.text,
+                  }}
+                >
+                  {share.copied ? "Link copied" : "Copy Link"}
+                </button>
+              </div>
+            )}
             {renderPlayerBar(topColor)}
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
               <div style={{ gridArea: "1 / 1", alignSelf: "start", minWidth: 0 }}>
@@ -3038,7 +3386,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
                   targets={targets}
                   lastMove={lastMove}
                   pending={pending}
-                  interactive={phase === "ready"}
+                  interactive={phase === "ready" && !modalOpen}
                   onSelect={setSelected}
                   onMove={attemptMove}
                 />
@@ -3049,7 +3397,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
                   key={`${question.id}-${pending.id}`}
                   question={question}
                   moveLabel={`${pending.from} to ${pending.to}`}
-                  playerLabel={mode === "friend" ? COLOR_NAMES[turn] : "Your move"}
+                  playerLabel={mode === "friend" ? (turn === "w" ? whiteName : blackName) : "Your move"}
                   picked={picked}
                   onAnswer={answer}
                   onContinue={dismissWrongAnswer}
@@ -3103,20 +3451,9 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
                 Flip board
               </button>
               {mode === "friend" && (
-                <>
-                  <button type="button" className="mc-btn" aria-pressed={autoFlip} onClick={toggleAutoFlip} style={buttonStyle}>
-                    {autoFlip ? "Auto-flip on" : "View locked"}
-                  </button>
-                  <button
-                    type="button"
-                    className="mc-btn"
-                    onClick={() => void copyChallenge()}
-                    disabled={phase === "over"}
-                    style={buttonStyle}
-                  >
-                    {share.copied ? "Link copied" : "Copy Challenge Link"}
-                  </button>
-                </>
+                <button type="button" className="mc-btn" aria-pressed={autoFlip} onClick={toggleAutoFlip} style={buttonStyle}>
+                  {autoFlip ? "Auto-flip on" : "View locked"}
+                </button>
               )}
             </div>
             {share.link && (
@@ -3132,7 +3469,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
             )}
 
             {activeSubject === "Mathematics" && (
-              <Calculator keyboardEnabled={phase === "ready" || phase === "waiting"} />
+              <Calculator keyboardEnabled={(phase === "ready" || phase === "waiting") && !modalOpen} />
             )}
           </aside>
         </main>
@@ -3186,7 +3523,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
                         {i + 1}. {record.subject} · {record.topic}
                       </span>
                       <span style={{ ...tagStyle, fontFamily: MONO }}>
-                        {mode === "friend" ? `${COLOR_NAMES[record.player]} · ` : ""}Blocked: {record.moveLabel}
+                        {mode === "friend" ? `${record.player === "w" ? whiteName : blackName} · ` : ""}Blocked: {record.moveLabel}
                       </span>
                     </div>
                     <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.55, marginBottom: 12 }}>
@@ -3234,6 +3571,64 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
             </div>
           </section>
         </main>
+      )}
+
+      {nameModal && (
+        <NameModal
+          eyebrow="Play with a Friend"
+          title="Choose your Player Username"
+          subtitle="Your name appears in the match banner and on the challenge link you send to your friend."
+          label="Player Username"
+          placeholder="Enter your username"
+          value={nameDraft}
+          submitLabel="Enter Friend Board"
+          onChange={setNameDraft}
+          onSubmit={confirmHostName}
+          onCancel={() => setNameModal(false)}
+        >
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ ...sectionTitleStyle, marginBottom: 8 }}>Match subject</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {SUBJECTS.map((item) => {
+                const active = item === modalSubject;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    className="mc-btn"
+                    aria-pressed={active}
+                    onClick={() => setModalSubject(item)}
+                    style={{
+                      ...buttonStyle,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 7,
+                      borderColor: active ? C.borderStrong : C.border,
+                      background: active ? C.raised : C.matte,
+                    }}
+                  >
+                    <span style={{ width: 7, height: 7, borderRadius: 2, background: SUBJECT_THEME[item].accent }} />
+                    {item}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </NameModal>
+      )}
+
+      {joinInvite && (
+        <NameModal
+          eyebrow="Friend challenge"
+          title={`You are playing ${joinInvite.host}`}
+          subtitle="Enter a username to accept this challenge. The board unlocks once you accept."
+          label="Enter your username to accept challenge"
+          placeholder="Enter your username to accept challenge"
+          value={nameDraft}
+          submitLabel="Accept Challenge"
+          onChange={setNameDraft}
+          onSubmit={acceptChallenge}
+        />
       )}
     </div>
   );
