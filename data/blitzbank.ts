@@ -1675,14 +1675,6 @@ export const BLITZ_BANK: BlitzQuestion[] = [
   correctIndex: 3,
 },
 {
-  id: "blitz-math-009",
-  subject: "Mathematics",
-  topic: "Matrices",
-  question: "What is the determinant of $\\begin{pmatrix}2&3\\\\1&4\\end{pmatrix}$?",
-  options: ["$5$", "$11$", "$8$", "$2$"],
-  correctIndex: 0,
-},
-{
   id: "blitz-math-010",
   subject: "Mathematics",
   topic: "Binomial Expansion",
@@ -1985,14 +1977,6 @@ export const BLITZ_BANK: BlitzQuestion[] = [
   question: "What is the derivative of $\\ln(5x)$?",
   options: ["$5$", "$\\frac{5}{x}$", "$\\frac{1}{x}$", "$\\ln 5$"],
   correctIndex: 2,
-},
-{
-  id: "blitz-math-048",
-  subject: "Mathematics",
-  topic: "Algebra & Functions",
-  question: "Which condition guarantees that a square matrix has an inverse?",
-  options: ["Its entries are all positive", "Its trace is non-zero", "It is symmetric", "Its determinant is non-zero"],
-  correctIndex: 3,
 },
 {
   id: "blitz-math-049",
