@@ -482,6 +482,65 @@ function shapeReply(intent: Intent, data: ExaminerResponse, fallbackMax: number)
   return out;
 }
 
+/* ---------- Anti-abuse guard ---------- */
+
+/** Origins must contain one of these fragments (checked only when an Origin header is present). */
+const ALLOWED_ORIGIN_FRAGMENTS = ["mobicai", "vercel.app", "localhost"] as const;
+
+const RATE_PER_MINUTE = 12;
+const RATE_PER_DAY = 80;
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+
+const MAX_MESSAGE_CHARS = 2500;
+const MAX_PAYLOAD_CHARS = 12000;
+const MAX_HISTORY_MESSAGES = 10;
+const TOO_LONG_MESSAGE = "Input is too long. Please keep questions under 2,500 characters.";
+
+/** Per-IP request timestamps (ms), oldest first. In-memory, so it is per server instance. */
+const ipHits = new Map<string, number[]>();
+let lastSweep = 0;
+
+/** Drops IPs with no activity in the last 24 hours so the map cannot grow without bound. */
+function sweepIpHits(now: number) {
+  if (now - lastSweep < MINUTE_MS && ipHits.size < 5000) return;
+  lastSweep = now;
+  for (const [ip, hits] of ipHits) {
+    if (!hits.length || now - hits[hits.length - 1] >= DAY_MS) ipHits.delete(ip);
+  }
+}
+
+/** First address in x-forwarded-for (the original client), with sensible fallbacks. */
+function clientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for");
+  const first = xff?.split(",")[0]?.trim();
+  return first || req.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+/**
+ * Records a request for this IP. Returns 0 if allowed, otherwise the number of seconds
+ * until the blocking window frees up.
+ */
+function checkRateLimit(ip: string, now: number): number {
+  sweepIpHits(now);
+  const hits = (ipHits.get(ip) ?? []).filter((t) => now - t < DAY_MS);
+
+  if (hits.length >= RATE_PER_DAY) {
+    ipHits.set(ip, hits);
+    return Math.max(1, Math.ceil((hits[0] + DAY_MS - now) / 1000));
+  }
+
+  const lastMinute = hits.filter((t) => now - t < MINUTE_MS);
+  if (lastMinute.length >= RATE_PER_MINUTE) {
+    ipHits.set(ip, hits);
+    return Math.max(1, Math.ceil((lastMinute[0] + MINUTE_MS - now) / 1000));
+  }
+
+  hits.push(now);
+  ipHits.set(ip, hits);
+  return 0;
+}
+
 export async function POST(req: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return fail("SERVER_ERROR", "Server is missing GEMINI_API_KEY.", 500);
@@ -501,7 +560,33 @@ export async function POST(req: Request) {
   if (!SUBJECTS.includes(subject) || !Array.isArray(messages))
     return fail("BAD_REQUEST", "Invalid subject or messages.", 400);
 
-  const history = messages
+  // ---- Layer 1: origin allow-list (only enforced when an Origin header is present) ----
+  const origin = req.headers.get("origin");
+  if (origin && !ALLOWED_ORIGIN_FRAGMENTS.some((f) => origin.toLowerCase().includes(f)))
+    return fail("BAD_REQUEST", "Unauthorized origin.", 403);
+
+  // ---- Layer 2: per-IP rate limiter (12 per 60 seconds, 80 per 24 hours) ----
+  const retryIn = checkRateLimit(clientIp(req), Date.now());
+  if (retryIn > 0)
+    return fail("RATE_LIMITED", "Rate limit reached. Please take a short break and try again.", 429, retryIn);
+
+  // ---- Layer 3: input size caps, and only the last 10 messages are ever forwarded ----
+  const recent = messages.slice(-MAX_HISTORY_MESSAGES);
+  const contentLength = (m: unknown): number => {
+    const c = (m as { content?: unknown } | null)?.content;
+    return typeof c === "string" ? c.length : 0;
+  };
+  const trimmedLength = (m: unknown): number => {
+    const c = (m as { content?: unknown } | null)?.content;
+    return typeof c === "string" ? c.trim().length : 0;
+  };
+  if (
+    recent.some((m) => contentLength(m) > MAX_MESSAGE_CHARS) ||
+    recent.reduce((sum, m) => sum + trimmedLength(m), 0) > MAX_PAYLOAD_CHARS
+  )
+    return fail("BAD_REQUEST", TOO_LONG_MESSAGE, 400);
+
+  const history = recent
     .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-12);
   const last = history[history.length - 1];
