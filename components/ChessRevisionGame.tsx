@@ -1173,7 +1173,7 @@ function capturedPieces(game: Chess, baseline: Record<Color, PieceSymbol[]>): Re
 
 /** Friend challenge link: opens the app on the chess board with the host name, subject and position. */
 function buildFriendLink(playerName: string, subject: BlitzSubject, fen: string): string {
-  return `${window.location.origin}/?view=chess&mode=friend&host=${encodeURIComponent(playerName)}&sub=${encodeURIComponent(subject)}&fen=${encodeURIComponent(fen)}`;
+  return `https://mobicai.vercel.app}/?view=chess&mode=friend&host={encodeURIComponent(playerName)}&sub=${encodeURIComponent(subject)}&fen=${encodeURIComponent(fen)}`;
 }
 
 /** Legacy hash links (#mobic-chess?...) are still understood. */
