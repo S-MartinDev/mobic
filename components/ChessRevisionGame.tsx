@@ -1,17 +1,30 @@
 "use client";
 
+/*
+ * Notes for integration (not compiled or run before delivery: please run `tsc` and play a match).
+ *
+ * 1. "Ask AI Why": the previous version only called `onAskAI`; it did not call /api/chat itself.
+ *    `onAskAI` is still honoured when passed. Without it, this file POSTs to /api/chat with
+ *    { messages: [{ role: "user", content }] }. Check that against your route (see `buildChatBody`).
+ * 2. Challenge links use the URL hash `#mobic-chess?...`. The parent page must open this component
+ *    when the hash starts with `#mobic-chess`. A link shares a position snapshot, not a live game.
+ * 3. ELO values are difficulty settings, not calibrated ratings. "Extreme" is unlikely to play at a
+ *    true 2000+ strength, and its search runs on the main thread, so it can pause the UI briefly.
+ * 4. The decorative pixel-art panels have been removed. The Mathematics calculator remains.
+ */
+
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Chess } from "chess.js";
-import type { Move, PieceSymbol, Square } from "chess.js";
+import type { Color, Move, PieceSymbol, Square } from "chess.js";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { BLITZ_BANK } from "@/data/blitzbank";
 import type { BlitzQuestion, BlitzSubject } from "@/data/blitzbank";
 
 export interface ChessRevisionGameProps {
-  onAskAI?: (prompt: string) => void;
   onClose?: () => void;
+  onAskAI?: (prompt: string) => void;
 }
 
 /* ================================================================== */
@@ -19,11 +32,12 @@ export interface ChessRevisionGameProps {
 /* ================================================================== */
 
 type Screen = "lobby" | "arena" | "summary";
-type Phase = "ready" | "promotion" | "question" | "resolving" | "bot" | "over";
-type BotLevel = 1 | 2 | 3;
+type Phase = "ready" | "promotion" | "question" | "resolving" | "waiting" | "over";
+type GameMode = "bot" | "friend";
 type PromotionPiece = "q" | "r" | "b" | "n";
-type SoundName = "select" | "move" | "capture" | "check" | "correct" | "wrong" | "win" | "lose";
-type OutcomeKind = "win" | "loss" | "stalemate" | "draw" | "resign" | "lives";
+type SoundName = "move" | "capture" | "check" | "correct" | "wrong" | "end";
+type OutcomeKind = "checkmate" | "stalemate" | "draw" | "resign" | "lives";
+type BoardThemeName = "green" | "slate";
 
 interface ArenaQuestion {
   id: string;
@@ -41,6 +55,7 @@ interface Deck {
 }
 
 interface PendingMove {
+  id: number;
   from: Square;
   to: Square;
   promotion?: PieceSymbol;
@@ -49,6 +64,8 @@ interface PendingMove {
 
 interface MissedRecord {
   key: string;
+  player: Color;
+  subject: BlitzSubject;
   topic: string;
   question: string;
   options: [string, string, string, string];
@@ -59,12 +76,34 @@ interface MissedRecord {
 
 interface Outcome {
   kind: OutcomeKind;
+  winner: Color | null;
   title: string;
   detail: string;
 }
 
+interface PlayerStats {
+  attempted: number;
+  correct: number;
+}
+
+interface Challenge {
+  fen: string;
+  subjects: Record<Color, BlitzSubject>;
+  lives: Record<Color, number>;
+}
+
+interface AiReply {
+  status: "loading" | "done" | "error";
+  text: string;
+}
+
 const MUTE_KEY = "mobic_chess_muted";
-const MAX_LIVES = 3;
+const HASH_KEY = "mobic-chess";
+const CHAT_ENDPOINT = "/api/chat";
+const MAX_LIVES = 5;
+const ELO_MIN = 400;
+const ELO_MAX = 2200;
+const ELO_STEP = 50;
 const LETTERS = ["A", "B", "C", "D"] as const;
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 const PROMOTION_CHOICES: readonly PromotionPiece[] = ["q", "r", "b", "n"];
@@ -76,32 +115,35 @@ const PIECE_NAMES: Record<PieceSymbol, string> = {
   q: "queen",
   k: "king",
 };
+const COLOR_NAMES: Record<Color, string> = { w: "White", b: "Black" };
 const SUBJECTS: readonly BlitzSubject[] = ["Biology", "Chemistry", "Mathematics"];
 
-const SUBJECT_THEME: Record<BlitzSubject, { accent: string; icon: string; blurb: string }> = {
-  Biology: { accent: "#34d399", icon: "🧬", blurb: "Cells, genetics, physiology and ecology" },
-  Chemistry: { accent: "#a78bfa", icon: "⚗️", blurb: "Physical, inorganic and organic chemistry" },
-  Mathematics: { accent: "#facc15", icon: "∑", blurb: "Pure, statistics and mechanics" },
+const SUBJECT_THEME: Record<BlitzSubject, { accent: string; blurb: string }> = {
+  Biology: { accent: "#7FB08F", blurb: "Cells, genetics, physiology and ecology" },
+  Chemistry: { accent: "#9AA3D4", blurb: "Physical, inorganic and organic chemistry" },
+  Mathematics: { accent: "#C4AD75", blurb: "Pure, statistics and mechanics" },
 };
 
-const BOTS: Record<BotLevel, { name: string; elo: number; blurb: string; color: string }> = {
-  1: { name: "Easy", elo: 400, blurb: "Mostly random moves. Great for beginners.", color: "#4ade80" },
-  2: { name: "Medium", elo: 1000, blurb: "Solid club beginner. Looks two plies ahead.", color: "#fbbf24" },
-  3: { name: "Hard", elo: 1500, blurb: "Punishes hanging pieces and finds short tactics.", color: "#f87171" },
+const BOARD_THEMES: Record<BoardThemeName, { light: string; dark: string }> = {
+  green: { light: "#EBECD0", dark: "#739552" },
+  slate: { light: "#EBECD0", dark: "#4B648A" },
 };
 
 const C = {
   bg: "#090B10",
   panel: "#0D1017",
-  raised: "#131824",
-  border: "#1f2637",
-  text: "#e8edf7",
-  muted: "#8b95ab",
-  blue: "#38bdf8",
-  red: "#f87171",
-  green: "#4ade80",
+  matte: "#11151E",
+  raised: "#171C27",
+  border: "rgba(255,255,255,0.08)",
+  borderStrong: "rgba(255,255,255,0.22)",
+  text: "#F8FAFC",
+  muted: "#94A3B8",
+  faint: "#64748B",
+  positive: "#8FBF9F",
+  negative: "#E09090",
 };
 
+const HAIRLINE = `1px solid ${C.border}`;
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
 /* ================================================================== */
@@ -282,6 +324,14 @@ function drawFromDeck(deck: Deck): ArenaQuestion {
   };
 }
 
+function createDecks(): Record<BlitzSubject, Deck> {
+  return {
+    Biology: { subject: "Biology", queue: [], lastId: null },
+    Chemistry: { subject: "Chemistry", queue: [], lastId: null },
+    Mathematics: { subject: "Mathematics", queue: [], lastId: null },
+  };
+}
+
 /* ================================================================== */
 /*  KaTeX text renderer                                               */
 /* ================================================================== */
@@ -330,6 +380,151 @@ function MathText({ text }: { text: string }) {
 }
 
 /* ================================================================== */
+/*  /api/chat integration                                             */
+/* ================================================================== */
+
+/** Edit this if your route expects a different request body. */
+function buildChatBody(prompt: string) {
+  return { messages: [{ role: "user", content: prompt }] };
+}
+
+function extractText(data: unknown): string | null {
+  if (typeof data === "string") return data;
+  if (!data || typeof data !== "object") return null;
+  const record = data as Record<string, unknown>;
+  for (const key of ["reply", "message", "content", "text", "answer", "response", "delta"]) {
+    const found = extractText(record[key]);
+    if (found !== null) return found;
+  }
+  if (Array.isArray(record.choices)) return extractText(record.choices[0]);
+  return null;
+}
+
+function parseEventStream(raw: string): string {
+  let output = "";
+  raw.split(/\r?\n/).forEach((line) => {
+    if (!line.startsWith("data:")) return;
+    const payload = line.slice(5).replace(/^ /, "");
+    if (!payload || payload === "[DONE]") return;
+    try {
+      output += extractText(JSON.parse(payload)) ?? "";
+    } catch {
+      output += payload;
+    }
+  });
+  return output;
+}
+
+async function requestExplanation(
+  prompt: string,
+  signal: AbortSignal,
+  onText: (text: string) => void,
+): Promise<string> {
+  const response = await fetch(CHAT_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(buildChatBody(prompt)),
+    signal,
+  });
+  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  const type = response.headers.get("content-type") ?? "";
+
+  if (type.includes("application/json")) {
+    const text = extractText(await response.json());
+    if (!text) throw new Error("Unrecognised response format");
+    onText(text);
+    return text;
+  }
+
+  let raw = "";
+  const render = () => (type.includes("text/event-stream") ? parseEventStream(raw) : raw);
+  if (response.body) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      raw += decoder.decode(value, { stream: true });
+      onText(render());
+    }
+    raw += decoder.decode();
+  } else {
+    raw = await response.text();
+  }
+  const finalText = render();
+  if (!finalText) throw new Error("Empty response");
+  onText(finalText);
+  return finalText;
+}
+
+/* ================================================================== */
+/*  Difficulty model                                                  */
+/* ================================================================== */
+
+interface Difficulty {
+  tier: string;
+  depth: number;
+  quiescence: boolean;
+  blunderRate: number;
+  noise: number;
+  timeMs: number;
+  color: string;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * Math.min(1, Math.max(0, t));
+}
+
+function getDifficulty(elo: number): Difficulty {
+  if (elo <= 850) {
+    return {
+      tier: "Easy",
+      depth: 1,
+      quiescence: false,
+      blunderRate: lerp(0.75, 0.35, (elo - 400) / 450),
+      noise: 60,
+      timeMs: 0,
+      color: "#8FBF9F",
+    };
+  }
+  if (elo <= 1350) {
+    return {
+      tier: "Medium",
+      depth: 2,
+      quiescence: false,
+      blunderRate: lerp(0.28, 0.1, (elo - 900) / 450),
+      noise: 45,
+      timeMs: 0,
+      color: "#C4AD75",
+    };
+  }
+  if (elo <= 1850) {
+    return {
+      tier: "Hard",
+      depth: 3,
+      quiescence: true,
+      blunderRate: lerp(0.08, 0.01, (elo - 1400) / 450),
+      noise: lerp(20, 0, (elo - 1400) / 450),
+      timeMs: 0,
+      color: "#D39B76",
+    };
+  }
+  return {
+    tier: "Extreme — 2000+",
+    depth: elo >= 2100 ? 5 : 4,
+    quiescence: true,
+    blunderRate: 0,
+    noise: 0,
+    timeMs: lerp(1800, 3200, (elo - 1900) / 300),
+    color: "#E09090",
+  };
+}
+
+function eloLabel(elo: number): string {
+  return elo >= ELO_MAX ? `${ELO_MAX}+` : String(elo);
+}
+
+/* ================================================================== */
 /*  Fast search engine (root moves are always validated by chess.js)  */
 /* ================================================================== */
 
@@ -372,6 +567,13 @@ interface EnginePosition {
 interface Undo {
   castling: number;
   ep: number;
+}
+
+interface SearchContext {
+  deadline: number;
+  canAbort: boolean;
+  nodes: number;
+  aborted: boolean;
 }
 
 const PIECE_CODE: Record<PieceSymbol, number> = { p: 1, n: 2, b: 3, r: 4, q: 5, k: 6 };
@@ -744,7 +946,7 @@ function evaluate(pos: EnginePosition): number {
   return score * pos.side;
 }
 
-/** Resolves captures and check evasions so the Hard bot does not stop mid-exchange. */
+/** Resolves captures and check evasions so stronger levels do not stop mid-exchange. */
 function quiescence(pos: EnginePosition, alpha: number, beta: number, ply: number, depth: number): number {
   const checked = inCheck(pos);
   let lower = alpha;
@@ -777,7 +979,13 @@ function alphaBeta(
   beta: number,
   ply: number,
   useQuiescence: boolean,
+  context: SearchContext,
 ): number {
+  context.nodes += 1;
+  if (context.canAbort && (context.nodes & 1023) === 0 && Date.now() > context.deadline) {
+    context.aborted = true;
+  }
+  if (context.aborted) return 0;
   if (depth === 0) {
     if (useQuiescence) return quiescence(pos, alpha, beta, ply, 4);
     if (inCheck(pos) && legalOrderedMoves(pos, false).length === 0) return -MATE + ply;
@@ -788,7 +996,7 @@ function alphaBeta(
   let lower = alpha;
   for (let i = 0; i < moves.length; i += 1) {
     const undo = makeMove(pos, moves[i]);
-    const score = -alphaBeta(pos, depth - 1, -beta, -lower, ply + 1, useQuiescence);
+    const score = -alphaBeta(pos, depth - 1, -beta, -lower, ply + 1, useQuiescence, context);
     unmakeMove(pos, moves[i], undo);
     if (score >= beta) return beta;
     if (score > lower) lower = score;
@@ -800,95 +1008,198 @@ function randomItem<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
 
-function chooseBotMove(game: Chess, level: BotLevel): Move | null {
+interface RootCandidate {
+  engine: EngineMove;
+  match: Move;
+  drawn: boolean;
+  score: number;
+}
+
+function chooseBotMove(game: Chess, elo: number): Move | null {
   const legal = game.moves({ verbose: true });
   if (legal.length === 0) return null;
+  const difficulty = getDifficulty(elo);
+  if (Math.random() < difficulty.blunderRate) return randomItem(legal);
 
-  if (level === 1) {
-    if (Math.random() < 0.25) {
-      const tactical = legal.filter((m) => m.captured || m.san.includes("+") || m.san.includes("#"));
-      if (tactical.length > 0) return randomItem(tactical);
-    }
-    return randomItem(legal);
-  }
-
-  const depth = level === 2 ? 2 : 3;
   const position = parseFen(game.fen());
-  const rootMoves = shuffle(legalOrderedMoves(position, false)).sort((a, b) => b.order - a.order);
-  let best: Move | null = null;
-  let bestScore = -INF;
+  const ordered = shuffle(legalOrderedMoves(position, false)).sort((a, b) => b.order - a.order);
+  const candidates: RootCandidate[] = [];
 
-  for (let i = 0; i < rootMoves.length; i += 1) {
-    const candidate = rootMoves[i];
+  for (let i = 0; i < ordered.length; i += 1) {
+    const engine = ordered[i];
     const match = legal.find(
       (m) =>
-        squareToIndex(m.from) === candidate.from &&
-        squareToIndex(m.to) === candidate.to &&
-        (m.promotion ? PIECE_CODE[m.promotion] : 0) === candidate.promo,
+        squareToIndex(m.from) === engine.from &&
+        squareToIndex(m.to) === engine.to &&
+        (m.promotion ? PIECE_CODE[m.promotion] : 0) === engine.promo,
     );
     if (!match) continue;
-
     game.move({ from: match.from, to: match.to, promotion: match.promotion });
-    const drawn =
-      !game.isCheckmate() && (game.isStalemate() || game.isThreefoldRepetition() || game.isDraw());
+    const mates = game.isCheckmate();
+    const drawn = !mates && (game.isStalemate() || game.isThreefoldRepetition() || game.isDraw());
     game.undo();
+    if (mates) return match;
+    candidates.push({ engine, match, drawn, score: 0 });
+  }
 
-    let score = 0;
-    if (!drawn) {
-      const undo = makeMove(position, candidate);
-      const window = level === 3 ? -bestScore : INF;
-      score = -alphaBeta(position, depth - 1, -INF, window, 1, level === 3);
-      unmakeMove(position, candidate, undo);
+  const deadline = Date.now() + difficulty.timeMs;
+  const firstDepth = difficulty.depth >= 4 ? 2 : difficulty.depth;
+  let best: Move | null = null;
+
+  for (let depth = firstDepth; depth <= difficulty.depth; depth += 1) {
+    const context: SearchContext = { deadline, canAbort: depth > 4, nodes: 0, aborted: false };
+    let iterationBest: Move | null = null;
+    let iterationScore = -INF;
+
+    for (let i = 0; i < candidates.length; i += 1) {
+      const candidate = candidates[i];
+      let score = 0;
+      if (!candidate.drawn) {
+        const undo = makeMove(position, candidate.engine);
+        const window = difficulty.noise > 0 ? INF : -iterationScore;
+        score = -alphaBeta(position, depth - 1, -INF, window, 1, difficulty.quiescence, context);
+        unmakeMove(position, candidate.engine, undo);
+      }
+      if (context.aborted) break;
+      if (difficulty.noise > 0) score += (Math.random() - 0.5) * difficulty.noise * 2;
+      candidate.score = score;
+      if (score > iterationScore) {
+        iterationScore = score;
+        iterationBest = candidate.match;
+      }
     }
-    if (level === 2) score += Math.random() * 90 - 45;
-    if (score > bestScore) {
-      bestScore = score;
-      best = match;
+
+    if (context.aborted) break;
+    best = iterationBest;
+    /* Search the previous best line first on the next iteration. */
+    candidates.sort((a, b) => b.score - a.score);
+    if (best) {
+      const bestIndex = candidates.findIndex((candidate) => candidate.match === best);
+      if (bestIndex > 0) candidates.unshift(candidates.splice(bestIndex, 1)[0]);
     }
   }
   return best ?? legal[0];
 }
 
-function detectGameOver(game: Chess): Outcome | null {
+function winnerTitle(winner: Color, mode: GameMode): string {
+  if (mode === "friend") return `${COLOR_NAMES[winner]} wins`;
+  return winner === "w" ? "You win" : "Mobic Bot wins";
+}
+
+function detectGameOver(game: Chess, mode: GameMode): Outcome | null {
   if (game.isCheckmate()) {
-    return game.turn() === "b"
-      ? { kind: "win", title: "Checkmate — Victory!", detail: "You checkmated the bot. Superb revision and superb chess." }
-      : { kind: "loss", title: "Checkmate — Defeat", detail: "The bot delivered checkmate. Review and go again." };
+    const winner: Color = game.turn() === "b" ? "w" : "b";
+    return { kind: "checkmate", winner, title: winnerTitle(winner, mode), detail: "Checkmate." };
   }
   if (game.isStalemate()) {
-    return { kind: "stalemate", title: "Stalemate — Draw", detail: "No legal moves and no check." };
+    return { kind: "stalemate", winner: null, title: "Draw", detail: "Stalemate: no legal moves and no check." };
   }
   if (game.isInsufficientMaterial()) {
-    return { kind: "draw", title: "Draw", detail: "Neither side has enough material to checkmate." };
+    return { kind: "draw", winner: null, title: "Draw", detail: "Insufficient material to checkmate." };
   }
   if (game.isThreefoldRepetition()) {
-    return { kind: "draw", title: "Draw", detail: "The same position occurred three times." };
+    return { kind: "draw", winner: null, title: "Draw", detail: "Threefold repetition." };
   }
   if (game.isDraw()) {
-    return { kind: "draw", title: "Draw", detail: "Drawn under the fifty-move rule." };
+    return { kind: "draw", winner: null, title: "Draw", detail: "Fifty-move rule." };
   }
   return null;
+}
+
+/* ================================================================== */
+/*  Material and captured pieces                                      */
+/* ================================================================== */
+
+const PIECE_VALUES: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const START_COUNTS: Record<PieceSymbol, number> = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 };
+const CAPTURABLE: readonly PieceSymbol[] = ["p", "n", "b", "r", "q"];
+
+/** White material minus Black material. */
+function materialBalance(position: Chess): number {
+  let balance = 0;
+  position.board().forEach((row) => {
+    row.forEach((piece) => {
+      if (piece) balance += (piece.color === "w" ? 1 : -1) * PIECE_VALUES[piece.type];
+    });
+  });
+  return balance;
+}
+
+function missingPieces(game: Chess, color: Color): PieceSymbol[] {
+  const counts: Record<PieceSymbol, number> = { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 };
+  game.board().forEach((row) => {
+    row.forEach((piece) => {
+      if (piece && piece.color === color) counts[piece.type] += 1;
+    });
+  });
+  const missing: PieceSymbol[] = [];
+  CAPTURABLE.forEach((type) => {
+    for (let i = counts[type]; i < START_COUNTS[type]; i += 1) missing.push(type);
+  });
+  return missing;
+}
+
+/** Pieces captured BY each colour: the starting deficit plus every capture since. */
+function capturedPieces(game: Chess, baseline: Record<Color, PieceSymbol[]>): Record<Color, PieceSymbol[]> {
+  const result: Record<Color, PieceSymbol[]> = { w: baseline.w.slice(), b: baseline.b.slice() };
+  game.history({ verbose: true }).forEach((move) => {
+    if (move.captured) result[move.color].push(move.captured);
+  });
+  result.w.sort((a, b) => PIECE_VALUES[a] - PIECE_VALUES[b]);
+  result.b.sort((a, b) => PIECE_VALUES[a] - PIECE_VALUES[b]);
+  return result;
+}
+
+/* ================================================================== */
+/*  Challenge links                                                   */
+/* ================================================================== */
+
+function buildChallengeLink(challenge: Challenge): string {
+  const params = new URLSearchParams({
+    fen: challenge.fen,
+    ws: challenge.subjects.w,
+    bs: challenge.subjects.b,
+    wl: String(challenge.lives.w),
+    bl: String(challenge.lives.b),
+  });
+  const { origin, pathname, search } = window.location;
+  return `${origin}${pathname}${search}#${HASH_KEY}?${params.toString()}`;
+}
+
+function readChallenge(hash: string): Challenge | null {
+  const prefix = `#${HASH_KEY}?`;
+  if (!hash.startsWith(prefix)) return null;
+  const params = new URLSearchParams(hash.slice(prefix.length));
+  const fen = params.get("fen");
+  if (!fen) return null;
+  try {
+    new Chess(fen);
+  } catch {
+    return null;
+  }
+  const subjectFrom = (value: string | null): BlitzSubject =>
+    SUBJECTS.find((item) => item === value) ?? "Biology";
+  const livesFrom = (value: string | null): number => {
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed >= 1 && parsed <= MAX_LIVES ? parsed : MAX_LIVES;
+  };
+  return {
+    fen,
+    subjects: { w: subjectFrom(params.get("ws")), b: subjectFrom(params.get("bs")) },
+    lives: { w: livesFrom(params.get("wl")), b: livesFrom(params.get("bl")) },
+  };
 }
 
 /* ================================================================== */
 /*  Web Audio                                                         */
 /* ================================================================== */
 
-function playTone(
-  ctx: AudioContext,
-  frequency: number,
-  offset: number,
-  duration: number,
-  type: OscillatorType,
-  volume: number,
-  endFrequency?: number,
-): void {
+function playTone(ctx: AudioContext, frequency: number, offset: number, duration: number, volume: number): void {
   const start = ctx.currentTime + offset;
   const oscillator = ctx.createOscillator();
   const gain = ctx.createGain();
-  oscillator.type = type;
+  oscillator.type = "sine";
   oscillator.frequency.setValueAtTime(frequency, start);
-  if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + duration);
   gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
@@ -920,34 +1231,25 @@ function playNoise(ctx: AudioContext, duration: number, volume: number, cutoff: 
 
 function synthesise(ctx: AudioContext, name: SoundName): void {
   switch (name) {
-    case "select":
-      playTone(ctx, 520, 0, 0.05, "sine", 0.05);
-      break;
     case "move":
-      playNoise(ctx, 0.06, 0.45, 1800);
-      playTone(ctx, 190, 0, 0.08, "sine", 0.18, 110);
+      playNoise(ctx, 0.05, 0.4, 1600);
       break;
     case "capture":
-      playNoise(ctx, 0.12, 0.7, 2600);
-      playTone(ctx, 150, 0, 0.14, "square", 0.09, 60);
+      playNoise(ctx, 0.09, 0.65, 2400);
       break;
     case "check":
-      playNoise(ctx, 0.05, 0.4, 2000);
-      playTone(ctx, 660, 0.02, 0.12, "triangle", 0.14);
-      playTone(ctx, 880, 0.1, 0.16, "triangle", 0.14);
+      playNoise(ctx, 0.05, 0.4, 1800);
+      playTone(ctx, 620, 0.03, 0.12, 0.08);
       break;
     case "correct":
-      [523.25, 659.25, 783.99].forEach((f, i) => playTone(ctx, f, i * 0.07, 0.18, "triangle", 0.13));
+      playTone(ctx, 660, 0, 0.12, 0.07);
       break;
     case "wrong":
-      playTone(ctx, 220, 0, 0.2, "sawtooth", 0.09, 160);
-      playTone(ctx, 165, 0.14, 0.28, "sawtooth", 0.09, 105);
+      playTone(ctx, 200, 0, 0.18, 0.1);
       break;
-    case "win":
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(ctx, f, i * 0.12, 0.3, "triangle", 0.15));
-      break;
-    case "lose":
-      [392, 329.63, 261.63, 196].forEach((f, i) => playTone(ctx, f, i * 0.15, 0.32, "triangle", 0.13));
+    case "end":
+      playTone(ctx, 440, 0, 0.22, 0.08);
+      playTone(ctx, 330, 0.18, 0.3, 0.08);
       break;
   }
 }
@@ -965,32 +1267,13 @@ function readMuted(): boolean {
 /*  SVG Staunton pieces                                               */
 /* ================================================================== */
 
-function PieceDefs() {
-  return (
-    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-      <defs>
-        <linearGradient id="mc-white-piece" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="60%" stopColor="#f4f1e8" />
-          <stop offset="100%" stopColor="#c9c4b5" />
-        </linearGradient>
-        <linearGradient id="mc-black-piece" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#6a6864" />
-          <stop offset="45%" stopColor="#3b3a37" />
-          <stop offset="100%" stopColor="#161514" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
 function pieceBody(type: PieceSymbol, detail: string): ReactNode {
   switch (type) {
     case "p":
       return (
         <>
           <path d="M18.4 20.5 C18.2 25.5 15.5 28.5 13.5 32 H31.5 C29.5 28.5 26.8 25.5 26.6 20.5 Z" />
-          <rect x="15.5" y="18.2" width="14" height="3.4" rx="1.7" />
+          <rect x="15.5" y="18.2" width="14" height="3.4" rx="1" />
           <circle cx="22.5" cy="13" r="6" />
         </>
       );
@@ -1016,7 +1299,7 @@ function pieceBody(type: PieceSymbol, detail: string): ReactNode {
         <>
           <path d="M18 29 H27 L30.5 32 H14.5 Z" />
           <path d="M22.5 9 C17 12.5 14.2 17.5 15.3 21.8 C15.9 24.3 17.8 25.6 18.3 27 H26.7 C27.2 25.6 29.1 24.3 29.7 21.8 C30.8 17.5 28 12.5 22.5 9 Z" />
-          <rect x="15.5" y="26.2" width="14" height="3.4" rx="1.7" />
+          <rect x="15.5" y="26.2" width="14" height="3.4" rx="1" />
           <circle cx="22.5" cy="6.6" r="2.6" />
           <path d="M25.8 14.2 L20.4 20.8" fill="none" stroke={detail} />
         </>
@@ -1030,7 +1313,7 @@ function pieceBody(type: PieceSymbol, detail: string): ReactNode {
           <circle cx="22.5" cy="7.6" r="2.3" />
           <circle cx="28.6" cy="9.4" r="2.3" />
           <circle cx="34.8" cy="12" r="2.3" />
-          <rect x="12.8" y="27.4" width="19.4" height="4.6" rx="1.8" />
+          <rect x="12.8" y="27.4" width="19.4" height="4.6" rx="1" />
           <path d="M15.5 25.4 Q22.5 23.4 29.5 25.4" fill="none" stroke={detail} />
         </>
       );
@@ -1039,163 +1322,323 @@ function pieceBody(type: PieceSymbol, detail: string): ReactNode {
         <>
           <path d="M22.5 13.5 C27.2 13.5 28.4 17.2 26.8 20 C30 15.4 36.4 16.8 35.8 22 C35.4 25.4 31.8 27 30.8 29 H14.2 C13.2 27 9.6 25.4 9.2 22 C8.6 16.8 15 15.4 18.2 20 C16.6 17.2 17.8 13.5 22.5 13.5 Z" />
           <path d="M21 3.5 H24 V6.8 H27.3 V9.8 H24 V14 H21 V9.8 H17.7 V6.8 H21 Z" />
-          <rect x="13" y="28" width="19" height="4" rx="1.6" />
+          <rect x="13" y="28" width="19" height="4" rx="1" />
           <path d="M22.5 20.5 V27.5" fill="none" stroke={detail} />
         </>
       );
   }
 }
 
-function ChessPiece({ type, color }: { type: PieceSymbol; color: "w" | "b" }) {
+function ChessPiece({ type, color, silhouette = false }: { type: PieceSymbol; color: Color; silhouette?: boolean }) {
   const white = color === "w";
-  const detail = white ? "#2c2b28" : "#d9d5c9";
+  const flat = white ? "#CBD5E1" : "#64748B";
+  const fill = silhouette ? flat : white ? "#F9F9F6" : "#3A3936";
+  const stroke = silhouette ? flat : white ? "#33322E" : "#141413";
+  const detail = silhouette ? "#11151E" : white ? "#33322E" : "#D6D3C8";
   return (
     <svg
       viewBox="0 0 45 45"
-      width="92%"
-      height="92%"
+      width="100%"
+      height="100%"
       aria-hidden="true"
-      style={{
-        display: "block",
-        position: "relative",
-        zIndex: 2,
-        pointerEvents: "none",
-        filter: "drop-shadow(0 2px 1px rgba(0,0,0,0.32))",
-      }}
+      style={{ display: "block", position: "relative", zIndex: 2, pointerEvents: "none" }}
     >
-      <g
-        fill={white ? "url(#mc-white-piece)" : "url(#mc-black-piece)"}
-        stroke={white ? "#2c2b28" : "#0a0a09"}
-        strokeWidth="1.35"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      >
+      <g fill={fill} stroke={stroke} strokeWidth="1.2" strokeLinejoin="round" strokeLinecap="round">
         {pieceBody(type, detail)}
-        <rect x="12" y="31.6" width="21" height="4" rx="1.6" />
-        <rect x="9.2" y="35.2" width="26.6" height="5" rx="2" />
+        <rect x="12" y="31.6" width="21" height="4" rx="1" />
+        <rect x="9.2" y="35.2" width="26.6" height="5" rx="1.2" />
       </g>
     </svg>
   );
 }
 
 /* ================================================================== */
-/*  Board, question card and promotion picker                         */
+/*  Board with drag-and-drop and click-to-move                        */
 /* ================================================================== */
 
 interface BoardProps {
   position: Chess;
+  orientation: Color;
+  theme: BoardThemeName;
   selected: Square | null;
   targets: Move[];
   lastMove: { from: Square; to: Square } | null;
   pending: PendingMove | null;
   interactive: boolean;
-  onSquare: (square: Square) => void;
+  onSelect: (square: Square | null) => void;
+  onMove: (from: Square, to: Square) => void;
 }
 
-function Board({ position, selected, targets, lastMove, pending, interactive, onSquare }: BoardProps) {
+interface DragState {
+  pointerId: number;
+  from: Square;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  size: number;
+  over: Square | null;
+  active: boolean;
+  wasSelected: boolean;
+}
+
+function Board({
+  position,
+  orientation,
+  theme,
+  selected,
+  targets,
+  lastMove,
+  pending,
+  interactive,
+  onSelect,
+  onMove,
+}: BoardProps) {
+  const boardRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const [drag, setDragState] = useState<DragState | null>(null);
+  const colors = BOARD_THEMES[theme];
+  const turn = position.turn();
+  const checkedColor = position.inCheck() ? turn : null;
+
+  const setDrag = (next: DragState | null) => {
+    dragRef.current = next;
+    setDragState(next);
+  };
+
+  useEffect(() => {
+    dragRef.current = null;
+    setDragState(null);
+  }, [position, interactive, orientation]);
+
+  const squareAt = (clientX: number, clientY: number): Square | null => {
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const col = Math.floor(((clientX - rect.left) / rect.width) * 8);
+    const row = Math.floor(((clientY - rect.top) / rect.height) * 8);
+    if (col < 0 || col > 7 || row < 0 || row > 7) return null;
+    const file = FILES[orientation === "w" ? col : 7 - col];
+    const rank = orientation === "w" ? 8 - row : row + 1;
+    return `${file}${rank}` as Square;
+  };
+
+  const isTarget = (square: Square) => targets.some((move) => move.to === square);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!interactive || !event.isPrimary || event.button !== 0) return;
+    const square = squareAt(event.clientX, event.clientY);
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!square || !rect) return;
+    const piece = position.get(square);
+    if (piece && piece.color === turn) {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDrag({
+        pointerId: event.pointerId,
+        from: square,
+        startX: event.clientX,
+        startY: event.clientY,
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+        size: rect.width / 8,
+        over: square,
+        active: false,
+        wasSelected: selected === square,
+      });
+      onSelect(square);
+    } else if (selected && isTarget(square)) {
+      onMove(selected, square);
+    } else {
+      onSelect(null);
+    }
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const current = dragRef.current;
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!current || !rect || current.pointerId !== event.pointerId) return;
+    const distance = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
+    if (!current.active && distance < 5) return;
+    setDrag({
+      ...current,
+      active: true,
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top,
+      over: squareAt(event.clientX, event.clientY),
+    });
+  };
+
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const current = dragRef.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    setDrag(null);
+    if (current.active) {
+      const square = squareAt(event.clientX, event.clientY);
+      if (square && square !== current.from) onMove(current.from, square);
+    } else if (current.wasSelected) {
+      onSelect(null);
+    }
+  };
+
+  /** Keyboard activation only: pointer input is handled above. */
+  const activateByKeyboard = (square: Square) => {
+    if (!interactive) return;
+    if (selected && isTarget(square)) {
+      onMove(selected, square);
+      return;
+    }
+    const piece = position.get(square);
+    onSelect(piece && piece.color === turn && square !== selected ? square : null);
+  };
+
   const rows = position.board();
-  const checkedColor = position.inCheck() ? position.turn() : null;
+  const indices = orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+  const dragged = drag?.active ? position.get(drag.from) : null;
+
   return (
-    <div
-      role="group"
-      aria-label="Chess board"
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
-        gridTemplateRows: "repeat(8, minmax(0, 1fr))",
-        width: "100%",
-        aspectRatio: "1 / 1",
-        borderRadius: 6,
-        overflow: "hidden",
-        boxShadow: "0 20px 50px rgba(0,0,0,0.5)",
-        userSelect: "none",
-      }}
-    >
-      {rows.map((row, r) =>
-        row.map((piece, c) => {
-          const square = `${FILES[c]}${8 - r}` as Square;
-          const light = (r + c) % 2 === 0;
-          const labelColor = light ? "#769656" : "#EEEED2";
-          const target = targets.find((m) => m.to === square);
-          const highlighted =
-            selected === square || lastMove?.from === square || lastMove?.to === square;
-          const isPending = pending?.from === square || pending?.to === square;
-          const kingInCheck = piece !== null && piece.type === "k" && piece.color === checkedColor;
-          return (
-            <button
-              key={square}
-              type="button"
-              disabled={!interactive}
-              onClick={() => onSquare(square)}
-              aria-label={
-                piece
-                  ? `${square}, ${piece.color === "w" ? "white" : "black"} ${PIECE_NAMES[piece.type]}`
-                  : `${square}, empty`
-              }
-              style={{
-                position: "relative",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minWidth: 0,
-                minHeight: 0,
-                padding: 0,
-                margin: 0,
-                border: "none",
-                borderRadius: 0,
-                background: light ? "#EEEED2" : "#769656",
-                cursor: interactive && (target || piece?.color === "w") ? "pointer" : "default",
-                boxShadow: isPending ? "inset 0 0 0 3px #0284c7" : "none",
-              }}
-            >
-              {highlighted && (
-                <span style={{ ...overlayStyle, background: "rgba(246, 246, 105, 0.55)" }} />
-              )}
-              {kingInCheck && (
-                <span
-                  style={{
-                    ...overlayStyle,
-                    background:
-                      "radial-gradient(circle, rgba(255,30,30,0.95) 0%, rgba(230,0,0,0.6) 45%, rgba(200,0,0,0) 75%)",
-                    animation: "mcCheck 1s ease-in-out infinite",
-                  }}
-                />
-              )}
-              {c === 0 && (
-                <span style={{ ...coordStyle, top: 2, left: 3, color: labelColor }}>{8 - r}</span>
-              )}
-              {r === 7 && (
-                <span style={{ ...coordStyle, bottom: 1, right: 3, color: labelColor }}>{FILES[c]}</span>
-              )}
-              {piece && <ChessPiece type={piece.type} color={piece.color} />}
-              {target && !target.captured && (
-                <span
-                  style={{
-                    position: "absolute",
-                    width: "30%",
-                    height: "30%",
-                    borderRadius: "50%",
-                    background: "rgba(0,0,0,0.2)",
-                    zIndex: 3,
-                    pointerEvents: "none",
-                  }}
-                />
-              )}
-              {target && target.captured && (
-                <span
-                  style={{
-                    position: "absolute",
-                    inset: "3%",
-                    borderRadius: "50%",
-                    border: "4px solid rgba(0,0,0,0.24)",
-                    zIndex: 3,
-                    pointerEvents: "none",
-                  }}
-                />
-              )}
-            </button>
-          );
-        }),
+    <div style={{ position: "relative", width: "100%" }}>
+      <div
+        ref={boardRef}
+        role="group"
+        aria-label="Chess board"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => setDrag(null)}
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
+          gridTemplateRows: "repeat(8, minmax(0, 1fr))",
+          width: "100%",
+          aspectRatio: "1 / 1",
+          borderRadius: 4,
+          overflow: "hidden",
+          userSelect: "none",
+          WebkitUserSelect: "none",
+          touchAction: interactive ? "none" : "auto",
+        }}
+      >
+        {indices.map((r, displayRow) =>
+          indices.map((c, displayCol) => {
+            const piece = rows[r][c];
+            const square = `${FILES[c]}${8 - r}` as Square;
+            const light = (r + c) % 2 === 0;
+            const labelColor = light ? colors.dark : colors.light;
+            const target = targets.find((move) => move.to === square);
+            const highlighted =
+              selected === square || lastMove?.from === square || lastMove?.to === square;
+            const isPending = pending?.from === square || pending?.to === square;
+            const kingInCheck = piece !== null && piece.type === "k" && piece.color === checkedColor;
+            const hovering = drag?.active && drag.over === square;
+            const beingDragged = drag?.active && drag.from === square;
+            return (
+              <button
+                key={square}
+                type="button"
+                aria-disabled={!interactive}
+                onClick={(event) => {
+                  if (event.detail === 0) activateByKeyboard(square);
+                }}
+                aria-label={
+                  piece
+                    ? `${square}, ${COLOR_NAMES[piece.color]} ${PIECE_NAMES[piece.type]}`
+                    : `${square}, empty`
+                }
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minWidth: 0,
+                  minHeight: 0,
+                  padding: 0,
+                  margin: 0,
+                  border: "none",
+                  borderRadius: 0,
+                  background: light ? colors.light : colors.dark,
+                  cursor: interactive && (target || piece?.color === turn) ? "grab" : "default",
+                }}
+              >
+                {highlighted && <span style={{ ...overlayStyle, background: "rgba(245, 230, 80, 0.48)" }} />}
+                {kingInCheck && (
+                  <span
+                    style={{
+                      ...overlayStyle,
+                      background: "radial-gradient(circle, rgba(200,50,50,0.85) 0%, rgba(200,50,50,0) 72%)",
+                    }}
+                  />
+                )}
+                {(isPending || hovering) && (
+                  <span
+                    style={{
+                      ...overlayStyle,
+                      zIndex: 3,
+                      boxShadow: `inset 0 0 0 3px ${hovering ? "rgba(255,255,255,0.75)" : "#334155"}`,
+                    }}
+                  />
+                )}
+                {displayCol === 0 && (
+                  <span style={{ ...coordStyle, top: 3, left: 3, color: labelColor }}>{8 - r}</span>
+                )}
+                {displayRow === 7 && (
+                  <span style={{ ...coordStyle, bottom: 2, right: 3, color: labelColor }}>{FILES[c]}</span>
+                )}
+                {piece && (
+                  <span
+                    style={{
+                      display: "block",
+                      width: "92%",
+                      height: "92%",
+                      opacity: beingDragged ? 0.3 : 1,
+                      pointerEvents: "none",
+                    }}
+                  >
+                    <ChessPiece type={piece.type} color={piece.color} />
+                  </span>
+                )}
+                {target && !target.captured && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      width: "28%",
+                      height: "28%",
+                      borderRadius: "50%",
+                      background: "rgba(15,23,42,0.24)",
+                      zIndex: 3,
+                      pointerEvents: "none",
+                    }}
+                  />
+                )}
+                {target && target.captured && (
+                  <span
+                    style={{
+                      ...overlayStyle,
+                      zIndex: 3,
+                      background:
+                        "radial-gradient(circle closest-side, transparent 81%, rgba(15,23,42,0.28) 82%, rgba(15,23,42,0.28) 98%, transparent 99%)",
+                    }}
+                  />
+                )}
+              </button>
+            );
+          }),
+        )}
+      </div>
+      {drag && dragged && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: drag.x - drag.size / 2,
+            top: drag.y - drag.size / 2,
+            width: drag.size,
+            height: drag.size,
+            zIndex: 8,
+            pointerEvents: "none",
+          }}
+        >
+          <ChessPiece type={dragged.type} color={dragged.color} />
+        </div>
       )}
     </div>
   );
@@ -1205,25 +1648,324 @@ const overlayStyle: CSSProperties = { position: "absolute", inset: 0, pointerEve
 
 const coordStyle: CSSProperties = {
   position: "absolute",
-  fontSize: "clamp(8px, 1.5vw, 12px)",
-  fontWeight: 800,
+  fontSize: "clamp(8px, 1.3vw, 11px)",
+  fontWeight: 700,
   lineHeight: 1,
   zIndex: 2,
   pointerEvents: "none",
 };
 
+/* ================================================================== */
+/*  Shared styles                                                     */
+/* ================================================================== */
+
+const cardStyle: CSSProperties = {
+  background: C.matte,
+  border: HAIRLINE,
+  borderRadius: 10,
+  padding: 16,
+};
+
+const tagStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  padding: "4px 9px",
+  borderRadius: 6,
+  border: HAIRLINE,
+  background: C.panel,
+  fontSize: 12,
+  fontWeight: 600,
+  color: C.muted,
+};
+
+const buttonStyle: CSSProperties = {
+  padding: "8px 13px",
+  borderRadius: 8,
+  border: HAIRLINE,
+  background: C.matte,
+  color: C.text,
+  fontSize: 13,
+  fontWeight: 600,
+  cursor: "pointer",
+};
+
+const primaryButtonStyle: CSSProperties = {
+  padding: "12px 22px",
+  borderRadius: 8,
+  border: "1px solid #F8FAFC",
+  background: "#F8FAFC",
+  color: "#0B0E14",
+  fontSize: 14,
+  fontWeight: 700,
+  cursor: "pointer",
+};
+
+const sectionTitleStyle: CSSProperties = {
+  margin: "0 0 10px",
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+  color: C.faint,
+};
+
+const choiceGridStyle: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+  gap: 10,
+};
+
+const GLOBAL_CSS = `
+.mc-root *, .mc-root *::before, .mc-root *::after { box-sizing: border-box; }
+.mc-root button, .mc-root input { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.mc-root button:focus-visible, .mc-root input:focus-visible { outline: 2px solid #94A3B8; outline-offset: 2px; }
+.mc-btn { transition: background-color 0.12s ease, border-color 0.12s ease, filter 0.12s ease; }
+.mc-btn:hover:not(:disabled) { filter: brightness(1.12); border-color: rgba(255,255,255,0.22) !important; }
+.mc-btn:disabled { cursor: default; opacity: 0.45; }
+.mc-answer:disabled { opacity: 1; }
+.mc-arena { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px; }
+.mc-board-column { width: min(92vw, 440px); max-width: 100%; flex: 0 0 auto; }
+@media (min-width: 900px) { .mc-board-column { width: min(76vh, 640px); } }
+.mc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; cursor: pointer; margin: 0; }
+.mc-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.14); }
+.mc-range::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.14); }
+.mc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; border: 3px solid #11151E; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
+.mc-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 3px solid #11151E; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
+@keyframes mcFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mc-root * { animation: none !important; transition: none !important; } }
+`;
+
+/* ================================================================== */
+/*  Interface components                                              */
+/* ================================================================== */
+
+function ModeSwitch({ mode, onChange }: { mode: GameMode; onChange: (mode: GameMode) => void }) {
+  const options: ReadonlyArray<{ value: GameMode; label: string }> = [
+    { value: "bot", label: "vs Mobic Bot" },
+    { value: "friend", label: "Play with a Friend" },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label="Game mode"
+      style={{ display: "inline-flex", padding: 3, gap: 3, background: C.panel, border: HAIRLINE, borderRadius: 9 }}
+    >
+      {options.map((option) => {
+        const active = mode === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(option.value)}
+            style={{
+              padding: "7px 12px",
+              borderRadius: 6,
+              border: "none",
+              background: active ? C.raised : "transparent",
+              color: active ? C.text : C.muted,
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SubjectPicker({
+  title,
+  value,
+  poolSizes,
+  onChange,
+}: {
+  title: string;
+  value: BlitzSubject;
+  poolSizes: Record<BlitzSubject, number>;
+  onChange: (subject: BlitzSubject) => void;
+}) {
+  return (
+    <section style={{ marginBottom: 24 }}>
+      <h2 style={sectionTitleStyle}>{title}</h2>
+      <div style={choiceGridStyle}>
+        {SUBJECTS.map((item) => {
+          const active = item === value;
+          const theme = SUBJECT_THEME[item];
+          return (
+            <button
+              key={item}
+              type="button"
+              className="mc-btn"
+              aria-pressed={active}
+              onClick={() => onChange(item)}
+              style={{
+                ...cardStyle,
+                textAlign: "left",
+                cursor: "pointer",
+                color: C.text,
+                border: `1px solid ${active ? C.borderStrong : C.border}`,
+                background: active ? C.raised : C.matte,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ width: 7, height: 7, borderRadius: 2, background: theme.accent }} />
+                <span style={{ fontSize: 15, fontWeight: 700 }}>{item}</span>
+              </div>
+              <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.45 }}>{theme.blurb}</div>
+              <div style={{ fontSize: 12, color: C.faint, marginTop: 8 }}>{poolSizes[item]} questions</div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function EloSlider({ elo, onChange }: { elo: number; onChange: (elo: number) => void }) {
+  const difficulty = getDifficulty(elo);
+  return (
+    <section style={{ marginBottom: 24 }}>
+      <h2 style={sectionTitleStyle}>Opponent strength</h2>
+      <div style={cardStyle}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ fontSize: 26, fontWeight: 700, fontFamily: MONO }}>
+            {eloLabel(elo)} <span style={{ fontSize: 12, color: C.faint }}>ELO</span>
+          </div>
+          <span style={{ ...tagStyle, color: difficulty.color }}>{difficulty.tier}</span>
+        </div>
+        <input
+          type="range"
+          className="mc-range"
+          min={ELO_MIN}
+          max={ELO_MAX}
+          step={ELO_STEP}
+          value={elo}
+          onChange={(event) => onChange(Number(event.target.value))}
+          aria-label="Bot ELO"
+          aria-valuetext={`${eloLabel(elo)}, ${difficulty.tier}`}
+          style={{ marginTop: 10 }}
+        />
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.faint, fontFamily: MONO }}>
+          <span>400</span>
+          <span>900</span>
+          <span>1400</span>
+          <span>1900</span>
+          <span>2200+</span>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 18, marginTop: 14, fontSize: 12, color: C.muted }}>
+          <span>
+            Search depth: <strong style={{ color: C.text }}>{difficulty.depth} ply</strong>
+          </span>
+          <span>
+            Random-move rate: <strong style={{ color: C.text }}>{Math.round(difficulty.blunderRate * 100)}%</strong>
+          </span>
+          <span>
+            Capture search: <strong style={{ color: C.text }}>{difficulty.quiescence ? "On" : "Off"}</strong>
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function LifeIndicators({ lives }: { lives: number }) {
+  return (
+    <span
+      role="img"
+      aria-label={`${lives} of ${MAX_LIVES} lives remaining`}
+      style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+    >
+      {Array.from({ length: MAX_LIVES }, (_, i) => (
+        <svg key={i} width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M8 1.5 L14 3.8 V8 C14 11.4 11.4 13.6 8 15 C4.6 13.6 2 11.4 2 8 V3.8 Z"
+            fill={i < lives ? "#CBD5E1" : "none"}
+            stroke={i < lives ? "#CBD5E1" : "#475569"}
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ))}
+      <span style={{ marginLeft: 4, fontSize: 12, fontFamily: MONO, color: C.muted }}>
+        {lives}/{MAX_LIVES}
+      </span>
+    </span>
+  );
+}
+
+interface PlayerBarProps {
+  name: string;
+  detail: string;
+  color: Color;
+  lives: number | null;
+  captured: PieceSymbol[];
+  advantage: number;
+  active: boolean;
+}
+
+function PlayerBar({ name, detail, color, lives, captured, advantage, active }: PlayerBarProps) {
+  const opponent: Color = color === "w" ? "b" : "w";
+  return (
+    <div
+      style={{
+        background: C.matte,
+        border: `1px solid ${active ? C.borderStrong : C.border}`,
+        borderRadius: 8,
+        padding: "8px 10px",
+        margin: "6px 0",
+      }}
+    >
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 2,
+              background: color === "w" ? "#F8FAFC" : "#2F2E2B",
+              border: `1px solid ${C.borderStrong}`,
+            }}
+          />
+          <span style={{ fontSize: 13, fontWeight: 700 }}>{name}</span>
+          <span style={{ fontSize: 12, color: C.faint }}>{detail}</span>
+        </div>
+        {lives !== null && <LifeIndicators lives={lives} />}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", minHeight: 18, marginTop: 4 }}>
+        {captured.map((type, i) => (
+          <span key={`${type}-${i}`} title={PIECE_NAMES[type]} style={{ width: 17, height: 17, marginRight: -3 }}>
+            <ChessPiece type={type} color={opponent} silhouette />
+          </span>
+        ))}
+        {advantage > 0 && (
+          <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 700, fontFamily: MONO, color: C.muted }}>
+            +{advantage}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 interface QuestionCardProps {
   question: ArenaQuestion;
   moveLabel: string;
+  playerLabel: string;
   picked: number | null;
-  accent: string;
   onAnswer: (index: number) => void;
   onContinue: () => void;
 }
 
-function QuestionCard({ question, moveLabel, picked, accent, onAnswer, onContinue }: QuestionCardProps) {
+function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onContinue }: QuestionCardProps) {
   const answered = picked !== null;
   const wasCorrect = picked === question.correctIndex;
+  const accent = SUBJECT_THEME[question.subject].accent;
   return (
     <div
       role="dialog"
@@ -1237,20 +1979,23 @@ function QuestionCard({ question, moveLabel, picked, accent, onAnswer, onContinu
         gap: 10,
         padding: "clamp(12px, 3vw, 24px)",
         background: C.panel,
-        border: `2px solid ${accent}`,
-        borderRadius: 14,
-        boxShadow: "0 24px 60px rgba(0,0,0,0.65)",
-        animation: wasCorrect || !answered ? "mcFadeUp 0.22s ease-out" : "mcShake 0.4s ease-in-out",
+        border: HAIRLINE,
+        borderRadius: 8,
+        animation: "mcFade 0.16s ease-out",
       }}
     >
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ ...pillStyle, color: accent, borderColor: accent }}>{question.topic}</span>
-        <span style={{ ...pillStyle, fontFamily: MONO }}>Move: {moveLabel}</span>
+        <span style={{ ...tagStyle, color: accent }}>
+          {question.subject} · {question.topic}
+        </span>
+        <span style={{ ...tagStyle, fontFamily: MONO }}>
+          {playerLabel} · {moveLabel}
+        </span>
       </div>
-      <div style={{ fontSize: "clamp(15px, 2.2vw, 18px)", fontWeight: 700, lineHeight: 1.5, color: "#ffffff" }}>
+      <div style={{ fontSize: "clamp(15px, 2.2vw, 17px)", fontWeight: 600, lineHeight: 1.55, color: C.text }}>
         <MathText text={question.question} />
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
         {question.options.map((option, index) => {
           const isCorrect = answered && index === question.correctIndex;
           const isWrongPick = answered && index === picked && !wasCorrect;
@@ -1258,7 +2003,7 @@ function QuestionCard({ question, moveLabel, picked, accent, onAnswer, onContinu
             <button
               key={`${question.id}-${index}`}
               type="button"
-              className="mc-btn"
+              className="mc-btn mc-answer"
               disabled={answered}
               onClick={() => onAnswer(index)}
               style={{
@@ -1268,31 +2013,16 @@ function QuestionCard({ question, moveLabel, picked, accent, onAnswer, onContinu
                 width: "100%",
                 textAlign: "left",
                 padding: "10px 12px",
-                borderRadius: 10,
-                border: `1.5px solid ${isCorrect ? C.green : isWrongPick ? C.red : "#2c364d"}`,
-                background: isCorrect ? "#0f3322" : isWrongPick ? "#3b1218" : C.raised,
+                borderRadius: 8,
+                border: `1px solid ${isCorrect ? C.positive : isWrongPick ? C.negative : C.border}`,
+                background: isCorrect ? "rgba(143,191,159,0.12)" : isWrongPick ? "rgba(224,144,144,0.12)" : C.matte,
                 color: C.text,
-                fontSize: 15,
+                fontSize: 14,
                 lineHeight: 1.45,
                 cursor: answered ? "default" : "pointer",
-                opacity: answered && !isCorrect && !isWrongPick ? 0.5 : 1,
               }}
             >
-              <span
-                style={{
-                  flex: "0 0 auto",
-                  width: 28,
-                  height: 28,
-                  borderRadius: 7,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontWeight: 800,
-                  fontSize: 13,
-                  background: isCorrect ? C.green : isWrongPick ? C.red : "#222b40",
-                  color: isCorrect || isWrongPick ? "#05070b" : accent,
-                }}
-              >
+              <span style={{ flex: "0 0 auto", width: 18, fontFamily: MONO, fontWeight: 700, color: C.faint }}>
                 {LETTERS[index]}
               </span>
               <span style={{ minWidth: 0 }}>
@@ -1303,21 +2033,21 @@ function QuestionCard({ question, moveLabel, picked, accent, onAnswer, onContinu
         })}
       </div>
       {!answered && (
-        <div style={{ textAlign: "center", fontSize: 12, color: C.muted }}>
-          Press 1–4 or A–D. Correct plays your move; wrong costs one life.
+        <div style={{ textAlign: "center", fontSize: 12, color: C.faint }}>
+          Press 1–4 or A–D. A correct answer plays the move; a wrong answer costs one life.
         </div>
       )}
       {answered && wasCorrect && (
-        <div role="status" style={{ textAlign: "center", fontWeight: 800, color: C.green }}>
-          Correct — playing your move
+        <div role="status" style={{ textAlign: "center", fontSize: 14, fontWeight: 700, color: C.positive }}>
+          Correct. Playing your move.
         </div>
       )}
       {answered && !wasCorrect && (
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 12 }}>
-          <span role="status" style={{ fontWeight: 800, color: C.red }}>
-            Incorrect — you lose one life
+          <span role="status" style={{ fontSize: 14, fontWeight: 700, color: C.negative }}>
+            Incorrect. One life lost.
           </span>
-          <button type="button" className="mc-btn" onClick={onContinue} style={ghostButtonStyle}>
+          <button type="button" className="mc-btn" onClick={onContinue} style={buttonStyle}>
             Continue (Enter)
           </button>
         </div>
@@ -1326,7 +2056,15 @@ function QuestionCard({ question, moveLabel, picked, accent, onAnswer, onContinu
   );
 }
 
-function PromotionPicker({ onPick, onCancel }: { onPick: (piece: PromotionPiece) => void; onCancel: () => void }) {
+function PromotionPicker({
+  color,
+  onPick,
+  onCancel,
+}: {
+  color: Color;
+  onPick: (piece: PromotionPiece) => void;
+  onCancel: () => void;
+}) {
   return (
     <div
       role="dialog"
@@ -1337,13 +2075,13 @@ function PromotionPicker({ onPick, onCancel }: { onPick: (piece: PromotionPiece)
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "rgba(9, 11, 16, 0.82)",
-        borderRadius: 6,
+        background: "rgba(9, 11, 16, 0.84)",
+        borderRadius: 4,
         padding: 16,
       }}
     >
-      <div style={{ ...cardStyle, width: "100%", maxWidth: 380, textAlign: "center", animation: "mcFadeUp 0.2s ease-out" }}>
-        <div style={{ fontWeight: 800, marginBottom: 12 }}>Promote your pawn</div>
+      <div style={{ ...cardStyle, width: "100%", maxWidth: 360, textAlign: "center" }}>
+        <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12 }}>Promote pawn</div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
           {PROMOTION_CHOICES.map((piece) => (
             <button
@@ -1354,22 +2092,19 @@ function PromotionPicker({ onPick, onCancel }: { onPick: (piece: PromotionPiece)
               aria-label={`Promote to ${PIECE_NAMES[piece]}`}
               style={{
                 aspectRatio: "1 / 1",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 2,
-                border: "none",
-                borderRadius: 10,
-                background: "#769656",
+                padding: 4,
+                border: HAIRLINE,
+                borderRadius: 8,
+                background: "#739552",
                 cursor: "pointer",
               }}
             >
-              <ChessPiece type={piece} color="w" />
+              <ChessPiece type={piece} color={color} />
             </button>
           ))}
         </div>
-        <div style={{ fontSize: 12, color: C.muted, margin: "10px 0" }}>Keys: Q, R, B, N · Esc to cancel</div>
-        <button type="button" className="mc-btn" onClick={onCancel} style={ghostButtonStyle}>
+        <div style={{ fontSize: 12, color: C.faint, margin: "10px 0" }}>Keys: Q, R, B, N. Esc cancels.</div>
+        <button type="button" className="mc-btn" onClick={onCancel} style={buttonStyle}>
           Cancel
         </button>
       </div>
@@ -1378,320 +2113,13 @@ function PromotionPicker({ onPick, onCancel }: { onPick: (piece: PromotionPiece)
 }
 
 /* ================================================================== */
-/*  Pixel-art canvases                                                */
-/* ================================================================== */
-
-const CANVAS_W = 128;
-const CANVAS_H = 288;
-
-type DrawFrame = (ctx: CanvasRenderingContext2D, time: number) => void;
-
-function fillPixels(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), w, h);
-}
-
-function pixelDisc(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, color: string): void {
-  const x = Math.round(cx);
-  const y = Math.round(cy);
-  for (let dy = -radius; dy <= radius; dy += 1) {
-    const half = Math.floor(Math.sqrt(radius * radius - dy * dy) + 0.35);
-    fillPixels(ctx, x - half, y + dy, half * 2 + 1, 1, color);
-  }
-}
-
-function pixelLine(
-  ctx: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  color: string,
-  size: number,
-): void {
-  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    fillPixels(ctx, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, size, size, color);
-  }
-}
-
-function drawPixelFrame(ctx: CanvasRenderingContext2D, color: string, shadow: string): void {
-  fillPixels(ctx, 0, 0, CANVAS_W, 4, color);
-  fillPixels(ctx, 0, CANVAS_H - 4, CANVAS_W, 4, color);
-  fillPixels(ctx, 0, 0, 4, CANVAS_H, color);
-  fillPixels(ctx, CANVAS_W - 4, 0, 4, CANVAS_H, color);
-  [
-    [0, 0],
-    [CANVAS_W - 4, 0],
-    [0, CANVAS_H - 4],
-    [CANVAS_W - 4, CANVAS_H - 4],
-  ].forEach(([x, y]) => fillPixels(ctx, x, y, 4, 4, shadow));
-  fillPixels(ctx, 4, 4, CANVAS_W - 8, 1, shadow);
-  fillPixels(ctx, 4, 4, 1, CANVAS_H - 8, shadow);
-}
-
-const BASE_PAIRS: ReadonlyArray<readonly [string, string]> = [
-  ["#34d399", "#fb7185"],
-  ["#fbbf24", "#22d3ee"],
-  ["#fb7185", "#34d399"],
-  ["#22d3ee", "#fbbf24"],
-];
-
-const drawDna: DrawFrame = (ctx, time) => {
-  fillPixels(ctx, 0, 0, CANVAS_W, CANVAS_H, "#0c4a6e");
-  for (let y = 0; y < CANVAS_H; y += 24) fillPixels(ctx, 0, y, CANVAS_W, 12, "#0b4467");
-
-  for (let i = 0; i < 10; i += 1) {
-    const radius = 2 + (i % 4);
-    const span = CANVAS_H + 24;
-    const y = span - ((time * (6 + (i % 5) * 2) + i * 47) % span) - 12;
-    const side = i % 2 === 0 ? 17 : CANVAS_W - 17;
-    const x = side + Math.sin(time * 0.9 + i * 2) * 6;
-    pixelDisc(ctx, x, y, radius, "#38bdf8");
-    pixelDisc(ctx, x, y, radius - 1, "#0e5a85");
-    fillPixels(ctx, x - 1, y - 1, 1, 1, "#e0f2fe");
-  }
-
-  const centre = CANVAS_W / 2;
-  const amplitude = 31;
-  const scroll = time * 13;
-  const phaseAt = (y: number) => (y + scroll) * 0.072 + time * 1.1;
-
-  const drawStrands = (front: boolean) => {
-    for (let y = 6; y < CANVAS_H - 6; y += 1) {
-      for (let strand = 0; strand < 2; strand += 1) {
-        const phase = phaseAt(y) + strand * Math.PI;
-        if (Math.cos(phase) >= 0 !== front) continue;
-        const x = centre + Math.sin(phase) * amplitude;
-        if (front) {
-          fillPixels(ctx, x - 4, y, 9, 1, "#082f49");
-          fillPixels(ctx, x - 3, y, 7, 1, strand === 0 ? "#bae6fd" : "#f9a8d4");
-          fillPixels(ctx, x - 2, y, 2, 1, "#ffffff");
-        } else {
-          fillPixels(ctx, x - 2, y, 5, 1, strand === 0 ? "#2b8cc4" : "#a8558a");
-        }
-      }
-    }
-  };
-
-  drawStrands(false);
-  for (let y = 8; y < CANVAS_H - 10; y += 1) {
-    const world = Math.floor(y + scroll);
-    if (world % 11 !== 0) continue;
-    const pair = BASE_PAIRS[Math.floor(world / 11) % BASE_PAIRS.length];
-    const x = centre + Math.sin(phaseAt(y)) * amplitude;
-    const mirrored = centre * 2 - x;
-    const leftWidth = Math.round(Math.abs(centre - x));
-    if (leftWidth < 2) continue;
-    fillPixels(ctx, Math.min(x, centre), y, leftWidth, 3, pair[0]);
-    fillPixels(ctx, Math.min(mirrored, centre), y, leftWidth, 3, pair[1]);
-    fillPixels(ctx, centre - 1, y, 2, 3, "#082f49");
-  }
-  drawStrands(true);
-  drawPixelFrame(ctx, "#38bdf8", "#082f49");
-};
-
-type Element = "C" | "H" | "O";
-
-interface Molecule {
-  x: number;
-  y: number;
-  speed: number;
-  atoms: Array<{ el: Element; p: [number, number, number] }>;
-  bonds: Array<[number, number, 1 | 2]>;
-}
-
-const ATOM_STYLE: Record<Element, { radius: number; base: string; dark: string; light: string }> = {
-  C: { radius: 5, base: "#64748b", dark: "#334155", light: "#cbd5e1" },
-  H: { radius: 3, base: "#e2e8f0", dark: "#94a3b8", light: "#ffffff" },
-  O: { radius: 6, base: "#ef4444", dark: "#991b1b", light: "#fecaca" },
-};
-
-function buildBenzene(): Molecule {
-  const atoms: Molecule["atoms"] = [];
-  const bonds: Molecule["bonds"] = [];
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i * Math.PI) / 3;
-    atoms.push({ el: "C", p: [Math.cos(a) * 18, Math.sin(a) * 18, 0] });
-  }
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i * Math.PI) / 3;
-    atoms.push({ el: "H", p: [Math.cos(a) * 31, Math.sin(a) * 31, 0] });
-    bonds.push([i, (i + 1) % 6, i % 2 === 0 ? 2 : 1]);
-    bonds.push([i, i + 6, 1]);
-  }
-  return { x: 64, y: 48, speed: 0.55, atoms, bonds };
-}
-
-const MOLECULES: Molecule[] = [
-  buildBenzene(),
-  {
-    x: 33,
-    y: 112,
-    speed: 0.9,
-    atoms: [
-      { el: "O", p: [0, -4, 0] },
-      { el: "H", p: [-14, 7, 0] },
-      { el: "H", p: [14, 7, 0] },
-    ],
-    bonds: [
-      [0, 1, 1],
-      [0, 2, 1],
-    ],
-  },
-  {
-    x: 92,
-    y: 132,
-    speed: 1.1,
-    atoms: [
-      { el: "C", p: [0, 0, 0] },
-      { el: "H", p: [11, 11, 11] },
-      { el: "H", p: [-11, -11, 11] },
-      { el: "H", p: [-11, 11, -11] },
-      { el: "H", p: [11, -11, -11] },
-    ],
-    bonds: [
-      [0, 1, 1],
-      [0, 2, 1],
-      [0, 3, 1],
-      [0, 4, 1],
-    ],
-  },
-  {
-    x: 58,
-    y: 190,
-    speed: 0.7,
-    atoms: [
-      { el: "C", p: [0, 0, 0] },
-      { el: "O", p: [-22, 0, 0] },
-      { el: "O", p: [22, 0, 0] },
-    ],
-    bonds: [
-      [0, 1, 2],
-      [0, 2, 2],
-    ],
-  },
-  {
-    x: 68,
-    y: 243,
-    speed: 0.8,
-    atoms: [
-      { el: "C", p: [-9, 0, 0] },
-      { el: "C", p: [9, 0, 0] },
-      { el: "H", p: [-20, -13, 0] },
-      { el: "H", p: [-20, 13, 0] },
-      { el: "H", p: [20, -13, 0] },
-      { el: "H", p: [20, 13, 0] },
-    ],
-    bonds: [
-      [0, 1, 2],
-      [0, 2, 1],
-      [0, 3, 1],
-      [1, 4, 1],
-      [1, 5, 1],
-    ],
-  },
-];
-
-const drawMolecules: DrawFrame = (ctx, time) => {
-  fillPixels(ctx, 0, 0, CANVAS_W, CANVAS_H, "#0b1230");
-  for (let y = 10; y < CANVAS_H; y += 12) {
-    for (let x = 10; x < CANVAS_W; x += 12) fillPixels(ctx, x, y, 1, 1, "#26356e");
-  }
-  MOLECULES.forEach((molecule, index) => {
-    const spin = time * molecule.speed + index * 1.7;
-    const tilt = 0.5 + Math.sin(time * 0.4 + index) * 0.25;
-    const originX = molecule.x + Math.sin(time * 0.7 + index * 2.1) * 4;
-    const originY = molecule.y + Math.sin(time * 1.1 + index * 1.3) * 5;
-    const points = molecule.atoms.map(({ el, p }) => {
-      const x = p[0] * Math.cos(spin) + p[2] * Math.sin(spin);
-      const z = -p[0] * Math.sin(spin) + p[2] * Math.cos(spin);
-      const y = p[1] * Math.cos(tilt) - z * Math.sin(tilt);
-      const depth = p[1] * Math.sin(tilt) + z * Math.cos(tilt);
-      return { el, x: originX + x, y: originY + y, depth };
-    });
-    molecule.bonds.forEach(([a, b, order]) => {
-      const from = points[a];
-      const to = points[b];
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const length = Math.hypot(dx, dy) || 1;
-      const offsets = order === 2 ? [-2.2, 2.2] : [0];
-      offsets.forEach((offset) => {
-        const ox = (-dy / length) * offset;
-        const oy = (dx / length) * offset;
-        pixelLine(ctx, from.x + ox, from.y + oy, to.x + ox, to.y + oy, "#7dd3fc", order === 2 ? 1 : 2);
-      });
-    });
-    points
-      .slice()
-      .sort((a, b) => a.depth - b.depth)
-      .forEach((atom) => {
-        const style = ATOM_STYLE[atom.el];
-        const radius = style.radius + (atom.depth > 9 ? 1 : 0);
-        pixelDisc(ctx, atom.x, atom.y, radius + 1, "#020617");
-        pixelDisc(ctx, atom.x, atom.y, radius, style.dark);
-        pixelDisc(ctx, atom.x - 1, atom.y - 1, radius - 1, style.base);
-        fillPixels(ctx, atom.x - radius / 2, atom.y - radius / 2, 2, 2, style.light);
-      });
-  });
-  drawPixelFrame(ctx, "#6366f1", "#1e1b4b");
-};
-
-function PixelCanvas({ draw, label }: { draw: DrawFrame; label: string }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (!ctx) return undefined;
-    ctx.imageSmoothingEnabled = false;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      draw(ctx, 0);
-      return undefined;
-    }
-    let frame = 0;
-    let previous = 0;
-    const start = performance.now();
-    draw(ctx, 0);
-    const loop = (now: number) => {
-      if (now - previous >= 45) {
-        draw(ctx, Math.max(0, (now - start) / 1000));
-        previous = now;
-      }
-      frame = window.requestAnimationFrame(loop);
-    };
-    frame = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(frame);
-  }, [draw]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      width={CANVAS_W}
-      height={CANVAS_H}
-      role="img"
-      aria-label={label}
-      style={{
-        display: "block",
-        width: "100%",
-        maxWidth: 256,
-        aspectRatio: `${CANVAS_W} / ${CANVAS_H}`,
-        margin: "0 auto",
-        imageRendering: "pixelated",
-      }}
-    />
-  );
-}
-
-/* ================================================================== */
-/*  Pixel chalkboard calculator                                       */
+/*  Calculator (Mathematics)                                          */
 /* ================================================================== */
 
 type CalcOperator = "+" | "−" | "×" | "÷";
 type CalcKey =
   | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
-  | "." | "=" | "C" | "⌫"
+  | "." | "=" | "C" | "Del"
   | CalcOperator;
 
 interface CalcState {
@@ -1705,7 +2133,7 @@ interface CalcState {
 const CALC_INITIAL: CalcState = { display: "0", stored: null, operator: null, fresh: true, history: "" };
 
 const CALC_LAYOUT: ReadonlyArray<{ key: CalcKey; span?: number }> = [
-  { key: "C", span: 2 }, { key: "⌫" }, { key: "÷" },
+  { key: "C", span: 2 }, { key: "Del" }, { key: "÷" },
   { key: "7" }, { key: "8" }, { key: "9" }, { key: "×" },
   { key: "4" }, { key: "5" }, { key: "6" }, { key: "−" },
   { key: "1" }, { key: "2" }, { key: "3" }, { key: "+" },
@@ -1734,7 +2162,7 @@ function calculate(previous: CalcState, key: CalcKey): CalcState {
     state = CALC_INITIAL;
   }
   if (key === "C") return CALC_INITIAL;
-  if (key === "⌫") {
+  if (key === "Del") {
     if (state.fresh) return state;
     const next = state.display.slice(0, -1);
     return { ...state, display: next === "" || next === "-" ? "0" : next };
@@ -1786,78 +2214,12 @@ function keyboardToCalcKey(key: string): CalcKey | null {
   if (key === "*" || key.toLowerCase() === "x") return "×";
   if (key === "/") return "÷";
   if (key === "=" || key === "Enter") return "=";
-  if (key === "Backspace") return "⌫";
+  if (key === "Backspace") return "Del";
   if (key === "Delete" || key.toLowerCase() === "c") return "C";
   return null;
 }
 
-const GLYPHS: Record<string, string[]> = {
-  "0": ["111", "101", "101", "101", "111"],
-  "1": ["010", "110", "010", "010", "111"],
-  "2": ["111", "001", "111", "100", "111"],
-  "3": ["111", "001", "111", "001", "111"],
-  "4": ["101", "101", "111", "001", "001"],
-  "5": ["111", "100", "111", "001", "111"],
-  H: ["101", "101", "111", "101", "101"],
-  B: ["110", "101", "110", "101", "110"],
-};
-
-function pixelText(text: string, x: number, y: number, color: string): ReactNode[] {
-  const rects: ReactNode[] = [];
-  text.split("").forEach((char, i) => {
-    (GLYPHS[char] ?? []).forEach((row, r) => {
-      row.split("").forEach((bit, c) => {
-        if (bit === "1") {
-          rects.push(<rect key={`${i}-${r}-${c}`} x={x + i * 4 + c} y={y + r} width="1" height="1" fill={color} />);
-        }
-      });
-    });
-  });
-  return rects;
-}
-
-function PixelRuler() {
-  return (
-    <svg viewBox="0 0 128 18" width="100%" shapeRendering="crispEdges" aria-hidden="true" style={{ display: "block", imageRendering: "pixelated" }}>
-      <rect x="0" y="1" width="128" height="16" fill="#854d0e" />
-      <rect x="1" y="2" width="126" height="14" fill="#facc15" />
-      <rect x="1" y="2" width="126" height="1" fill="#fef08a" />
-      <rect x="1" y="15" width="126" height="1" fill="#ca8a04" />
-      {Array.from({ length: 29 }, (_, i) => (
-        <rect key={i} x={5 + i * 4} y="3" width="1" height={i % 5 === 0 ? 5 : 3} fill="#422006" />
-      ))}
-      {[0, 1, 2, 3, 4, 5].map((n) => (
-        <g key={n}>{pixelText(String(n), 4 + n * 20, 9, "#422006")}</g>
-      ))}
-    </svg>
-  );
-}
-
-function PixelPencil() {
-  const tip = [10, 10, 8, 8, 6, 6];
-  const lead = [4, 4, 2];
-  return (
-    <svg viewBox="0 0 128 14" width="100%" shapeRendering="crispEdges" aria-hidden="true" style={{ display: "block", imageRendering: "pixelated" }}>
-      <rect x="2" y="2" width="12" height="10" fill="#f472b6" />
-      <rect x="2" y="3" width="12" height="2" fill="#fbcfe8" />
-      <rect x="14" y="1" width="9" height="12" fill="#cbd5e1" />
-      <rect x="16" y="1" width="1" height="12" fill="#64748b" />
-      <rect x="20" y="1" width="1" height="12" fill="#64748b" />
-      <rect x="23" y="2" width="83" height="10" fill="#eab308" />
-      <rect x="23" y="3" width="83" height="1" fill="#fde047" />
-      <rect x="23" y="10" width="83" height="2" fill="#a16207" />
-      {pixelText("HB", 80, 4, "#111827")}
-      {tip.map((h, i) => (
-        <rect key={`wood-${i}`} x={106 + i * 2} y={7 - h / 2} width="2" height={h} fill="#e7bd8a" />
-      ))}
-      {lead.map((h, i) => (
-        <rect key={`lead-${i}`} x={118 + i * 2} y={7 - h / 2} width="2" height={h} fill="#475569" />
-      ))}
-    </svg>
-  );
-}
-
-function PixelCalculator({ keyboardEnabled }: { keyboardEnabled: boolean }) {
+function Calculator({ keyboardEnabled }: { keyboardEnabled: boolean }) {
   const [calc, setCalc] = useState<CalcState>(CALC_INITIAL);
 
   useEffect(() => {
@@ -1877,203 +2239,76 @@ function PixelCalculator({ keyboardEnabled }: { keyboardEnabled: boolean }) {
   }, [keyboardEnabled]);
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-        padding: 12,
-        backgroundColor: "#030303",
-        backgroundImage:
-          "radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1px), radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)",
-        backgroundSize: "17px 17px, 29px 29px",
-        border: "6px solid #7c4a21",
-        boxShadow: "inset 0 0 0 3px #3f2410, 0 0 0 3px #3f2410",
-        margin: 3,
-        imageRendering: "pixelated",
-      }}
-    >
-      <PixelRuler />
+    <div style={{ ...cardStyle, padding: 12 }}>
+      <h2 style={sectionTitleStyle}>Calculator</h2>
       <div
         aria-live="polite"
         style={{
-          background: "#a7d18a",
-          border: "4px solid #334155",
-          padding: "6px 10px",
+          background: C.bg,
+          border: HAIRLINE,
+          borderRadius: 8,
+          padding: "8px 10px",
           textAlign: "right",
           fontFamily: MONO,
-          color: "#10240c",
+          marginBottom: 8,
         }}
       >
-        <div style={{ minHeight: 16, fontSize: 12, opacity: 0.75, overflow: "hidden", whiteSpace: "nowrap" }}>
+        <div style={{ minHeight: 16, fontSize: 12, color: C.faint, overflow: "hidden", whiteSpace: "nowrap" }}>
           {calc.history}
         </div>
-        <div style={{ fontSize: 24, fontWeight: 800, overflowX: "auto", whiteSpace: "nowrap" }}>{calc.display}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, overflowX: "auto", whiteSpace: "nowrap" }}>{calc.display}</div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 7 }}>
-        {CALC_LAYOUT.map(({ key, span }) => {
-          const isOperator = key === "+" || key === "−" || key === "×" || key === "÷";
-          const background = key === "C" ? "#dc2626" : key === "=" ? "#16a34a" : isOperator ? "#f59e0b" : key === "⌫" ? "#475569" : "#e2e8f0";
-          return (
-            <button
-              key={key}
-              type="button"
-              className="mc-key"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setCalc((state) => calculate(state, key))}
-              aria-label={key === "⌫" ? "Backspace" : key === "C" ? "Clear" : key}
-              style={{
-                gridColumn: span ? `span ${span}` : undefined,
-                height: 44,
-                border: "none",
-                borderRadius: 0,
-                background,
-                color: key === "C" || key === "=" || key === "⌫" ? "#ffffff" : "#0f172a",
-                fontFamily: MONO,
-                fontSize: 19,
-                fontWeight: 900,
-                cursor: "pointer",
-              }}
-            >
-              {key}
-            </button>
-          );
-        })}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}>
+        {CALC_LAYOUT.map(({ key, span }) => (
+          <button
+            key={key}
+            type="button"
+            className="mc-btn"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setCalc((state) => calculate(state, key))}
+            aria-label={key === "Del" ? "Backspace" : key === "C" ? "Clear" : key}
+            style={{
+              ...buttonStyle,
+              gridColumn: span ? `span ${span}` : undefined,
+              height: 38,
+              padding: 0,
+              fontFamily: MONO,
+              fontSize: 15,
+              background: key === "=" ? C.raised : C.panel,
+            }}
+          >
+            {key}
+          </button>
+        ))}
       </div>
-      <PixelPencil />
     </div>
   );
 }
-
-function SidePanel({ subject, keyboardEnabled }: { subject: BlitzSubject; keyboardEnabled: boolean }) {
-  const title =
-    subject === "Biology" ? "DNA Double Helix" : subject === "Chemistry" ? "Molecule Lab" : "Pixel Calculator";
-  return (
-    <aside style={{ ...cardStyle, flex: "1 1 240px", maxWidth: 300, minWidth: 0, padding: 12 }}>
-      <div style={{ fontFamily: MONO, fontWeight: 800, fontSize: 13, color: SUBJECT_THEME[subject].accent, marginBottom: 10, textAlign: "center" }}>
-        {title}
-      </div>
-      {subject === "Biology" && (
-        <>
-          <PixelCanvas draw={drawDna} label="Animated pixel-art DNA double helix" />
-          <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 10, marginTop: 10, fontSize: 12, fontFamily: MONO }}>
-            <span style={{ color: "#34d399" }}>■ A</span>
-            <span style={{ color: "#fb7185" }}>■ T</span>
-            <span style={{ color: "#fbbf24" }}>■ G</span>
-            <span style={{ color: "#22d3ee" }}>■ C</span>
-          </div>
-        </>
-      )}
-      {subject === "Chemistry" && (
-        <>
-          <PixelCanvas draw={drawMolecules} label="Animated pixel-art molecules: benzene, water, methane, carbon dioxide and ethene" />
-          <div style={{ marginTop: 10, textAlign: "center", fontSize: 13, color: C.muted, lineHeight: 1.8 }}>
-            <MathText text={"$\\text{C}_6\\text{H}_6$ · $\\text{H}_2\\text{O}$ · $\\text{CH}_4$ · $\\text{CO}_2$ · $\\text{C}_2\\text{H}_4$"} />
-          </div>
-        </>
-      )}
-      {subject === "Mathematics" && (
-        <>
-          <PixelCalculator keyboardEnabled={keyboardEnabled} />
-          <div style={{ marginTop: 10, textAlign: "center", fontSize: 12, color: C.muted }}>
-            Click the keys at any time. Keyboard typing works between questions.
-          </div>
-        </>
-      )}
-    </aside>
-  );
-}
-
-/* ================================================================== */
-/*  Shared styles                                                     */
-/* ================================================================== */
-
-const cardStyle: CSSProperties = {
-  background: C.panel,
-  border: `1px solid ${C.border}`,
-  borderRadius: 16,
-  padding: 18,
-};
-
-const pillStyle: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "5px 11px",
-  borderRadius: 999,
-  border: `1px solid ${C.border}`,
-  background: C.raised,
-  fontSize: 12,
-  fontWeight: 700,
-  color: C.text,
-};
-
-const ghostButtonStyle: CSSProperties = {
-  padding: "8px 14px",
-  borderRadius: 10,
-  border: `1px solid ${C.border}`,
-  background: C.raised,
-  color: C.text,
-  fontSize: 13,
-  fontWeight: 700,
-  cursor: "pointer",
-};
-
-const primaryButtonStyle: CSSProperties = {
-  padding: "14px 26px",
-  borderRadius: 12,
-  border: "none",
-  background: "#38bdf8",
-  color: "#04121c",
-  fontSize: 15,
-  fontWeight: 800,
-  cursor: "pointer",
-};
-
-const sectionTitleStyle: CSSProperties = {
-  margin: "0 0 10px",
-  fontSize: 12,
-  fontWeight: 800,
-  letterSpacing: "0.1em",
-  textTransform: "uppercase",
-  color: C.muted,
-};
-
-const choiceGridStyle: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-  gap: 12,
-};
-
-const GLOBAL_CSS = `
-.mc-root *, .mc-root *::before, .mc-root *::after { box-sizing: border-box; }
-.mc-root button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
-.mc-root button:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
-.mc-btn { transition: transform 0.12s ease, filter 0.12s ease, border-color 0.12s ease; }
-.mc-btn:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); }
-.mc-btn:disabled { cursor: default; }
-.mc-key { box-shadow: 0 4px 0 #1e293b; }
-.mc-key:hover { filter: brightness(1.08); }
-.mc-key:active { transform: translateY(3px); box-shadow: 0 1px 0 #1e293b; }
-@keyframes mcFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes mcCheck { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-@keyframes mcShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-@keyframes mcPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-@keyframes mcHeart { 0% { transform: scale(1.7); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .mc-root * { animation: none !important; transition: none !important; } }
-`;
 
 /* ================================================================== */
 /*  Main component                                                    */
 /* ================================================================== */
 
-export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGameProps) {
+const FULL_LIVES: Record<Color, number> = { w: MAX_LIVES, b: MAX_LIVES };
+const EMPTY_STATS: Record<Color, PlayerStats> = {
+  w: { attempted: 0, correct: 0 },
+  b: { attempted: 0, correct: 0 },
+};
+const NO_CAPTURES: Record<Color, PieceSymbol[]> = { w: [], b: [] };
+
+export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGameProps) {
   const [screen, setScreen] = useState<Screen>("lobby");
-  const [subject, setSubject] = useState<BlitzSubject>("Biology");
-  const [level, setLevel] = useState<BotLevel>(1);
+  const [mode, setMode] = useState<GameMode>("bot");
+  const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: "Biology", b: "Biology" });
+  const [elo, setElo] = useState(1000);
+  const [boardTheme, setBoardTheme] = useState<BoardThemeName>("green");
+  const [autoFlip, setAutoFlip] = useState(true);
+  const [orientation, setOrientation] = useState<Color>("w");
 
   const [fen, setFen] = useState<string>(() => new Chess().fen());
+  const [startFen, setStartFen] = useState<string>(() => new Chess().fen());
   const [history, setHistory] = useState<string[]>([]);
+  const [captured, setCaptured] = useState<Record<Color, PieceSymbol[]>>(NO_CAPTURES);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
   const [phase, setPhase] = useState<Phase>("ready");
@@ -2081,21 +2316,27 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
   const [pending, setPending] = useState<PendingMove | null>(null);
   const [question, setQuestion] = useState<ArenaQuestion | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
-  const [lives, setLives] = useState(MAX_LIVES);
-  const [attempted, setAttempted] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
+  const [lives, setLives] = useState<Record<Color, number>>(FULL_LIVES);
+  const [stats, setStats] = useState<Record<Color, PlayerStats>>(EMPTY_STATS);
   const [missed, setMissed] = useState<MissedRecord[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [notice, setNotice] = useState("");
-  const [confirming, setConfirming] = useState<"resign" | "back" | null>(null);
+  const [confirming, setConfirming] = useState<"resign" | "back" | "mode" | null>(null);
   const [muted, setMuted] = useState<boolean>(readMuted);
+  const [share, setShare] = useState<{ copied: boolean; link: string | null }>({ copied: false, link: null });
+  const [aiReplies, setAiReplies] = useState<Record<string, AiReply>>({});
 
   const gameRef = useRef<Chess>(new Chess());
-  const deckRef = useRef<Deck | null>(null);
+  const decksRef = useRef<Record<BlitzSubject, Deck>>(createDecks());
+  const baselineRef = useRef<Record<Color, PieceSymbol[]>>(NO_CAPTURES);
   const timersRef = useRef<number[]>([]);
   const answerLockRef = useRef(false);
+  const gateIdRef = useRef(0);
+  const matchIdRef = useRef(0);
+  const autoFlipRef = useRef(autoFlip);
   const audioRef = useRef<AudioContext | null>(null);
   const mutedRef = useRef(muted);
+  const aiAbortRef = useRef<AbortController[]>([]);
   const keyHandlerRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -2113,8 +2354,11 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
     [],
   );
 
-  const theme = SUBJECT_THEME[subject];
-  const bot = BOTS[level];
+  const turn = position.turn();
+  const difficulty = getDifficulty(elo);
+  const activeSubject = mode === "friend" ? subjects[turn] : subjects.w;
+  const totalAttempted = stats.w.attempted + stats.b.attempted;
+  const inProgress = screen === "arena" && phase !== "over" && history.length + totalAttempted > 0;
 
   /* ---------------- timers and sound ---------------- */
 
@@ -2153,13 +2397,14 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
     } catch {
       /* Storage can be unavailable in private browsing; keep the in-memory value. */
     }
-    if (!next) play("select");
   };
 
   useEffect(
     () => () => {
       timersRef.current.forEach((id) => window.clearTimeout(id));
       timersRef.current = [];
+      aiAbortRef.current.forEach((controller) => controller.abort());
+      aiAbortRef.current = [];
       if (audioRef.current) {
         void audioRef.current.close();
         audioRef.current = null;
@@ -2175,6 +2420,12 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
   }, [confirming]);
 
   useEffect(() => {
+    if (!share.copied) return undefined;
+    const id = window.setTimeout(() => setShare({ copied: false, link: null }), 2200);
+    return () => window.clearTimeout(id);
+  }, [share.copied]);
+
+  useEffect(() => {
     rootRef.current?.scrollTo({ top: 0 });
   }, [screen]);
 
@@ -2188,43 +2439,14 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
     setSelected(null);
   };
 
-  const startMatch = () => {
-    clearTimers();
-    gameRef.current = new Chess();
-    if (!deckRef.current || deckRef.current.subject !== subject) {
-      deckRef.current = { subject, queue: [], lastId: null };
-    }
-    answerLockRef.current = false;
-    clearGate();
-    setFen(gameRef.current.fen());
-    setHistory([]);
-    setLastMove(null);
-    setLives(MAX_LIVES);
-    setAttempted(0);
-    setCorrectCount(0);
-    setMissed([]);
-    setOutcome(null);
-    setConfirming(null);
-    setNotice("Your move. Select a White piece.");
-    setPhase("ready");
-    setScreen("arena");
-    play("select");
-  };
-
-  const goToLobby = () => {
-    clearTimers();
-    clearGate();
-    setConfirming(null);
-    setScreen("lobby");
-  };
-
   const finishMatch = (result: Outcome, delay: number) => {
     clearTimers();
     setPhase("over");
     setOutcome(result);
-    setNotice(result.title);
+    setNotice(`${result.title}. ${result.detail}`);
     setConfirming(null);
-    play(result.kind === "win" ? "win" : result.kind === "lives" ? "wrong" : "lose");
+    setSelected(null);
+    play("end");
     if (delay > 0) {
       schedule(() => setScreen("summary"), delay);
     } else {
@@ -2233,45 +2455,95 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
     }
   };
 
+  const startMatch = (challenge?: Challenge) => {
+    clearTimers();
+    const nextMode: GameMode = challenge ? "friend" : mode;
+    const game = challenge ? new Chess(challenge.fen) : new Chess();
+    gameRef.current = game;
+    baselineRef.current = { w: missingPieces(game, "b"), b: missingPieces(game, "w") };
+    matchIdRef.current += 1;
+    answerLockRef.current = false;
+    if (challenge) {
+      setMode("friend");
+      setSubjects(challenge.subjects);
+    } else if (window.location.hash.startsWith(`#${HASH_KEY}`)) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    clearGate();
+    setFen(game.fen());
+    setStartFen(game.fen());
+    setHistory([]);
+    setCaptured(capturedPieces(game, baselineRef.current));
+    setLastMove(null);
+    setLives(challenge ? challenge.lives : FULL_LIVES);
+    setStats(EMPTY_STATS);
+    setMissed([]);
+    setAiReplies({});
+    setShare({ copied: false, link: null });
+    setOutcome(null);
+    setConfirming(null);
+    setOrientation(nextMode === "friend" && autoFlipRef.current ? game.turn() : "w");
+    setNotice(`${COLOR_NAMES[game.turn()]} to move. Drag a piece, or click it and then a destination.`);
+    setPhase("ready");
+    setScreen("arena");
+    const over = detectGameOver(game, nextMode);
+    if (over) finishMatch(over, 0);
+  };
+
+  /* Open a shared position when the page is loaded from a challenge link. */
+  useEffect(() => {
+    const challenge = readChallenge(window.location.hash);
+    if (challenge) startMatch(challenge);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const goToLobby = () => {
+    clearTimers();
+    clearGate();
+    setConfirming(null);
+    setScreen("lobby");
+  };
+
   const commitToBoard = (move: Move) => {
     const game = gameRef.current;
     setFen(game.fen());
     setHistory(game.history());
+    setCaptured(capturedPieces(game, baselineRef.current));
     setLastMove({ from: move.from, to: move.to });
+    setShare({ copied: false, link: null });
     play(game.inCheck() ? "check" : move.captured ? "capture" : "move");
   };
 
   const runBot = () => {
     const game = gameRef.current;
-    const choice = chooseBotMove(game, level);
+    const choice = chooseBotMove(game, elo);
     if (!choice) {
-      const over = detectGameOver(game);
+      const over = detectGameOver(game, "bot");
       if (over) finishMatch(over, 1400);
       return;
     }
     const move = game.move({ from: choice.from, to: choice.to, promotion: choice.promotion });
     commitToBoard(move);
-    const over = detectGameOver(game);
+    const over = detectGameOver(game, "bot");
     if (over) {
       finishMatch(over, 1400);
       return;
     }
     setNotice(
-      game.inCheck()
-        ? `Bot played ${move.san}. You are in check!`
-        : `Bot played ${move.san}. Your move.`,
+      game.inCheck() ? `Mobic Bot played ${move.san}. You are in check.` : `Mobic Bot played ${move.san}. Your move.`,
     );
     setPhase("ready");
   };
 
   const openQuestion = (move: Move) => {
-    if (!deckRef.current) deckRef.current = { subject, queue: [], lastId: null };
+    const subject = mode === "friend" ? subjects[move.color] : subjects.w;
+    gateIdRef.current += 1;
     answerLockRef.current = false;
     setSelected(null);
     setPromotion(null);
     setPicked(null);
-    setPending({ from: move.from, to: move.to, promotion: move.promotion, san: move.san });
-    setQuestion(drawFromDeck(deckRef.current));
+    setPending({ id: gateIdRef.current, from: move.from, to: move.to, promotion: move.promotion, san: move.san });
+    setQuestion(drawFromDeck(decksRef.current[subject]));
     setNotice(`Answer correctly to play ${move.san}.`);
     setPhase("question");
   };
@@ -2279,19 +2551,26 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
   const dismissWrongAnswer = () => {
     clearTimers();
     clearGate();
-    setNotice("Move cancelled. It is still your turn.");
+    setNotice(`Move cancelled. It is still ${COLOR_NAMES[gameRef.current.turn()]}'s turn.`);
     setPhase("ready");
   };
 
   const answer = (index: number) => {
     if (phase !== "question" || !question || !pending || answerLockRef.current) return;
     answerLockRef.current = true;
+    const mover = gameRef.current.turn();
+    const correct = index === question.correctIndex;
     setPicked(index);
     setPhase("resolving");
-    setAttempted((n) => n + 1);
+    setStats((current) => ({
+      ...current,
+      [mover]: {
+        attempted: current[mover].attempted + 1,
+        correct: current[mover].correct + (correct ? 1 : 0),
+      },
+    }));
 
-    if (index === question.correctIndex) {
-      setCorrectCount((n) => n + 1);
+    if (correct) {
       play("correct");
       const chosen = pending;
       schedule(() => {
@@ -2299,24 +2578,42 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
         const move = game.move({ from: chosen.from, to: chosen.to, promotion: chosen.promotion });
         clearGate();
         commitToBoard(move);
-        const over = detectGameOver(game);
+        const over = detectGameOver(game, mode);
         if (over) {
           finishMatch(over, 1400);
           return;
         }
-        setPhase("bot");
-        setNotice(`You played ${move.san}. Bot is thinking…`);
-        schedule(runBot, 300);
+        if (mode === "bot") {
+          setPhase("waiting");
+          setNotice(`You played ${move.san}. Mobic Bot is thinking.`);
+          schedule(runBot, 300);
+          return;
+        }
+        const next = game.turn();
+        setNotice(
+          `${COLOR_NAMES[move.color]} played ${move.san}. ${COLOR_NAMES[next]} to move${game.inCheck() ? " (in check)" : ""}.`,
+        );
+        if (autoFlipRef.current) {
+          setPhase("waiting");
+          schedule(() => {
+            if (autoFlipRef.current) setOrientation(next);
+            setPhase("ready");
+          }, 650);
+        } else {
+          setPhase("ready");
+        }
       }, 450);
       return;
     }
 
-    const remaining = lives - 1;
-    setLives(remaining);
+    const remaining = lives[mover] - 1;
+    setLives((current) => ({ ...current, [mover]: remaining }));
     setMissed((list) => [
       ...list,
       {
-        key: `${question.id}-${list.length}`,
+        key: `${matchIdRef.current}-${question.id}-${list.length}`,
+        player: mover,
+        subject: question.subject,
         topic: question.topic,
         question: question.question,
         options: question.options,
@@ -2326,38 +2623,34 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
       },
     ]);
     if (remaining <= 0) {
+      const winner: Color = mover === "w" ? "b" : "w";
       finishMatch(
-        { kind: "lives", title: "Out of Lives — Defeat", detail: "Three incorrect answers. Study the misses below and rematch." },
+        {
+          kind: "lives",
+          winner,
+          title: winnerTitle(winner, mode),
+          detail: `${mode === "bot" ? "You" : COLOR_NAMES[mover]} used all ${MAX_LIVES} lives.`,
+        },
         0,
       );
       return;
     }
     play("wrong");
-    schedule(dismissWrongAnswer, 2200);
+    schedule(dismissWrongAnswer, 2600);
   };
 
-  const handleSquare = (square: Square) => {
+  const attemptMove = (from: Square, to: Square) => {
     if (phase !== "ready") return;
-    if (selected) {
-      const matches = targets.filter((m) => m.to === square);
-      if (matches.length > 0) {
-        if (matches[0].promotion) {
-          setPromotion({ from: selected, to: square });
-          setPhase("promotion");
-          setNotice("Choose a promotion piece.");
-        } else {
-          openQuestion(matches[0]);
-        }
-        return;
-      }
-    }
-    const piece = position.get(square);
-    if (piece && piece.color === "w" && square !== selected) {
-      setSelected(square);
-      play("select");
-    } else {
+    const matches = position.moves({ square: from, verbose: true }).filter((move) => move.to === to);
+    if (matches.length === 0) return;
+    if (matches[0].promotion) {
       setSelected(null);
+      setPromotion({ from, to });
+      setPhase("promotion");
+      setNotice("Choose a promotion piece.");
+      return;
     }
+    openQuestion(matches[0]);
   };
 
   const pickPromotion = (piece: PromotionPiece) => {
@@ -2372,7 +2665,7 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
     setPromotion(null);
     setSelected(null);
     setPhase("ready");
-    setNotice("Promotion cancelled. Your move.");
+    setNotice("Promotion cancelled.");
   };
 
   const resign = () => {
@@ -2381,26 +2674,87 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
       setConfirming("resign");
       return;
     }
-    finishMatch({ kind: "resign", title: "Resignation — Defeat", detail: "You resigned the match." }, 0);
+    const loser: Color = mode === "bot" ? "w" : gameRef.current.turn();
+    const winner: Color = loser === "w" ? "b" : "w";
+    finishMatch(
+      {
+        kind: "resign",
+        winner,
+        title: winnerTitle(winner, mode),
+        detail: `${mode === "bot" ? "You" : COLOR_NAMES[loser]} resigned.`,
+      },
+      0,
+    );
   };
 
   const leaveArena = () => {
-    if (history.length + attempted > 0 && phase !== "over" && confirming !== "back") {
+    if (inProgress && confirming !== "back") {
       setConfirming("back");
       return;
     }
     goToLobby();
   };
 
-  const askAI = (record: MissedRecord) => {
+  const changeMode = (next: GameMode) => {
+    if (next === mode) return;
+    if (screen === "arena") {
+      if (inProgress && confirming !== "mode") {
+        setConfirming("mode");
+        setNotice("Select the other mode again to abandon this match.");
+        return;
+      }
+      goToLobby();
+    }
+    setMode(next);
+  };
+
+  const toggleAutoFlip = () => {
+    const next = !autoFlipRef.current;
+    autoFlipRef.current = next;
+    setAutoFlip(next);
+    if (next) setOrientation(gameRef.current.turn());
+  };
+
+  const copyChallenge = async () => {
+    const link = buildChallengeLink({ fen: gameRef.current.fen(), subjects, lives });
+    try {
+      await navigator.clipboard.writeText(link);
+      setShare({ copied: true, link: null });
+    } catch {
+      setShare({ copied: false, link });
+    }
+  };
+
+  const askAI = async (record: MissedRecord) => {
     const optionList = record.options.map((option, i) => `${LETTERS[i]}) ${option}`).join("\n");
-    onAskAI?.(
-      `I got this A-Level ${subject} question (${record.topic}) wrong in Mobic AI Chess Revision.\n\n` +
-        `Question: ${record.question}\n\nOptions:\n${optionList}\n\n` +
-        `My answer: ${LETTERS[record.pickedIndex]}) ${record.options[record.pickedIndex]}\n` +
-        `Correct answer: ${LETTERS[record.correctIndex]}) ${record.options[record.correctIndex]}\n\n` +
-        "Please explain why the correct answer is right, why my choice is wrong, and then give me one similar exam-style question to check my understanding.",
-    );
+    const prompt =
+      `I got this A-Level ${record.subject} question (${record.topic}) wrong in Mobic AI Chess Revision.\n\n` +
+      `Question: ${record.question}\n\nOptions:\n${optionList}\n\n` +
+      `My answer: ${LETTERS[record.pickedIndex]}) ${record.options[record.pickedIndex]}\n` +
+      `Correct answer: ${LETTERS[record.correctIndex]}) ${record.options[record.correctIndex]}\n\n` +
+      "Please explain why the correct answer is right, why my choice is wrong, and then give me one similar exam-style question to check my understanding.";
+
+    if (onAskAI) {
+      onAskAI(prompt);
+      return;
+    }
+
+    const controller = new AbortController();
+    aiAbortRef.current.push(controller);
+    const update = (reply: AiReply) => setAiReplies((current) => ({ ...current, [record.key]: reply }));
+    update({ status: "loading", text: "" });
+    try {
+      const text = await requestExplanation(prompt, controller.signal, (partial) =>
+        update({ status: "loading", text: partial }),
+      );
+      update({ status: "done", text });
+    } catch {
+      if (!controller.signal.aborted) {
+        update({ status: "error", text: "The explanation could not be loaded. Please try again." });
+      }
+    } finally {
+      aiAbortRef.current = aiAbortRef.current.filter((item) => item !== controller);
+    }
   };
 
   /* ---------------- keyboard shortcuts ---------------- */
@@ -2414,12 +2768,13 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
       const onButton = target?.tagName === "BUTTON";
 
       if (screen === "lobby") {
-        if (key === "b") setSubject("Biology");
-        else if (key === "c") setSubject("Chemistry");
-        else if (key === "m") setSubject("Mathematics");
-        else if (key === "1") setLevel(1);
-        else if (key === "2") setLevel(2);
-        else if (key === "3") setLevel(3);
+        const subject: BlitzSubject | null =
+          key === "b" ? "Biology" : key === "c" ? "Chemistry" : key === "m" ? "Mathematics" : null;
+        if (subject) setSubjects((current) => ({ ...current, w: subject }));
+        else if (key === "1") setElo(600);
+        else if (key === "2") setElo(1100);
+        else if (key === "3") setElo(1600);
+        else if (key === "4") setElo(2000);
         else if (key === "enter" && !onButton) {
           event.preventDefault();
           startMatch();
@@ -2456,6 +2811,8 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
         setSelected(null);
       } else if (key === "m") {
         toggleMuted();
+      } else if (key === "f") {
+        setOrientation((current) => (current === "w" ? "b" : "w"));
       }
     };
   });
@@ -2466,15 +2823,86 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  /* ---------------- render ---------------- */
+  /* ---------------- derived view data ---------------- */
 
-  const accuracy = attempted > 0 ? Math.round((correctCount / attempted) * 100) : null;
+  const balance = materialBalance(position);
+  const bottomColor = orientation;
+  const topColor: Color = orientation === "w" ? "b" : "w";
+
+  const renderPlayerBar = (color: Color) => {
+    const isBot = mode === "bot" && color === "b";
+    return (
+      <PlayerBar
+        name={mode === "friend" ? COLOR_NAMES[color] : isBot ? "Mobic Bot" : "You"}
+        detail={isBot ? `${eloLabel(elo)} · ${difficulty.tier}` : mode === "friend" ? subjects[color] : subjects.w}
+        color={color}
+        lives={isBot ? null : lives[color]}
+        captured={captured[color]}
+        advantage={color === "w" ? Math.max(0, balance) : Math.max(0, -balance)}
+        active={turn === color && phase !== "over"}
+      />
+    );
+  };
+
+  const moveRows: Array<{ number: number; white: string; black: string }> = [];
+  {
+    const parts = startFen.split(" ");
+    let number = Number(parts[5]) || 1;
+    let index = 0;
+    if (parts[1] === "b" && history.length > 0) {
+      moveRows.push({ number, white: "…", black: history[0] });
+      number += 1;
+      index = 1;
+    }
+    for (; index < history.length; index += 2) {
+      moveRows.push({ number, white: history[index], black: history[index + 1] ?? "" });
+      number += 1;
+    }
+  }
+
+  const accuracyFor = (color: Color): string =>
+    stats[color].attempted > 0 ? `${Math.round((stats[color].correct / stats[color].attempted) * 100)}%` : "—";
+
   const outcomeColor =
-    outcome?.kind === "win" ? C.green : outcome?.kind === "draw" || outcome?.kind === "stalemate" ? "#fbbf24" : C.red;
-  const playerMoves = Math.ceil(history.length / 2);
-  const moveRows = Array.from({ length: playerMoves }, (_, i) =>
-    `${i + 1}. ${history[i * 2]}${history[i * 2 + 1] ? ` ${history[i * 2 + 1]}` : ""}`,
+    !outcome || outcome.winner === null
+      ? C.muted
+      : mode === "bot" && outcome.winner === "b"
+        ? C.negative
+        : C.positive;
+
+  const summaryStats =
+    mode === "bot"
+      ? [
+          { label: "Opponent", value: eloLabel(elo), note: difficulty.tier },
+          { label: "Half-moves", value: String(history.length), note: "Both sides" },
+          { label: "Accuracy", value: accuracyFor("w"), note: `${stats.w.correct} of ${stats.w.attempted} correct` },
+          { label: "Lives left", value: `${lives.w}/${MAX_LIVES}`, note: subjects.w },
+        ]
+      : [
+          { label: "White accuracy", value: accuracyFor("w"), note: `${stats.w.correct} of ${stats.w.attempted} correct` },
+          { label: "Black accuracy", value: accuracyFor("b"), note: `${stats.b.correct} of ${stats.b.attempted} correct` },
+          { label: "Half-moves", value: String(history.length), note: "Both sides" },
+          { label: "Lives left", value: `${lives.w} · ${lives.b}`, note: "White · Black" },
+        ];
+
+  const soundButton = (
+    <button type="button" className="mc-btn" onClick={toggleMuted} aria-pressed={muted} style={buttonStyle}>
+      {muted ? "Sound off" : "Sound on"}
+    </button>
   );
+
+  const topBarStyle: CSSProperties = {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    padding: "10px 16px",
+    background: C.panel,
+    borderBottom: HAIRLINE,
+  };
+
+  /* ---------------- render ---------------- */
 
   return (
     <div
@@ -2493,291 +2921,316 @@ export default function ChessRevisionGame({ onAskAI, onClose }: ChessRevisionGam
       }}
     >
       <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
-      <PieceDefs />
+
+      <header style={topBarStyle}>
+        {screen === "arena" ? (
+          <button type="button" className="mc-btn" onClick={leaveArena} style={buttonStyle}>
+            {confirming === "back" ? "Abandon match?" : "Back"}
+          </button>
+        ) : (
+          <button type="button" className="mc-btn" onClick={() => onClose?.()} style={buttonStyle}>
+            Back to Mobic AI
+          </button>
+        )}
+        <ModeSwitch mode={mode} onChange={changeMode} />
+        <div style={{ display: "flex", gap: 8 }}>
+          {soundButton}
+          {screen === "arena" && (
+            <button
+              type="button"
+              className="mc-btn"
+              onClick={resign}
+              disabled={phase === "over"}
+              style={{ ...buttonStyle, color: C.negative }}
+            >
+              {confirming === "resign" ? "Confirm resign?" : "Resign"}
+            </button>
+          )}
+        </div>
+      </header>
 
       {screen === "lobby" && (
-        <main style={{ maxWidth: 860, margin: "0 auto", padding: "24px 16px 40px", animation: "mcFadeUp 0.3s ease-out" }}>
-          <button type="button" className="mc-btn" onClick={() => onClose?.()} style={ghostButtonStyle}>
-            ← Back to Mobic AI
-          </button>
-          <header style={{ textAlign: "center", margin: "22px 0 28px" }}>
-            <div style={{ width: 74, height: 74, margin: "0 auto 8px", display: "flex", alignItems: "center", justifyContent: "center", background: "#769656", borderRadius: 18 }}>
-              <ChessPiece type="n" color="w" />
-            </div>
-            <h1 style={{ margin: 0, fontSize: "clamp(26px, 5vw, 38px)", fontWeight: 900, color: "#ffffff" }}>
-              Chess Revision Arena
+        <main style={{ maxWidth: 780, margin: "0 auto", padding: "28px 16px 40px", animation: "mcFade 0.2s ease-out" }}>
+          <div style={{ marginBottom: 24 }}>
+            <h1 style={{ margin: 0, fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 700, letterSpacing: "-0.01em" }}>
+              Chess Revision
             </h1>
-            <p style={{ margin: "8px 0 0", color: C.muted, fontSize: 15 }}>
-              Every move is earned. Answer an A-Level question correctly to play it.
+            <p style={{ margin: "6px 0 0", color: C.muted, fontSize: 14, lineHeight: 1.55 }}>
+              {mode === "bot"
+                ? "Answer an A-Level question correctly to play each move."
+                : "Two players, one device. White and Black each answer a question to play their move."}
             </p>
-          </header>
+          </div>
+
+          <SubjectPicker
+            title={mode === "bot" ? "Subject" : "White's subject"}
+            value={subjects.w}
+            poolSizes={poolSizes}
+            onChange={(subject) => setSubjects((current) => ({ ...current, w: subject }))}
+          />
+          {mode === "friend" && (
+            <SubjectPicker
+              title="Black's subject"
+              value={subjects.b}
+              poolSizes={poolSizes}
+              onChange={(subject) => setSubjects((current) => ({ ...current, b: subject }))}
+            />
+          )}
+
+          {mode === "bot" ? (
+            <EloSlider elo={elo} onChange={setElo} />
+          ) : (
+            <section style={{ ...cardStyle, marginBottom: 24 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, cursor: "pointer" }}>
+                <input type="checkbox" checked={autoFlip} onChange={toggleAutoFlip} />
+                Flip the board to face the player whose turn it is
+              </label>
+            </section>
+          )}
 
           <section style={{ marginBottom: 24 }}>
-            <h2 style={sectionTitleStyle}>1 · Choose your subject</h2>
-            <div style={choiceGridStyle}>
-              {SUBJECTS.map((item) => {
-                const active = item === subject;
-                const itemTheme = SUBJECT_THEME[item];
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    className="mc-btn"
-                    aria-pressed={active}
-                    onClick={() => setSubject(item)}
-                    style={{
-                      ...cardStyle,
-                      textAlign: "left",
-                      cursor: "pointer",
-                      color: C.text,
-                      border: `2px solid ${active ? itemTheme.accent : C.border}`,
-                      background: active ? C.raised : C.panel,
-                      boxShadow: active ? `0 0 24px ${itemTheme.accent}40` : "none",
-                    }}
-                  >
-                    <div style={{ fontSize: 28, color: itemTheme.accent }}>{itemTheme.icon}</div>
-                    <div style={{ fontSize: 17, fontWeight: 800, marginTop: 6 }}>{item}</div>
-                    <div style={{ fontSize: 13, color: C.muted, marginTop: 4, lineHeight: 1.4 }}>{itemTheme.blurb}</div>
-                    <div style={{ fontSize: 12, color: itemTheme.accent, marginTop: 8, fontWeight: 700 }}>
-                      {poolSizes[item]} questions
-                    </div>
-                  </button>
-                );
-              })}
+            <h2 style={sectionTitleStyle}>Board colour</h2>
+            <div style={{ display: "flex", gap: 8 }}>
+              {(["green", "slate"] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="mc-btn"
+                  aria-pressed={boardTheme === name}
+                  onClick={() => setBoardTheme(name)}
+                  style={{
+                    ...buttonStyle,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    borderColor: boardTheme === name ? C.borderStrong : C.border,
+                  }}
+                >
+                  <span style={{ width: 14, height: 14, borderRadius: 3, background: BOARD_THEMES[name].dark }} />
+                  {name === "green" ? "Tournament green" : "Slate blue"}
+                </button>
+              ))}
             </div>
           </section>
 
-          <section style={{ marginBottom: 24 }}>
-            <h2 style={sectionTitleStyle}>2 · Choose your opponent</h2>
-            <div style={choiceGridStyle}>
-              {([1, 2, 3] as const).map((item) => {
-                const active = item === level;
-                const itemBot = BOTS[item];
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    className="mc-btn"
-                    aria-pressed={active}
-                    onClick={() => setLevel(item)}
-                    style={{
-                      ...cardStyle,
-                      textAlign: "left",
-                      cursor: "pointer",
-                      color: C.text,
-                      border: `2px solid ${active ? itemBot.color : C.border}`,
-                      background: active ? C.raised : C.panel,
-                      boxShadow: active ? `0 0 24px ${itemBot.color}40` : "none",
-                    }}
-                  >
-                    <div style={{ fontSize: 12, fontWeight: 800, color: itemBot.color }}>
-                      Level {item} · {itemBot.name}
-                    </div>
-                    <div style={{ fontSize: 24, fontWeight: 900, marginTop: 4, fontFamily: MONO }}>{itemBot.elo} ELO</div>
-                    <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.4 }}>{itemBot.blurb}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
-            <div style={{ ...pillStyle, flexWrap: "wrap", justifyContent: "center", fontSize: 13, padding: "9px 16px" }}>
-              <span>⏱ No Timer — play at your own pace</span>
-              <span style={{ color: C.muted }}>•</span>
-              <span>
-                <span style={{ color: C.red }}>♥♥♥</span> 3 Lives — 3 wrong answers = defeat
-              </span>
-            </div>
-            <button type="button" className="mc-btn" onClick={startMatch} style={{ ...primaryButtonStyle, width: "100%", maxWidth: 340, fontSize: 17 }}>
-              Start Match
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <span style={{ fontSize: 13, color: C.muted }}>
+              Untimed. {MAX_LIVES} lives {mode === "friend" ? "per player" : ""}; each wrong answer costs one.
+            </span>
+            <button type="button" className="mc-btn" onClick={() => startMatch()} style={primaryButtonStyle}>
+              Start match
             </button>
-            <div style={{ fontSize: 12, color: C.muted, textAlign: "center" }}>
-              Shortcuts: B / C / M subject · 1 / 2 / 3 level · Enter start · Esc back
-            </div>
           </div>
         </main>
       )}
 
       {screen === "arena" && (
-        <main style={{ maxWidth: 980, margin: "0 auto", padding: "12px 12px 32px" }}>
-          <header style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-              <button type="button" className="mc-btn" onClick={leaveArena} style={ghostButtonStyle}>
-                {confirming === "back" ? "Abandon match?" : "← Back"}
-              </button>
-              <span style={{ ...pillStyle, color: theme.accent, borderColor: theme.accent }}>
-                {theme.icon} {subject}
-              </span>
-              <span style={{ ...pillStyle, color: bot.color }}>
-                Bot {bot.elo} ELO · {bot.name}
-              </span>
+        <main className="mc-arena" style={{ padding: "8px 12px 32px" }}>
+          <section className="mc-board-column">
+            {renderPlayerBar(topColor)}
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
+              <div style={{ gridArea: "1 / 1", alignSelf: "start", minWidth: 0 }}>
+                <Board
+                  position={position}
+                  orientation={orientation}
+                  theme={boardTheme}
+                  selected={selected}
+                  targets={targets}
+                  lastMove={lastMove}
+                  pending={pending}
+                  interactive={phase === "ready"}
+                  onSelect={setSelected}
+                  onMove={attemptMove}
+                />
+              </div>
+              {phase === "promotion" && <PromotionPicker color={turn} onPick={pickPromotion} onCancel={cancelPromotion} />}
+              {(phase === "question" || phase === "resolving") && question && pending && (
+                <QuestionCard
+                  key={`${question.id}-${pending.id}`}
+                  question={question}
+                  moveLabel={`${pending.from} to ${pending.to}`}
+                  playerLabel={mode === "friend" ? COLOR_NAMES[turn] : "Your move"}
+                  picked={picked}
+                  onAnswer={answer}
+                  onContinue={dismissWrongAnswer}
+                />
+              )}
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-              <span role="img" aria-label={`${lives} of ${MAX_LIVES} lives remaining`} style={{ ...pillStyle, fontSize: 20, lineHeight: 1, gap: 3 }}>
-                {Array.from({ length: MAX_LIVES }, (_, i) => (
-                  <span
-                    key={`${i}-${i < lives}`}
-                    style={{
-                      display: "inline-block",
-                      color: i < lives ? "#f43f5e" : "#3b4258",
-                      animation: i === lives ? "mcHeart 0.45s ease-out" : "none",
-                    }}
-                  >
-                    ♥
-                  </span>
-                ))}
-              </span>
-              <button type="button" className="mc-btn" onClick={toggleMuted} aria-pressed={muted} style={ghostButtonStyle}>
-                {muted ? "🔇 Muted" : "🔊 Sound ON"}
-              </button>
+            {renderPlayerBar(bottomColor)}
+          </section>
+
+          <aside style={{ flex: "1 1 260px", maxWidth: 340, minWidth: 0, display: "flex", flexDirection: "column", gap: 10, paddingTop: 6 }}>
+            <div role="status" style={{ ...cardStyle, padding: "12px 14px", fontSize: 13, lineHeight: 1.5 }}>
+              {notice}
+            </div>
+
+            <div style={{ ...cardStyle, padding: 12 }}>
+              <h2 style={sectionTitleStyle}>Moves</h2>
+              {moveRows.length === 0 ? (
+                <div style={{ fontSize: 13, color: C.faint }}>No moves yet.</div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column-reverse", maxHeight: 190, overflowY: "auto" }}>
+                  <div>
+                    {moveRows.map((row) => (
+                      <div
+                        key={row.number}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "38px 1fr 1fr",
+                          padding: "4px 0",
+                          borderBottom: HAIRLINE,
+                          fontFamily: MONO,
+                          fontSize: 12,
+                        }}
+                      >
+                        <span style={{ color: C.faint }}>{row.number}.</span>
+                        <span>{row.white}</span>
+                        <span>{row.black}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <button
                 type="button"
                 className="mc-btn"
-                onClick={resign}
-                disabled={phase === "over"}
-                style={{ ...ghostButtonStyle, color: C.red, borderColor: "#5b2530" }}
+                onClick={() => setOrientation((current) => (current === "w" ? "b" : "w"))}
+                style={buttonStyle}
               >
-                {confirming === "resign" ? "Confirm resign?" : "⚑ Resign"}
+                Flip board
               </button>
-            </div>
-          </header>
-
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "flex-start", gap: 16 }}>
-            <section style={{ flex: "999 1 320px", minWidth: 0, maxWidth: "min(600px, max(320px, calc(100dvh - 190px)))" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
-                <div style={{ gridArea: "1 / 1", alignSelf: "start" }}>
-                  <Board
-                    position={position}
-                    selected={selected}
-                    targets={targets}
-                    lastMove={lastMove}
-                    pending={pending}
-                    interactive={phase === "ready"}
-                    onSquare={handleSquare}
-                  />
-                </div>
-                {phase === "promotion" && <PromotionPicker onPick={pickPromotion} onCancel={cancelPromotion} />}
-                {(phase === "question" || phase === "resolving") && question && pending && (
-                  <QuestionCard
-                    key={`${question.id}-${attempted - (picked === null ? 0 : 1)}`}
-                    question={question}
-                    moveLabel={`${pending.from} → ${pending.to}`}
-                    picked={picked}
-                    accent={theme.accent}
-                    onAnswer={answer}
-                    onContinue={dismissWrongAnswer}
-                  />
-                )}
-              </div>
-              <div
-                role="status"
-                style={{
-                  ...cardStyle,
-                  marginTop: 10,
-                  padding: "10px 14px",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  textAlign: "center",
-                  animation: phase === "bot" ? "mcPulse 0.9s ease-in-out infinite" : "none",
-                }}
-              >
-                {notice}
-              </div>
-              {moveRows.length > 0 && (
-                <div style={{ display: "flex", flexDirection: "row-reverse", justifyContent: "flex-end", flexWrap: "wrap", gap: 6, marginTop: 8, maxHeight: 62, overflowY: "auto", fontFamily: MONO, fontSize: 12, color: C.muted }}>
-                  {moveRows
-                    .slice()
-                    .reverse()
-                    .map((row) => (
-                      <span key={row.split(".")[0]} style={{ ...pillStyle, fontWeight: 500, color: C.muted }}>
-                        {row}
-                      </span>
-                    ))}
-                </div>
+              {mode === "friend" && (
+                <>
+                  <button type="button" className="mc-btn" aria-pressed={autoFlip} onClick={toggleAutoFlip} style={buttonStyle}>
+                    {autoFlip ? "Auto-flip on" : "View locked"}
+                  </button>
+                  <button
+                    type="button"
+                    className="mc-btn"
+                    onClick={() => void copyChallenge()}
+                    disabled={phase === "over"}
+                    style={buttonStyle}
+                  >
+                    {share.copied ? "Link copied" : "Copy Challenge Link"}
+                  </button>
+                </>
               )}
-            </section>
-            <SidePanel subject={subject} keyboardEnabled={phase === "ready" || phase === "bot"} />
-          </div>
+            </div>
+            {share.link && (
+              <label style={{ fontSize: 12, color: C.muted }}>
+                Copy this link manually:
+                <input
+                  readOnly
+                  value={share.link}
+                  onFocus={(event) => event.currentTarget.select()}
+                  style={{ ...buttonStyle, width: "100%", marginTop: 6, cursor: "text", fontFamily: MONO, fontSize: 11 }}
+                />
+              </label>
+            )}
+
+            {activeSubject === "Mathematics" && (
+              <Calculator keyboardEnabled={phase === "ready" || phase === "waiting"} />
+            )}
+          </aside>
         </main>
       )}
 
       {screen === "summary" && outcome && (
-        <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 16px 48px", animation: "mcFadeUp 0.3s ease-out" }}>
-          <div style={{ ...cardStyle, textAlign: "center", border: `2px solid ${outcomeColor}`, boxShadow: `0 0 36px ${outcomeColor}33` }}>
-            <div style={{ fontSize: 42 }}>{outcome.kind === "win" ? "🏆" : outcome.kind === "draw" || outcome.kind === "stalemate" ? "🤝" : "♟️"}</div>
-            <h1 style={{ margin: "6px 0", fontSize: "clamp(23px, 5vw, 32px)", fontWeight: 900, color: outcomeColor }}>
+        <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 16px 48px", animation: "mcFade 0.2s ease-out" }}>
+          <div style={{ ...cardStyle, textAlign: "center", padding: 24 }}>
+            <h1 style={{ margin: 0, fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 700, color: outcomeColor }}>
               {outcome.title}
             </h1>
-            <p style={{ margin: 0, color: C.muted, fontSize: 14 }}>{outcome.detail}</p>
-            <p style={{ margin: "8px 0 0", fontSize: 13, fontWeight: 700, color: theme.accent }}>{subject}</p>
+            <p style={{ margin: "8px 0 0", color: C.muted, fontSize: 14 }}>{outcome.detail}</p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginTop: 14 }}>
-            {[
-              { label: "Bot faced", value: `${bot.elo} ELO`, note: bot.name },
-              { label: "Total moves", value: String(history.length), note: `You ${playerMoves} · Bot ${Math.floor(history.length / 2)}` },
-              { label: "Accuracy", value: accuracy === null ? "—" : `${accuracy}%`, note: `${correctCount} of ${attempted} correct` },
-              { label: "Lives left", value: `${lives} / ${MAX_LIVES}`, note: lives > 0 ? "♥".repeat(lives) : "None" },
-            ].map((stat) => (
-              <div key={stat.label} style={{ ...cardStyle, textAlign: "center", padding: 14 }}>
-                <div style={{ ...sectionTitleStyle, marginBottom: 6, fontSize: 11 }}>{stat.label}</div>
-                <div style={{ fontSize: 24, fontWeight: 900, fontFamily: MONO }}>{stat.value}</div>
-                <div style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>{stat.note}</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginTop: 10 }}>
+            {summaryStats.map((stat) => (
+              <div key={stat.label} style={{ ...cardStyle, padding: 14 }}>
+                <div style={{ ...sectionTitleStyle, marginBottom: 6 }}>{stat.label}</div>
+                <div style={{ fontSize: 22, fontWeight: 700, fontFamily: MONO }}>{stat.value}</div>
+                <div style={{ fontSize: 12, color: C.faint, marginTop: 4 }}>{stat.note}</div>
               </div>
             ))}
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 18 }}>
-            <button type="button" className="mc-btn" onClick={startMatch} style={primaryButtonStyle}>
-              Play Again
+            <button type="button" className="mc-btn" onClick={() => startMatch()} style={primaryButtonStyle}>
+              Play again
             </button>
-            <button type="button" className="mc-btn" onClick={goToLobby} style={{ ...ghostButtonStyle, padding: "14px 22px", fontSize: 15 }}>
-              Change Subject / ELO
+            <button type="button" className="mc-btn" onClick={goToLobby} style={{ ...buttonStyle, padding: "12px 18px" }}>
+              Match settings
             </button>
-            <button type="button" className="mc-btn" onClick={() => onClose?.()} style={{ ...ghostButtonStyle, padding: "14px 22px", fontSize: 15 }}>
-              ← Back to Mobic AI
+            <button type="button" className="mc-btn" onClick={() => onClose?.()} style={{ ...buttonStyle, padding: "12px 18px" }}>
+              Back to Mobic AI
             </button>
           </div>
 
           <section style={{ marginTop: 28 }}>
             <h2 style={sectionTitleStyle}>Missed questions ({missed.length})</h2>
             {missed.length === 0 && (
-              <div style={{ ...cardStyle, textAlign: "center", color: attempted > 0 ? C.green : C.muted, fontWeight: 700 }}>
-                {attempted > 0 ? "No missed questions. Flawless recall!" : "No questions were answered in this match."}
+              <div style={{ ...cardStyle, textAlign: "center", color: C.muted, fontSize: 14 }}>
+                {totalAttempted > 0 ? "No missed questions." : "No questions were answered in this match."}
               </div>
             )}
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {missed.map((record, i) => (
-                <article key={record.key} style={cardStyle}>
-                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-                    <span style={{ ...pillStyle, color: theme.accent }}>
-                      {i + 1}. {record.topic}
-                    </span>
-                    <span style={{ ...pillStyle, fontFamily: MONO, color: C.muted }}>Blocked move: {record.moveLabel}</span>
-                  </div>
-                  <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.55, marginBottom: 12 }}>
-                    <MathText text={record.question} />
-                  </div>
-                  <div style={{ padding: "10px 12px", borderRadius: 10, background: "#2a1016", border: "1px solid #7f2a38", marginBottom: 8, lineHeight: 1.5 }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: C.red, marginBottom: 3 }}>YOUR PICK · {LETTERS[record.pickedIndex]}</div>
-                    <MathText text={record.options[record.pickedIndex]} />
-                  </div>
-                  <div style={{ padding: "10px 12px", borderRadius: 10, background: "#0c261a", border: "1px solid #1f6b43", marginBottom: 12, lineHeight: 1.5 }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: C.green, marginBottom: 3 }}>CORRECT ANSWER · {LETTERS[record.correctIndex]}</div>
-                    <MathText text={record.options[record.correctIndex]} />
-                  </div>
-                  <button
-                    type="button"
-                    className="mc-btn"
-                    disabled={!onAskAI}
-                    onClick={() => askAI(record)}
-                    style={{ ...ghostButtonStyle, color: C.blue, borderColor: "#1d4f6e", opacity: onAskAI ? 1 : 0.5 }}
-                  >
-                    ✦ Ask AI Why
-                  </button>
-                </article>
-              ))}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {missed.map((record, i) => {
+                const reply = aiReplies[record.key];
+                return (
+                  <article key={record.key} style={cardStyle}>
+                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+                      <span style={{ ...tagStyle, color: SUBJECT_THEME[record.subject].accent }}>
+                        {i + 1}. {record.subject} · {record.topic}
+                      </span>
+                      <span style={{ ...tagStyle, fontFamily: MONO }}>
+                        {mode === "friend" ? `${COLOR_NAMES[record.player]} · ` : ""}Blocked: {record.moveLabel}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.55, marginBottom: 12 }}>
+                      <MathText text={record.question} />
+                    </div>
+                    <div style={{ padding: "8px 12px", borderLeft: `2px solid ${C.negative}`, marginBottom: 8, lineHeight: 1.5, fontSize: 14 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: C.negative, marginBottom: 2 }}>
+                        Your answer · {LETTERS[record.pickedIndex]}
+                      </div>
+                      <MathText text={record.options[record.pickedIndex]} />
+                    </div>
+                    <div style={{ padding: "8px 12px", borderLeft: `2px solid ${C.positive}`, marginBottom: 12, lineHeight: 1.5, fontSize: 14 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: C.positive, marginBottom: 2 }}>
+                        Correct answer · {LETTERS[record.correctIndex]}
+                      </div>
+                      <MathText text={record.options[record.correctIndex]} />
+                    </div>
+                    <button
+                      type="button"
+                      className="mc-btn"
+                      disabled={reply?.status === "loading"}
+                      onClick={() => void askAI(record)}
+                      style={buttonStyle}
+                    >
+                      {reply?.status === "loading" ? "Loading explanation" : "Ask AI why"}
+                    </button>
+                    {reply && reply.text && (
+                      <div
+                        aria-live="polite"
+                        style={{
+                          marginTop: 12,
+                          paddingTop: 12,
+                          borderTop: HAIRLINE,
+                          fontSize: 14,
+                          lineHeight: 1.65,
+                          color: reply.status === "error" ? C.negative : C.muted,
+                        }}
+                      >
+                        <MathText text={reply.text} />
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           </section>
         </main>
