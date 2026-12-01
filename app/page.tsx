@@ -2082,6 +2082,19 @@ export default function Page() {
     setActiveIdState(id);
   };
 
+  // Open the view named in the URL (?view=...) and jump straight into a friend challenge (?mode=friend / ?host=...).
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const v = params.get("view");
+      if (v === "chess" || params.get("mode") === "friend" || params.has("host")) {
+        setView("chess");
+      } else if (v === "flashcards" || v === "practicals" || v === "blitz" || v === "exam") {
+        setView(v);
+      }
+    } catch {}
+  }, []);
+
   // Load everything from localStorage after mount (SSR-safe).
   useEffect(() => {
     try {
@@ -2122,9 +2135,11 @@ export default function Page() {
         if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 20) setMarks(s.marks);
       }
     } catch {}
-    // first visit only: no name key saved yet
+    // first visit only: no name key saved yet (never for friend-challenge links, which go straight to the chessboard)
     try {
-      setShowWelcome(localStorage.getItem("mobic_student_name") === null);
+      const query = new URLSearchParams(window.location.search);
+      const friendLink = query.get("mode") === "friend" || query.has("host");
+      setShowWelcome(!friendLink && localStorage.getItem("mobic_student_name") === null);
     } catch {}
     setReady(true);
   }, []);
