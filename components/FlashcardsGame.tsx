@@ -90,19 +90,20 @@ const STORAGE_KEY = "mobic_flashcard_decks_v1";
 const SUBJECTS: Subject[] = ["Biology", "Chemistry", "Mathematics", "Physics", "Further Maths", "Computer Science", "Economics"];
 
 const C = {
-  bg: "#0B1226",
-  panel: "#141E3D",
-  panel2: "#141E3D",
-  panel3: "#151A25",
-  line: "rgba(255,255,255,0.08)",
-  line2: "rgba(255,255,255,0.14)",
-  text: "#F8FAFC",
-  muted: "#94A3B8",
-  dim: "#8B9BB4",
-  green: "#7FB59A",
-  greenInk: "#A9D3BF",
-  red: "#C9868F",
-  redInk: "#E3B0B7",
+  // All app colours come from the theme variables, so this screen follows light, dark, high contrast and warm.
+  bg: "var(--m-canvas)",
+  panel: "var(--m-surface)",
+  panel2: "var(--m-surface)",
+  panel3: "var(--m-box)",
+  line: "var(--m-border)",
+  line2: "var(--m-border-strong)",
+  text: "var(--m-text)",
+  muted: "var(--m-muted)",
+  dim: "var(--m-faint)",
+  green: "var(--m-good)",
+  greenInk: "var(--m-good)",
+  red: "var(--m-bad)",
+  redInk: "var(--m-bad)",
 };
 
 const SUBJECT_COLOR: Record<Subject, string> = {
@@ -850,13 +851,13 @@ function btn(variant: "primary" | "ghost" | "danger" | "green" | "red" = "ghost"
     letterSpacing: "-.005em",
   };
   if (variant === "primary") {
-    Object.assign(base, { background: "#4560D8", color: "#FFFFFF", border: "1px solid #4560D8", fontWeight: 700, boxShadow: "0 4px 0 0 #2C3F9E" });
+    Object.assign(base, { background: "rgb(var(--m-primary-rgb))", color: "#FFFFFF", border: "1px solid rgb(var(--m-primary-rgb))", fontWeight: 700, boxShadow: "0 4px 0 0 rgb(0 0 0 / 0.35)" });
   } else if (variant === "danger") {
-    Object.assign(base, { background: "transparent", color: C.redInk, border: "1px solid rgba(201,134,143,.28)" });
+    Object.assign(base, { background: "transparent", color: C.redInk, border: "1px solid var(--m-bad-border)" });
   } else if (variant === "green") {
-    Object.assign(base, { background: "rgba(127,181,154,.07)", color: C.greenInk, border: "1px solid rgba(127,181,154,.35)" });
+    Object.assign(base, { background: "var(--m-good-bg)", color: C.greenInk, border: "1px solid var(--m-good-border)" });
   } else if (variant === "red") {
-    Object.assign(base, { background: "rgba(201,134,143,.07)", color: C.redInk, border: "1px solid rgba(201,134,143,.35)" });
+    Object.assign(base, { background: "var(--m-bad-bg)", color: C.redInk, border: "1px solid var(--m-bad-border)" });
   }
   return { ...base, ...extra };
 }
@@ -865,7 +866,7 @@ const inputStyle: React.CSSProperties = {
   width: "100%",
   boxSizing: "border-box",
   background: C.bg,
-  border: "1px solid " + C.line,
+  border: "1px solid var(--m-field)",
   borderRadius: 8,
   color: C.text,
   padding: "10px 12px",
@@ -1742,7 +1743,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
       </div>
 
       {storageWarning && (
-        <div style={{ ...panelStyle, borderColor: "rgba(201,134,143,.35)", color: C.redInk, marginBottom: 16, padding: 12, fontSize: 13.5 }}>
+        <div style={{ ...panelStyle, borderColor: "var(--m-bad-border)", color: C.redInk, marginBottom: 16, padding: 12, fontSize: 13.5 }}>
           {storageWarning}
         </div>
       )}
@@ -2392,11 +2393,11 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
         @keyframes mfcToReview { to { transform: translate(-40%, 40px) scale(.6); opacity: 0; } }
         @keyframes mfcDots { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
         .mfc-btn { transition: background-color .15s ease, border-color .15s ease, filter .15s ease; }
-        .mfc-btn:hover:not(:disabled) { filter: brightness(1.12); border-color: rgba(255,255,255,0.2); }
+        .mfc-btn:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--m-border-strong); }
         .mfc-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: none !important; }
         .mfc-btn:disabled { cursor: not-allowed; }
-        .mfc-input:focus { border-color: rgba(255,255,255,0.28) !important; }
-        .mfc-input::placeholder { color: #8B9BB4; }
+        .mfc-input:focus { border-color: var(--m-field) !important; }
+        .mfc-input::placeholder { color: var(--m-faint); }
         .mfc-math .katex-display { margin: .6em 0; overflow-x: auto; overflow-y: hidden; }
         .mfc-math .katex { font-size: 1.08em; }
         .mfc-math .katex-error { color: inherit !important; }

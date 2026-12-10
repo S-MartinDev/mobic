@@ -27,6 +27,22 @@ import ChessRevisionGame from "@/components/ChessRevisionGame";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
 import FlashcardsGame from "@/components/FlashcardsGame";
 import RequiredPracticals from "@/components/RequiredPracticals";
+import AppearanceSettings from "@/components/AppearanceSettings";
+import ListenButton from "@/components/ListenButton";
+import PaperTimer from "@/components/PaperTimer";
+import { AppearanceContext, useAppearance } from "@/lib/appearanceContext";
+import {
+  TEXT_ZOOM,
+  DEFAULT_APPEARANCE,
+  applyToDocument,
+  buildVars,
+  loadAppearance,
+  resolveTheme,
+  saveAppearance,
+  systemPrefs,
+  type Appearance,
+  type ResolvedTheme,
+} from "@/lib/appearance";
 
 
 type Year = 12 | 13;
@@ -34,7 +50,6 @@ type View = "chat" | "exam" | "blitz" | "chess" | "flashcards" | "practicals";
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
 type UIMsg = ChatMessage & { images?: string[] };
 type ReplyData = NonNullable<ChatMessage["data"]>;
-type Theme = "dark" | "light";
 type SavedChat = {
   id: string;
   title: string;
@@ -312,13 +327,13 @@ const JPEG_QUALITY = 0.8;
 
 const SUBJECT_EMOJI: Record<Subject, string> = { "aqa-biology": "B", "aqa-chemistry": "Ch", "edexcel-maths": "∑", "aqa-physics": "Φ", "edexcel-further-maths": "∫", "ocr-computer-science": "</>", "edexcel-economics": "£" };
 const SUBJECT_TINT: Record<Subject, string> = {
-  "aqa-biology": "bg-emerald-500/15 text-emerald-500",
-  "aqa-chemistry": "bg-amber-500/15 text-amber-500",
-  "edexcel-maths": "bg-sky-500/15 font-bold text-sky-500",
-  "aqa-physics": "bg-fuchsia-500/15 text-fuchsia-700",
-  "edexcel-further-maths": "bg-blue-500/15 text-blue-700",
-  "ocr-computer-science": "bg-teal-500/15 text-teal-700",
-  "edexcel-economics": "bg-rose-500/15 text-rose-700",
+  "aqa-biology": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  "aqa-chemistry": "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  "edexcel-maths": "bg-sky-500/15 font-bold text-sky-700 dark:text-sky-300",
+  "aqa-physics": "bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300",
+  "edexcel-further-maths": "bg-blue-500/15 text-blue-700 dark:text-blue-300",
+  "ocr-computer-science": "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+  "edexcel-economics": "bg-rose-500/15 text-rose-700 dark:text-rose-300",
 };
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
   { id: "aqa-biology", name: "Biology", code: "AQA 7402" },
@@ -337,58 +352,6 @@ const CONTACTS: Contact[] = [
   { label: "Email", value: "omarhawamda009@gmail.com", href: "mailto:omarhawamda009@gmail.com" },
   { label: "LinkedIn", value: "linkedin.com/in/omarhawamda", href: "https://www.linkedin.com/in/omarhawamda/", external: true },
 ];
-
-/** Every neutral colour in the app comes from these variables. */
-const THEMES: Record<Theme, Record<string, string>> = {
-  dark: {
-    colorScheme: "dark",
-    "--m-primary-rgb": "69 96 216",
-    "--m-primary-light-rgb": "122 146 240",
-    "--m-canvas": "#0B1226",
-    "--m-sidebar": "#0E1630",
-    "--m-surface": "#141E3D",
-    "--m-text": "#ECECEF",
-    "--m-heading": "#FFFFFF",
-    "--m-muted": "#A1A1AA",
-    "--m-faint": "#8B8B94",
-    "--m-border": "rgba(157,180,255,0.16)",
-    "--m-border-strong": "rgba(255,255,255,0.22)",
-    "--m-divider": "rgba(255,255,255,0.08)",
-    "--m-box": "rgba(255,255,255,0.03)",
-    "--m-track": "rgba(255,255,255,0.10)",
-    "--m-code-bg": "#0B1226",
-    "--m-btn": "#ECECEF",
-    "--m-btn-text": "#09090B",
-    "--m-accent-text": "#9DB4FF",
-    "--m-error-bg": "#2A1414",
-    "--m-error-border": "#5B2626",
-    "--m-error-text": "#FCA5A5",
-  },
-  light: {
-    colorScheme: "light",
-    "--m-primary-rgb": "59 91 219",
-    "--m-primary-light-rgb": "76 110 245",
-    "--m-canvas": "#F4F6FB",
-    "--m-sidebar": "#FFFFFF",
-    "--m-surface": "#FFFFFF",
-    "--m-text": "#111827",
-    "--m-heading": "#111827",
-    "--m-muted": "#374151",
-    "--m-faint": "#5F6673",
-    "--m-border": "rgba(17,24,39,0.14)",
-    "--m-border-strong": "rgba(17,24,39,0.35)",
-    "--m-divider": "rgba(17,24,39,0.10)",
-    "--m-box": "#E9EEF8",
-    "--m-track": "rgba(17,24,39,0.10)",
-    "--m-code-bg": "#F3F4F6",
-    "--m-btn": "#111827",
-    "--m-btn-text": "#FFFFFF",
-    "--m-accent-text": "#2F4AB8",
-    "--m-error-bg": "#FEF2F2",
-    "--m-error-border": "#FECACA",
-    "--m-error-text": "#991B1B",
-  },
-};
 
 /** Keeps Markdown, code and KaTeX readable in both themes, keeps the exam sheet dark-on-white, and sets up printing. */
 const THEME_CSS = `
@@ -939,13 +902,13 @@ const tutorText = (d: ReplyData): string => {
 /* ---------- Home dashboard ---------- */
 
 const SUBJECT_THEME: Record<Subject, { ring: string; soft: string; text: string; btn: string; glyph: string }> = {
-  "aqa-biology": { ring: "#10B981", soft: "bg-emerald-500/15", text: "text-emerald-500", btn: "bg-emerald-700 shadow-[0_4px_0_0_#064E3B] hover:bg-emerald-600", glyph: "B" },
-  "aqa-chemistry": { ring: "#F59E0B", soft: "bg-amber-500/15", text: "text-amber-500", btn: "bg-amber-700 shadow-[0_4px_0_0_#78350F] hover:bg-amber-600", glyph: "Ch" },
-  "edexcel-maths": { ring: "#0EA5E9", soft: "bg-sky-500/15", text: "text-sky-500", btn: "bg-sky-700 shadow-[0_4px_0_0_#0C4A6E] hover:bg-sky-600", glyph: "∑" },
-  "aqa-physics": { ring: "#C026D3", soft: "bg-fuchsia-500/15", text: "text-fuchsia-700", btn: "bg-fuchsia-700 shadow-[0_4px_0_0_#4A044E] hover:bg-fuchsia-600", glyph: "Φ" },
-  "edexcel-further-maths": { ring: "#2563EB", soft: "bg-blue-500/15", text: "text-blue-700", btn: "bg-blue-700 shadow-[0_4px_0_0_#1E3A8A] hover:bg-blue-600", glyph: "∫" },
-  "ocr-computer-science": { ring: "#14B8A6", soft: "bg-teal-500/15", text: "text-teal-700", btn: "bg-teal-700 shadow-[0_4px_0_0_#134E4A] hover:bg-teal-600", glyph: "</>" },
-  "edexcel-economics": { ring: "#F43F5E", soft: "bg-rose-500/15", text: "text-rose-700", btn: "bg-rose-700 shadow-[0_4px_0_0_#4C0519] hover:bg-rose-600", glyph: "£" },
+  "aqa-biology": { ring: "#10B981", soft: "bg-emerald-500/15", text: "text-emerald-700 dark:text-emerald-300", btn: "bg-emerald-700 shadow-[0_4px_0_0_#064E3B] hover:bg-emerald-600", glyph: "B" },
+  "aqa-chemistry": { ring: "#F59E0B", soft: "bg-amber-500/15", text: "text-amber-700 dark:text-amber-300", btn: "bg-amber-700 shadow-[0_4px_0_0_#78350F] hover:bg-amber-600", glyph: "Ch" },
+  "edexcel-maths": { ring: "#0EA5E9", soft: "bg-sky-500/15", text: "text-sky-700 dark:text-sky-300", btn: "bg-sky-700 shadow-[0_4px_0_0_#0C4A6E] hover:bg-sky-600", glyph: "∑" },
+  "aqa-physics": { ring: "#C026D3", soft: "bg-fuchsia-500/15", text: "text-fuchsia-700 dark:text-fuchsia-300", btn: "bg-fuchsia-700 shadow-[0_4px_0_0_#4A044E] hover:bg-fuchsia-600", glyph: "Φ" },
+  "edexcel-further-maths": { ring: "#2563EB", soft: "bg-blue-500/15", text: "text-blue-700 dark:text-blue-300", btn: "bg-blue-700 shadow-[0_4px_0_0_#1E3A8A] hover:bg-blue-600", glyph: "∫" },
+  "ocr-computer-science": { ring: "#14B8A6", soft: "bg-teal-500/15", text: "text-teal-700 dark:text-teal-300", btn: "bg-teal-700 shadow-[0_4px_0_0_#134E4A] hover:bg-teal-600", glyph: "</>" },
+  "edexcel-economics": { ring: "#F43F5E", soft: "bg-rose-500/15", text: "text-rose-700 dark:text-rose-300", btn: "bg-rose-700 shadow-[0_4px_0_0_#4C0519] hover:bg-rose-600", glyph: "£" },
 };
 
 const Ring = ({ pct, color, size = 76, children }: { pct: number; color: string; size?: number; children?: ReactNode }) => {
@@ -1100,11 +1063,11 @@ function Dashboard({
 /* ---------- Shared UI ---------- */
 
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
-const Brand = ({ theme }: { theme: Theme }) => (
+const Brand = ({ theme }: { theme: ResolvedTheme }) => (
   <>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src="/logo.png" alt="" className="h-7 w-auto border-0 bg-transparent object-contain" />
-    <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" ? "bg-white/15" : "bg-gray-300"}`} />
+    <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" || theme === "contrast" ? "bg-white/15" : "bg-gray-300"}`} />
     <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
       Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
     </span>
@@ -1119,6 +1082,7 @@ const Bar = ({ pct }: { pct: number }) => (
 
 const GradePill = ({ grade, className = "" }: { grade: string; className?: string }) => (
   <span
+    data-grade={grade}
     className={`m-grade inline-flex shrink-0 items-center justify-center rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-none ${
       GRADE_STYLE[grade] ?? GRADE_STYLE.U
     } ${className}`}
@@ -1244,8 +1208,24 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
 
   const explanation = d.explanation && <Md>{d.explanation}</Md>;
 
+  /** Everything in this reply, in reading order, for the Listen button. */
+  const spokenText = () =>
+    [
+      pct !== null ? `You scored ${d.score} out of ${d.maxMarks} marks, ${pct} percent.` : "",
+      pct !== null && d.summary ? d.summary : "",
+      markScheme.length ? `Mark scheme. ${markScheme.map((p, i) => `Point ${i + 1}. ${p}`).join(" ")}` : "",
+      d.working ? `${exFirst && !off ? "Worked example" : "Working"}. ${d.working}` : "",
+      traps.length ? `Examiner traps. ${traps.join(" ")}` : "",
+      d.explanation ?? "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
   return (
     <div className="w-full max-w-3xl space-y-6">
+      <div className="print:hidden">
+        <ListenButton getText={spokenText} subject="this reply" />
+      </div>
       {showTag && (
         <span className="inline-block max-w-full truncate rounded-full border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)]">
           {d.specTag}
@@ -1455,7 +1435,17 @@ function ContactRow({ label, value, href, external }: Contact) {
   );
 }
 
-function SettingsModal({ theme, onTheme, onClose }: { theme: Theme; onTheme: (t: Theme) => void; onClose: () => void }) {
+function SettingsModal({
+  appearance,
+  resolved,
+  onChange,
+  onClose,
+}: {
+  appearance: Appearance;
+  resolved: ResolvedTheme;
+  onChange: (patch: Partial<Appearance>) => void;
+  onClose: () => void;
+}) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -1501,33 +1491,14 @@ function SettingsModal({ theme, onTheme, onClose }: { theme: Theme; onTheme: (t:
         </div>
 
         <div className="space-y-6 overflow-y-auto px-5 py-5">
-          <section>
-            <Label>Appearance</Label>
-            <div role="group" aria-label="Colour theme" className="grid grid-cols-2 gap-1 rounded-xl bg-[color:var(--m-surface)] p-1">
-              {(["dark", "light"] as Theme[]).map((t) => (
-                <button
-                  key={t}
-                  aria-pressed={theme === t}
-                  onClick={() => onTheme(t)}
-                  className={`cursor-pointer rounded-lg border px-3 py-2 text-sm transition ${
-                    theme === t
-                      ? "border-[color:var(--m-border)] bg-[color:var(--m-canvas)] font-medium text-[color:var(--m-text)] shadow-sm"
-                      : "border-transparent text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
-                  }`}
-                >
-                  {t === "dark" ? "Dark mode" : "Light mode"}
-                </button>
-              ))}
-            </div>
-          </section>
+          <AppearanceSettings appearance={appearance} resolved={resolved} onChange={onChange} />
 
           <section>
             <Label>About Mobic AI</Label>
             <p className="text-sm leading-relaxed text-[color:var(--m-muted)]">
               Mobic AI is an AI-powered UK A-Level revision assistant built specifically for{" "}
-              <strong className="font-semibold text-[color:var(--m-text)]">AQA Biology (7402)</strong>,{" "}
-              <strong className="font-semibold text-[color:var(--m-text)]">AQA Chemistry (7405)</strong> and{" "}
-              <strong className="font-semibold text-[color:var(--m-text)]">Edexcel Mathematics (9MA0)</strong>. It offers step-by-step concept
+              <strong className="font-semibold text-[color:var(--m-text)]">Biology, Chemistry, Maths, Physics, Further Maths, Computer Science and Economics</strong>
+              {" "}across AQA, Edexcel and OCR. It offers step-by-step concept
               breakdowns, specification-aligned mark schemes, worked examples and photo marking of handwritten work.
             </p>
           </section>
@@ -1872,6 +1843,7 @@ function ExamView({
   onSwitchToBiology: () => void;
   onSavePaper: (r: PaperRecord) => void;
 }) {
+  const settings = useAppearance();
   const bank = BANKS[subject];
   const subjectName = SUBJECTS.find((s) => s.id === subject)?.label ?? "";
   const [allTopics, setAllTopics] = useState(true);
@@ -2139,6 +2111,10 @@ function ExamView({
       </div>
 
       {paper && meta && (
+        <PaperTimer baseMinutes={Math.round(meta.total * 1.2)} extraPercent={settings.extraTime} resetKey={paper.map((q) => q.key).join("|")} />
+      )}
+
+      {paper && meta && (
         <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 font-sans text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
           <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-black pb-3 font-sans">
             <div className="min-w-0">
@@ -2156,7 +2132,7 @@ function ExamView({
             </div>
             <div className="shrink-0 border border-black px-3 py-1.5 font-sans text-xs leading-relaxed text-neutral-950">
               <div>Total marks: {meta.total}</div>
-              <div>Time allowed: {Math.round(meta.total * 1.2)} minutes</div>
+              <div>Time allowed: {Math.round(Math.round(meta.total * 1.2) * (1 + settings.extraTime / 100))} minutes{settings.extraTime ? ` (incl. ${settings.extraTime}% extra)` : ""}</div>
             </div>
           </header>
 
@@ -2246,6 +2222,20 @@ function ExamView({
                       <button className={explainBtn} aria-expanded={!!t?.open} onClick={() => toggleTutor(q, i + 1)}>
                         Explain with AI
                       </button>
+                      <ListenButton
+                        className={sheetBtn + " inline-flex items-center gap-1.5"}
+                        subject={`question ${i + 1}`}
+                        getText={() =>
+                          [
+                            `Question ${i + 1}. ${q.stem}`,
+                            ...q.parts.map((p) => `${p.label ? `Part ${p.label}. ` : ""}${p.text}`),
+                            showModel[q.key] ? `Model answer. ${q.model}` : "",
+                            showMS[q.key] ? `Mark scheme. ${q.ms.join(" ")}` : "",
+                          ]
+                            .filter(Boolean)
+                            .join("\n\n")
+                        }
+                      />
                       {q.marks > 0 && (
                         <label className="ml-auto flex items-center gap-1.5 font-sans text-[13px] text-neutral-700 print:hidden">
                           Mark:
@@ -2342,7 +2332,23 @@ export default function Page() {
   const [marks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
   const [shuffle, setShuffle] = useState(0);
-  const [theme, setTheme] = useState<Theme>("light");
+  const [appearance, setAppearance] = useState<Appearance>(DEFAULT_APPEARANCE);
+  const [sys, setSys] = useState({ dark: false, moreContrast: false, reduceMotion: false });
+  const resolved: ResolvedTheme = resolveTheme(appearance.theme, sys.dark, sys.moreContrast);
+  const reduceMotion = appearance.motion === "reduce" || (appearance.motion === "system" && sys.reduceMotion);
+  const changeAppearance = (patch: Partial<Appearance>) => setAppearance((a) => ({ ...a, ...patch }));
+  // Text zoom shrinks the layout's usable width, so on small screens it is capped: the page is built to work down to 320px wide.
+  const [viewW, setViewW] = useState(1440);
+  useEffect(() => {
+    const on = () => setViewW(window.innerWidth);
+    on();
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  // Never let the effective width drop below the narrowest width of the layout tier the device is in.
+  const minEffective = viewW >= 768 ? 768 : viewW >= 640 ? 640 : 320;
+  const zoom = Math.max(1, Math.min(TEXT_ZOOM[appearance.textSize], viewW / minEffective));
+  const narrow = viewW / zoom < 380;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState<HistoryFilter | null>(null);
   const [showWelcome, setShowWelcome] = useState(false);
@@ -2421,15 +2427,18 @@ export default function Page() {
             .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)),
         );
     } catch {}
+    let legacyTheme: unknown;
     try {
       const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null");
       if (s) {
         if (SUBJECTS.some((x) => x.id === s.subject)) setSubject(s.subject);
         if (s.year === 12 || s.year === 13) setYear(s.year);
-        if (s.theme === "dark" || s.theme === "light") setTheme(s.theme);
+        legacyTheme = s.theme;
         if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 20) setMarks(s.marks);
       }
     } catch {}
+    setAppearance(loadAppearance(legacyTheme));
+    setSys(systemPrefs());
     // first visit only: no name key saved yet (never for friend-challenge links, which go straight to the chessboard)
     try {
       const query = new URLSearchParams(window.location.search);
@@ -2450,14 +2459,23 @@ export default function Page() {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, year, marks, theme }));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, year, marks }));
     } catch {}
-  }, [subject, year, marks, theme, ready]);
-  // Match the page behind the app (visible on mobile overscroll) to the theme.
+  }, [subject, year, marks, ready]);
+  // Looks and accessibility settings: remembered on this device, mirrored onto <html> for plain CSS and the games.
   useEffect(() => {
-    document.body.style.backgroundColor = THEMES[theme]["--m-canvas"];
-    document.documentElement.style.colorScheme = theme;
-  }, [theme]);
+    if (ready) saveAppearance(appearance);
+  }, [appearance, ready]);
+  useEffect(() => {
+    applyToDocument(appearance, resolved, reduceMotion);
+  }, [appearance, resolved, reduceMotion]);
+  // "Auto" follows the device, live.
+  useEffect(() => {
+    const queries = ["(prefers-color-scheme: dark)", "(prefers-contrast: more)", "(prefers-reduced-motion: reduce)"].map((q) => window.matchMedia(q));
+    const update = () => setSys(systemPrefs());
+    queries.forEach((q) => q.addEventListener("change", update));
+    return () => queries.forEach((q) => q.removeEventListener("change", update));
+  }, []);
   // Sampled after mount only, so server and client render the same HTML (no hydration mismatch).
   useEffect(() => {
     if (ready) setStarters((prev) => samplePrompts(PROMPT_BANK[subject], prev));
@@ -2738,7 +2756,7 @@ export default function Page() {
     >
       <div className="px-5 py-4">
         <button onClick={newChat} className="group flex cursor-pointer items-center gap-3 text-left" aria-label="Mobic AI home, start a new chat">
-          <Brand theme={theme} />
+          <Brand theme={resolved} />
         </button>
       </div>
 
@@ -2878,7 +2896,15 @@ export default function Page() {
   );
 
   return (
-    <div data-mobic data-theme={theme} style={THEMES[theme] as CSSProperties} className="flex h-dvh bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
+    <AppearanceContext.Provider value={appearance}>
+    <div
+      data-mobic
+      data-theme={resolved}
+      data-cb={appearance.colourSafe ? "on" : "off"}
+      data-narrow={narrow ? "true" : "false"}
+      style={{ ...(buildVars(appearance, resolved) as CSSProperties), zoom, height: `calc(100dvh / ${zoom})` }}
+      className="flex bg-[color:var(--m-canvas)] text-[color:var(--m-text)]"
+    >
       <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-[#1E40AF] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
         Skip to main content
@@ -2915,7 +2941,7 @@ export default function Page() {
             {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <button onClick={newChat} className="whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-2 py-1 text-xs max-[379px]:hidden text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] sm:px-3">
+            <button onClick={newChat} className="hide-narrow whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-2 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] sm:px-3">
               New chat
             </button>
             <button
@@ -3125,7 +3151,7 @@ export default function Page() {
         </div>
       )}
       {view === "chess" && (
-        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
           <ChessRevisionGame
             onAskAI={(p) => { goView("chat"); send(p); }}
             onClose={() => goView("chat")}
@@ -3133,16 +3159,16 @@ export default function Page() {
         </div>
       )}
       {view === "flashcards" && (
-        <div data-focus="dark" role="region" aria-label="Flashcards" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
+        <div role="region" aria-label="Flashcards" className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
           <FlashcardsGame onClose={() => goView("chat")} />
         </div>
       )}
       {view === "practicals" && (
-        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
           <RequiredPracticals onClose={() => goView("chat")} />
         </div>
       )}
-      {settingsOpen && <SettingsModal theme={theme} onTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsModal appearance={appearance} resolved={resolved} onChange={changeAppearance} onClose={() => setSettingsOpen(false)} />}
       {historyOpen && (
         <HistoryModal
           key={historyOpen}
@@ -3154,5 +3180,6 @@ export default function Page() {
       )}
       {showWelcome && <NameWelcomeModal onSave={() => setShowWelcome(false)} />}
     </div>
+    </AppearanceContext.Provider>
   );
 }

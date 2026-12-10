@@ -11,8 +11,9 @@ export interface RequiredPracticalsProps {
   onClose?: () => void;
 }
 
-const C = { bg: "#0B1226", panel: "#141E3D", line: "#1F2A52", text: "#F8FAFC", mute: "#94A3B8" };
-const ACCENT: Record<Subject, string> = { Biology: "#7A92F0", Chemistry: "#34D399" };
+// All app colours come from the theme variables, so this screen follows light, dark, high contrast and warm.
+const C = { bg: "var(--m-canvas)", panel: "var(--m-surface)", line: "var(--m-border-strong)", text: "var(--m-text)", mute: "var(--m-muted)" };
+const ACCENT: Record<Subject, string> = { Biology: "var(--m-accent-text)", Chemistry: "var(--m-good)" };
 
 const card: React.CSSProperties = { background: C.panel, border: `1px solid ${C.line}`, borderRadius: 12, padding: 20, minWidth: 0 };
 const heading: React.CSSProperties = { margin: "0 0 12px", fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" };
@@ -216,12 +217,12 @@ function ExamCheck({ practical }: { practical: RequiredPractical }) {
                     disabled={done}
                     aria-pressed={choice === oi}
                     onClick={() => setPicked((p) => ({ ...p, [qi]: oi }))}
-                    style={{ ...button, textAlign: "left", cursor: done ? "default" : "pointer", borderColor: right ? "#34D399" : wrong ? "#F87171" : C.line }}
+                    style={{ ...button, textAlign: "left", cursor: done ? "default" : "pointer", borderColor: right ? "var(--m-good)" : wrong ? "var(--m-bad)" : C.line }}
                   >
                     <strong style={{ marginRight: 10, color: C.mute }}>{"ABCD"[oi]}</strong>
                     <Rich text={option} />
-                    {right && <span style={{ float: "right", color: "#34D399" }}>Correct</span>}
-                    {wrong && <span style={{ float: "right", color: "#F87171" }}>Your answer</span>}
+                    {right && <span style={{ float: "right", color: "var(--m-good)" }}>Correct</span>}
+                    {wrong && <span style={{ float: "right", color: "var(--m-bad)" }}>Your answer</span>}
                   </button>
                 );
               })}

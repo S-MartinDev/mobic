@@ -151,17 +151,18 @@ const BOARD_THEMES: Record<BoardThemeName, { light: string; dark: string }> = {
 };
 
 const C = {
-  bg: "#0B1226",
-  panel: "#141E3D",
-  matte: "#141E3D",
-  raised: "#171C27",
-  border: "rgba(255,255,255,0.08)",
-  borderStrong: "rgba(255,255,255,0.22)",
-  text: "#F8FAFC",
-  muted: "#94A3B8",
-  faint: "#8B9BB4",
-  positive: "#8FBF9F",
-  negative: "#E09090",
+  // All app colours come from the theme variables, so this screen follows light, dark, high contrast and warm.
+  bg: "var(--m-canvas)",
+  panel: "var(--m-surface)",
+  matte: "var(--m-surface)",
+  raised: "var(--m-box)",
+  border: "var(--m-border)",
+  borderStrong: "var(--m-border-strong)",
+  text: "var(--m-text)",
+  muted: "var(--m-muted)",
+  faint: "var(--m-faint)",
+  positive: "var(--m-good)",
+  negative: "var(--m-bad)",
 };
 
 const HAIRLINE = `1px solid ${C.border}`;
@@ -645,7 +646,7 @@ function getDifficulty(elo: number): Difficulty {
       blunderRate: lerp(0.75, 0.35, (elo - 400) / 450),
       noise: 60,
       timeMs: 0,
-      color: "#8FBF9F",
+      color: "var(--m-good)",
     };
   }
   if (elo <= 1350) {
@@ -656,7 +657,7 @@ function getDifficulty(elo: number): Difficulty {
       blunderRate: lerp(0.28, 0.1, (elo - 900) / 450),
       noise: 45,
       timeMs: 0,
-      color: "#C4AD75",
+      color: "var(--m-warn)",
     };
   }
   if (elo <= 1850) {
@@ -667,7 +668,7 @@ function getDifficulty(elo: number): Difficulty {
       blunderRate: lerp(0.08, 0.01, (elo - 1400) / 450),
       noise: lerp(20, 0, (elo - 1400) / 450),
       timeMs: 0,
-      color: "#D39B76",
+      color: "var(--m-warn)",
     };
   }
   return {
@@ -677,7 +678,7 @@ function getDifficulty(elo: number): Difficulty {
     blunderRate: 0,
     noise: 0,
     timeMs: lerp(1800, 3200, (elo - 1900) / 300),
-    color: "#E09090",
+    color: "var(--m-bad)",
   };
 }
 
@@ -1856,10 +1857,10 @@ const buttonStyle: CSSProperties = {
 const primaryButtonStyle: CSSProperties = {
   padding: "12px 24px",
   borderRadius: 14,
-  border: "1px solid #4560D8",
-  background: "#4560D8",
+  border: "1px solid rgb(var(--m-primary-rgb))",
+  background: "rgb(var(--m-primary-rgb))",
   color: "#FFFFFF",
-  boxShadow: "0 4px 0 0 #2C3F9E",
+  boxShadow: "0 4px 0 0 rgb(0 0 0 / 0.35)",
   fontSize: 15,
   fontWeight: 700,
   cursor: "pointer",
@@ -1887,7 +1888,7 @@ const copiedPillStyle: CSSProperties = {
   padding: "5px 11px",
   borderRadius: 999,
   border: `1px solid ${C.positive}`,
-  background: "rgba(143,191,159,0.14)",
+  background: "var(--m-good-bg)",
   color: C.positive,
   fontSize: 12,
   fontWeight: 700,
@@ -1899,15 +1900,15 @@ const GLOBAL_CSS = `
 .mc-root button, .mc-root input { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 .mc-root button:focus-visible, .mc-root input:focus-visible { outline: 2px solid #94A3B8; outline-offset: 2px; }
 .mc-btn { transition: background-color 0.12s ease, border-color 0.12s ease, filter 0.12s ease; }
-.mc-btn:hover:not(:disabled) { filter: brightness(1.12); border-color: rgba(255,255,255,0.22) !important; }
+.mc-btn:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--m-border-strong) !important; }
 .mc-btn:disabled { cursor: default; opacity: 0.45; }
 .mc-answer:disabled { opacity: 1; }
 .mc-arena { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px; }
 .mc-board-column { width: min(92vw, 440px); max-width: 100%; flex: 0 0 auto; }
 @media (min-width: 900px) { .mc-board-column { width: min(76vh, 640px); } }
 .mc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; cursor: pointer; margin: 0; }
-.mc-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.14); }
-.mc-range::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.14); }
+.mc-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--m-track); }
+.mc-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--m-track); }
 .mc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; border: 3px solid #141E3D; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
 .mc-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 3px solid #141E3D; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
 @keyframes mcFade { from { opacity: 0; } to { opacity: 1; } }
@@ -2211,8 +2212,8 @@ function LifeIndicators({ lives }: { lives: number }) {
         <svg key={i} width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
           <path
             d="M8 1.5 L14 3.8 V8 C14 11.4 11.4 13.6 8 15 C4.6 13.6 2 11.4 2 8 V3.8 Z"
-            fill={i < lives ? "#CBD5E1" : "none"}
-            stroke={i < lives ? "#CBD5E1" : "#475569"}
+            fill={i < lives ? "var(--m-text)" : "none"}
+            stroke={i < lives ? "var(--m-text)" : "var(--m-faint)"}
             strokeWidth="1.3"
             strokeLinejoin="round"
           />
@@ -2342,7 +2343,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
                 padding: "10px 12px",
                 borderRadius: 8,
                 border: `1px solid ${isCorrect ? C.positive : isWrongPick ? C.negative : C.border}`,
-                background: isCorrect ? "rgba(143,191,159,0.12)" : isWrongPick ? "rgba(224,144,144,0.12)" : C.matte,
+                background: isCorrect ? "var(--m-good-bg)" : isWrongPick ? "var(--m-bad-bg)" : C.matte,
                 color: C.text,
                 fontSize: 14,
                 lineHeight: 1.45,
@@ -3495,7 +3496,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
                       padding: "3px 9px",
                       borderRadius: 999,
                       border: `1px solid ${C.positive}`,
-                      background: "rgba(143,191,159,0.12)",
+                      background: "var(--m-good-bg)",
                       color: C.positive,
                       fontSize: 11,
                       fontWeight: 700,

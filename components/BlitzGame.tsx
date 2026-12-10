@@ -1626,7 +1626,6 @@ const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
     if (!ctx) return;
     const scene = createScene(sceneKey);
     const base = document.createElement("canvas");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let viewHeight = canvas.clientHeight;
     let speed = 1;
     let previous = performance.now();
@@ -1649,7 +1648,9 @@ const PixelSubjectBackdrop = memo(function PixelSubjectBackdrop({
     const render = (now: number) => {
       const delta = Math.min(0.05, Math.max(0, (now - previous) / 1000));
       previous = now;
-      const target = (1 + (intensityRef.current - 1) * 0.45) * (reducedMotion ? 0.1 : 1);
+      // The app-wide Animation setting (Settings) is mirrored on <html>; "reduce" freezes the scene completely.
+      const reducedMotion = document.documentElement.dataset.motion === "reduce";
+      const target = (1 + (intensityRef.current - 1) * 0.45) * (reducedMotion ? 0 : 1);
       speed += (target - speed) * Math.min(1, delta * 3);
       clockRef.current += delta * speed;
       const time = clockRef.current;
