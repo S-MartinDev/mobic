@@ -214,6 +214,12 @@ const MAX_IMAGES = 4;
 const MAX_IMAGE_SIDE = 1280;
 const JPEG_QUALITY = 0.8;
 
+const SUBJECT_EMOJI: Record<Subject, string> = { "aqa-biology": "B", "aqa-chemistry": "Ch", "edexcel-maths": "∑" };
+const SUBJECT_TINT: Record<Subject, string> = {
+  "aqa-biology": "bg-emerald-500/15 text-emerald-500",
+  "aqa-chemistry": "bg-amber-500/15 text-amber-500",
+  "edexcel-maths": "bg-sky-500/15 font-bold text-sky-500",
+};
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
   { id: "aqa-biology", name: "Biology", code: "AQA 7402" },
   { id: "aqa-chemistry", name: "Chemistry", code: "AQA 7405" },
@@ -232,31 +238,35 @@ const CONTACTS: Contact[] = [
 const THEMES: Record<Theme, Record<string, string>> = {
   dark: {
     colorScheme: "dark",
-    "--m-canvas": "#09090B",
-    "--m-sidebar": "#111114",
-    "--m-surface": "#111114",
+    "--m-primary-rgb": "91 123 240",
+    "--m-primary-light-rgb": "122 146 240",
+    "--m-canvas": "#0B1226",
+    "--m-sidebar": "#0E1630",
+    "--m-surface": "#141E3D",
     "--m-text": "#ECECEF",
     "--m-heading": "#FFFFFF",
     "--m-muted": "#A1A1AA",
     "--m-faint": "#8B8B94",
-    "--m-border": "rgba(255,255,255,0.08)",
+    "--m-border": "rgba(157,180,255,0.16)",
     "--m-border-strong": "rgba(255,255,255,0.22)",
     "--m-divider": "rgba(255,255,255,0.08)",
     "--m-box": "rgba(255,255,255,0.03)",
     "--m-track": "rgba(255,255,255,0.10)",
-    "--m-code-bg": "#09090B",
+    "--m-code-bg": "#0B1226",
     "--m-btn": "#ECECEF",
     "--m-btn-text": "#09090B",
-    "--m-accent-text": "#60A5FA",
+    "--m-accent-text": "#9DB4FF",
     "--m-error-bg": "#2A1414",
     "--m-error-border": "#5B2626",
     "--m-error-text": "#FCA5A5",
   },
   light: {
     colorScheme: "light",
-    "--m-canvas": "#FFFFFF",
-    "--m-sidebar": "#F9FAFB",
-    "--m-surface": "#F3F4F6",
+    "--m-primary-rgb": "59 91 219",
+    "--m-primary-light-rgb": "76 110 245",
+    "--m-canvas": "#F4F6FB",
+    "--m-sidebar": "#FFFFFF",
+    "--m-surface": "#FFFFFF",
     "--m-text": "#111827",
     "--m-heading": "#111827",
     "--m-muted": "#374151",
@@ -264,12 +274,12 @@ const THEMES: Record<Theme, Record<string, string>> = {
     "--m-border": "rgba(17,24,39,0.14)",
     "--m-border-strong": "rgba(17,24,39,0.35)",
     "--m-divider": "rgba(17,24,39,0.10)",
-    "--m-box": "#F9FAFB",
+    "--m-box": "#E9EEF8",
     "--m-track": "rgba(17,24,39,0.10)",
     "--m-code-bg": "#F3F4F6",
     "--m-btn": "#111827",
     "--m-btn-text": "#FFFFFF",
-    "--m-accent-text": "#1D4ED8",
+    "--m-accent-text": "#2F4AB8",
     "--m-error-bg": "#FEF2F2",
     "--m-error-border": "#FECACA",
     "--m-error-text": "#991B1B",
@@ -829,7 +839,7 @@ const Brand = ({ theme }: { theme: Theme }) => (
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src="/logo.png" alt="Mobic AI" className="h-7 w-auto border-0 bg-transparent object-contain" />
     <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" ? "bg-white/15" : "bg-gray-300"}`} />
-    <span className="text-[17px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
+    <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
       Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
     </span>
   </>
@@ -852,7 +862,7 @@ const GradePill = ({ grade, className = "" }: { grade: string; className?: strin
 );
 
 const Label = ({ children }: { children: ReactNode }) => (
-  <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">{children}</div>
+  <div className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">{children}</div>
 );
 
 const Heading = ({ children }: { children?: ReactNode }) => (
@@ -949,7 +959,7 @@ const ModelAnswer = ({ text }: { text: string }) => {
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="border-t border-[color:var(--m-divider)] pt-6">
-    <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">{title}</div>
+    <div className="mb-3 text-[13px] font-semibold text-[color:var(--m-muted)]">{title}</div>
     {children}
   </div>
 );
@@ -988,7 +998,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
       )}
       {markScheme.length > 0 && (
         <div className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-box)] px-5 py-4">
-          <div className="mb-3 text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Mark scheme</div>
+          <div className="mb-3 text-[13px] font-semibold text-[color:var(--m-muted)]">Mark scheme</div>
           <ul className="space-y-5">
             {markScheme.map((p, i) => (
               <li key={i} className="flex gap-3">
@@ -1025,7 +1035,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
               key={i}
               disabled={busy}
               onClick={() => onStep(s)}
-              className="rounded-full border border-[color:var(--m-border)] px-3.5 py-2 text-left text-[13px] leading-snug text-[color:var(--m-muted)] transition hover:border-[#3B82F6]/50 hover:text-[color:var(--m-text)] disabled:opacity-40"
+              className="rounded-full border border-[color:var(--m-border)] px-3.5 py-2 text-left text-[13px] leading-snug text-[color:var(--m-muted)] transition hover:border-primary-light/50 hover:text-[color:var(--m-text)] disabled:opacity-40"
             >
               {s}
             </button>
@@ -1039,8 +1049,8 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
 const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick: () => void; children: ReactNode; className?: string }) => (
   <button
     onClick={onClick}
-    className={`rounded-lg border px-3 py-1.5 text-[13px] transition ${
-      on ? "border-[#3B82F6]/50 bg-[#2563EB]/15 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
+    className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition ${
+      on ? "border-primary-light/60 bg-primary/20 text-[color:var(--m-heading)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
     } ${className}`}
   >
     {children}
@@ -1111,17 +1121,13 @@ const NavItem = ({
   <button
     onClick={onClick}
     aria-current={active ? "page" : undefined}
-    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition ${
+    className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-[14px] transition ${
       active
-        ? accent
-          ? "border-[#2563EB] bg-[#2563EB] font-semibold text-white shadow-sm"
-          : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] font-medium text-[color:var(--m-text)]"
-        : accent
-          ? "border-[#3B82F6]/40 bg-[#2563EB]/15 font-semibold text-[color:var(--m-accent-text)] hover:border-[#3B82F6] hover:bg-[#2563EB]/25"
-          : "border-transparent text-[color:var(--m-muted)] hover:bg-[color:var(--m-surface)] hover:text-[color:var(--m-text)]"
+        ? "bg-primary/15 font-semibold text-[color:var(--m-accent-text)] ring-1 ring-primary/30"
+        : "font-medium text-[color:var(--m-muted)] hover:bg-primary/10 hover:text-[color:var(--m-text)]"
     }`}
   >
-    {icon}
+    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active ? "bg-primary text-white" : "bg-[color:var(--m-box)] text-[color:var(--m-accent-text)]"}`}>{icon}</span>
     {children}
   </button>
 );
@@ -1396,7 +1402,7 @@ function HistoryModal({
 const sheetBtn =
   "rounded border border-neutral-300 bg-white px-3 py-1 font-sans text-[13px] text-neutral-700 transition hover:bg-neutral-100 print:hidden";
 const explainBtn =
-  "rounded border border-[#2563EB]/40 bg-[#2563EB]/10 px-3 py-1 font-sans text-[13px] font-medium text-[#1D4ED8] transition hover:bg-[#2563EB]/20 print:hidden";
+  "rounded border border-primary/40 bg-primary/10 px-3 py-1 font-sans text-[13px] font-medium text-[#1D4ED8] transition hover:bg-primary/20 print:hidden";
 
 const markLabel = (n: number) => `[${n} mark${n === 1 ? "" : "s"}]`;
 
@@ -1503,7 +1509,7 @@ function TutorDrawer({
 }) {
   const visible = t.msgs.filter((m) => !m.hidden);
   return (
-    <div className="rounded border border-[#2563EB]/30 bg-neutral-50 px-4 py-3 print:hidden">
+    <div className="rounded border border-primary/30 bg-neutral-50 px-4 py-3 print:hidden">
       <div className="mb-2 flex items-center justify-between">
         <div className="font-sans text-[11px] font-semibold uppercase tracking-wider text-[#1D4ED8]">AI tutor · Q{n}</div>
         <button onClick={onClose} aria-label={`Close tutor for question ${n}`} className="font-sans text-[12px] text-neutral-600 hover:text-neutral-950">
@@ -1556,12 +1562,12 @@ function TutorDrawer({
           disabled={t.loading}
           placeholder={`Ask a follow-up about Q${n}...`}
           aria-label={`Ask a follow-up about question ${n}`}
-          className="min-w-0 flex-1 rounded border border-neutral-300 bg-white px-3 py-1.5 font-sans text-[14px] text-neutral-950 outline-none placeholder:text-neutral-500 focus:border-[#2563EB] disabled:opacity-60"
+          className="min-w-0 flex-1 rounded border border-neutral-300 bg-white px-3 py-1.5 font-sans text-[14px] text-neutral-950 outline-none placeholder:text-neutral-500 focus:border-primary disabled:opacity-60"
         />
         <button
           onClick={onAsk}
           disabled={t.loading || !t.draft.trim()}
-          className="rounded border border-[#2563EB] bg-[#2563EB] px-3 py-1.5 font-sans text-[13px] font-medium text-white transition hover:bg-[#3B82F6] disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded border border-primary bg-primary px-3 py-1.5 font-sans text-[13px] font-medium text-white transition hover:bg-primary-light disabled:cursor-not-allowed disabled:opacity-50"
         >
           Ask
         </button>
@@ -1679,7 +1685,7 @@ function ExamView({
           </p>
           <button
             onClick={onSwitchToBiology}
-            className="mt-5 cursor-pointer rounded-lg border border-[#2563EB] bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#3B82F6]"
+            className="mt-5 cursor-pointer rounded-lg border border-primary bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-light"
           >
             Switch to Biology ({BIOLOGY_BANK.length} questions ready)
           </button>
@@ -1782,7 +1788,7 @@ function ExamView({
 
           {isChem && (
             <div className="mt-4">
-              <Label>OR BY AQA 7405 PAPER</Label>
+              <Label>Or pick an AQA 7405 paper</Label>
               <div className="flex flex-wrap gap-2">
                 {CHEM_PAPERS.map((p) => (
                   <Pill key={p} on={activePaper === p} onClick={() => togglePaper(p)}>
@@ -1827,7 +1833,7 @@ function ExamView({
               value={count}
               onChange={(e) => setCount(Number(e.target.value))}
               aria-label="Number of questions"
-              className="min-w-[140px] flex-1 accent-[#2563EB]"
+              className="min-w-[140px] flex-1 accent-primary"
             />
           </div>
         </div>
@@ -1836,7 +1842,7 @@ function ExamView({
           <button
             onClick={generate}
             disabled={filtered.length === 0}
-            className="cursor-pointer rounded-lg border border-[#2563EB] bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition hover:border-[#3B82F6] hover:bg-[#3B82F6] disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
+            className="cursor-pointer rounded-lg border border-primary bg-primary px-4 py-2 text-sm font-medium text-white transition hover:border-primary-light hover:bg-primary-light disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
           >
             {paper ? "New Paper" : "Generate Paper"}
           </button>
@@ -1965,7 +1971,7 @@ function ExamView({
                             value={scores[q.key] ?? ""}
                             onChange={(e) => setMark(q.key, e.target.value)}
                             aria-label={`Your mark for question ${i + 1}`}
-                            className="rounded border border-neutral-300 bg-white px-1.5 py-1 text-[13px] text-neutral-950 outline-none focus:border-[#2563EB]"
+                            className="rounded border border-neutral-300 bg-white px-1.5 py-1 text-[13px] text-neutral-950 outline-none focus:border-primary"
                           >
                             <option value="">–</option>
                             {Array.from({ length: q.marks + 1 }, (_, k) => (
@@ -2028,7 +2034,7 @@ function ExamView({
                   className={`ml-auto cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed ${
                     saved
                       ? "border-emerald-400/70 bg-emerald-500/25 text-emerald-300"
-                      : "border-[#2563EB] bg-[#2563EB] text-white hover:border-[#3B82F6] hover:bg-[#3B82F6] disabled:border-white/10 disabled:bg-white/10 disabled:text-neutral-500"
+                      : "border-primary bg-primary text-white hover:border-primary-light hover:bg-primary-light disabled:border-white/10 disabled:bg-white/10 disabled:text-neutral-500"
                   }`}
                 >
                   {saved ? "Saved!" : "Save Score to Tracker"}
@@ -2070,6 +2076,13 @@ export default function Page() {
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [nav, setNav] = useState(false);
+  const [studentName, setStudentName] = useState("");
+  const [greeting, setGreeting] = useState("Hello");
+  useEffect(() => {
+    const h = new Date().getHours();
+    setGreeting(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
+    setStudentName(localStorage.getItem("mobic_student_name") ?? "");
+  }, [showWelcome]);
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<string | null>(null);
@@ -2410,13 +2423,15 @@ export default function Page() {
         </button>
       </div>
 
-      <nav aria-label="Main" className="space-y-1 px-5 pb-4">
+      <nav aria-label="Main" className="space-y-0.5 px-4 pb-4">
+        <div className="px-3 pb-1 pt-1 text-xs font-semibold text-[color:var(--m-faint)]">Learn</div>
         <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={16} />}>
           Chat
         </NavItem>
         <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={16} />} accent>
           Exam Papers
         </NavItem>
+        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Practise</div>
         <NavItem active={view === "blitz"} onClick={() => goView("blitz")} icon={<span className="text-xs font-bold">⚡</span>} accent>
           Speed Blitz
         </NavItem>
@@ -2431,7 +2446,7 @@ export default function Page() {
         </NavItem>
       </nav>
 
-      <div className="flex-1 space-y-6 overflow-y-auto px-5 pb-6">
+      <div className="flex-1 space-y-6 overflow-y-auto border-t border-[color:var(--m-divider)] px-5 py-5">
         <div>
           <Label>Subject</Label>
           <div className="flex flex-wrap gap-2">
@@ -2463,7 +2478,7 @@ export default function Page() {
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Recent chats</div>
+            <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>
             <button
               onClick={newChat}
               className="text-[11px] text-[color:var(--m-faint)] hover:text-[color:var(--m-muted)]"
@@ -2480,7 +2495,7 @@ export default function Page() {
                   <button
                     onClick={() => openChat(c)}
                     className={`w-full rounded-lg border px-3 py-2 pr-8 text-left transition ${
-                      c.id === activeId ? "border-[#3B82F6]/50 bg-[#2563EB]/15" : "border-[color:var(--m-border)] hover:border-[color:var(--m-border-strong)]"
+                      c.id === activeId ? "border-primary-light/50 bg-primary/15" : "border-[color:var(--m-border)] hover:border-[color:var(--m-border-strong)]"
                     }`}
                   >
                     <div className="truncate text-[13px] text-[color:var(--m-text)]">{c.title}</div>
@@ -2506,7 +2521,7 @@ export default function Page() {
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-[color:var(--m-faint)]">Paper averages</div>
+            <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Paper averages</div>
             <button
               onClick={() => openHistory("all")}
               className="text-[11px] text-[color:var(--m-faint)] hover:text-[color:var(--m-muted)]"
@@ -2551,27 +2566,23 @@ export default function Page() {
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
 
       <main className="flex min-w-0 flex-1 flex-col" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[color:var(--m-divider)] px-3 print:hidden sm:gap-3 sm:px-4">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[color:var(--m-divider)] px-3 print:hidden sm:gap-3 sm:px-4">
           <button onClick={() => setNav(true)} className="text-[color:var(--m-muted)] md:hidden" aria-label="Open menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div role="tablist" aria-label="View" className="flex shrink-0 items-center gap-1 rounded-lg bg-[color:var(--m-surface)] p-0.5">
+          <div role="tablist" aria-label="View" className="flex shrink-0 items-center gap-1 rounded-xl bg-[color:var(--m-box)] p-1">
             {(["chat", "exam"] as View[]).map((v) => (
               <button
                 key={v}
                 role="tab"
                 aria-selected={view === v}
                 onClick={() => goView(v)}
-                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-3 py-1 text-xs transition ${
-                  v === "exam"
-                    ? view === v
-                      ? "border-[#2563EB] bg-[#2563EB] font-semibold text-white shadow-sm"
-                      : "border-[#3B82F6]/40 bg-[#2563EB]/15 font-semibold text-[color:var(--m-accent-text)] hover:border-[#3B82F6] hover:bg-[#2563EB]/25"
-                    : view === v
-                      ? "border-transparent bg-[color:var(--m-canvas)] font-medium text-[color:var(--m-text)] shadow-sm"
-                      : "border-transparent text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-[13px] transition ${
+                  view === v
+                    ? "border-transparent bg-primary font-semibold text-white shadow-sm"
+                    : "border-transparent font-medium text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
                 }`}
               >
                 {v === "exam" && <PaperIcon />}
@@ -2598,7 +2609,7 @@ export default function Page() {
           </div>
         </header>
 
-        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8">
+        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 [background:radial-gradient(60%_40%_at_50%_0%,rgb(var(--m-primary-rgb)/0.10),transparent)]">
           <div className={view === "exam" ? "" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
@@ -2637,65 +2648,76 @@ export default function Page() {
 
           <div className={`mx-auto max-w-3xl flex-col gap-7 ${view === "chat" ? "flex" : "hidden"} ${msgs.length === 0 ? "min-h-full justify-center" : ""}`}>
             {msgs.length === 0 && (
-              <div className="text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo.png" alt="Mobic AI" className="mx-auto mb-4 block h-12 w-auto border-0 bg-transparent object-contain" />
-                <h1 className="text-xl font-semibold tracking-tight">
-                  Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
-                </h1>
-                <p className="mt-1 text-sm text-[color:var(--m-muted)]">
-                  {SUBJECT_LABEL[subject]} · {SPEC[subject]}
-                </p>
-                <p className="mx-auto mt-3 max-w-md text-sm text-[color:var(--m-faint)]">
-                  Ask anything, paste an exam question, or send your answer to have it marked.
-                </p>
-                <div className="mx-auto mt-6 grid max-w-xl grid-cols-1 gap-2 min-[360px]:grid-cols-3 sm:gap-3">
+              <div>
+                <section className="graph-paper relative overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-6 sm:p-8">
+                  <div className="grid items-center gap-8 md:grid-cols-[1.3fr_1fr]">
+                    <div>
+                      <p className="text-sm font-medium text-[color:var(--m-accent-text)]">{SUBJECTS.find((x) => x.id === subject)?.label} · {year === 12 ? "Year 12 (AS)" : "Year 13"}</p>
+                      <h1 className="mt-2 text-4xl font-semibold leading-[1.05] text-[color:var(--m-heading)]">{greeting}{studentName ? `, ${studentName}` : ""}.</h1>
+                      <p className="mt-3 max-w-sm text-base leading-relaxed text-[color:var(--m-muted)]">
+                        Pick a question, snap a photo of your working, or build a paper. Every answer is marked against the mark scheme.
+                      </p>
+                      <div className="mt-6 flex flex-wrap gap-2.5">
+                        <button onClick={() => goView("exam")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 transition hover:bg-primary-light">
+                          <PaperIcon size={16} /> Build a practice paper
+                        </button>
+                        <button onClick={() => goView("flashcards")} className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--m-border-strong)] bg-[color:var(--m-canvas)]/60 px-4 py-2.5 text-sm font-semibold text-[color:var(--m-text)] transition hover:border-primary-light">
+                          <CardsIcon size={16} /> Revise with flashcards
+                        </button>
+                      </div>
+                    </div>
+                    {/* A marked answer: the one memorable moment on this screen. */}
+                    <figure aria-hidden className="relative hidden rotate-[1.5deg] rounded-md bg-white p-5 text-neutral-900 shadow-2xl shadow-black/30 md:block">
+                      <div className="flex items-baseline justify-between text-[11px] text-neutral-500">
+                        <span>Question 4</span><span className="font-semibold text-neutral-800">[3 marks]</span>
+                      </div>
+                      <p className="mt-2 text-[13px] leading-snug">Explain why the rate of reaction increases with temperature.</p>
+                      <div className="mt-3 space-y-2 text-[13px] leading-snug">
+                        <p className="relative pr-6">Particles have more kinetic energy<svg className="absolute -right-1 top-0 h-5 w-5 text-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path className="tick-draw" d="M4 13l5 5L20 6" /></svg></p>
+                        <p className="relative pr-6">so more collisions have energy ≥ E<sub>a</sub><svg className="absolute -right-1 top-0 h-5 w-5 text-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path className="tick-draw" d="M4 13l5 5L20 6" /></svg></p>
+                        <p className="relative pr-6 text-neutral-400 line-through decoration-mark/70">because they move faster</p>
+                      </div>
+                      <div className="absolute -bottom-4 -right-3 flex h-14 w-14 -rotate-6 items-center justify-center rounded-full border-[3px] border-mark bg-white font-display text-lg font-bold text-mark shadow-md">2/3</div>
+                    </figure>
+                  </div>
+                </section>
+
+                <div className="mb-3 mt-10 text-base font-semibold text-[color:var(--m-heading)]">Choose your subject</div>
+                <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
                   {SUBJECT_CARDS.map((c) => (
                     <button
                       key={c.id}
                       aria-pressed={subject === c.id}
                       onClick={() => chooseSubject(c.id)}
-                      className={`cursor-pointer rounded-2xl border px-2 py-3 text-center transition sm:py-4 ${
+                      className={`group cursor-pointer rounded-xl border p-4 text-left transition hover:border-primary-light/60 ${
                         subject === c.id
-                          ? "border-[#3B82F6] bg-[#2563EB]/15 ring-1 ring-[#3B82F6]"
-                          : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] hover:border-[#3B82F6]/50"
+                          ? "border-primary-light bg-primary/15 ring-1 ring-primary-light"
+                          : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] hover:border-primary-light/60"
                       }`}
                     >
-                      <span className="block text-[15px] font-semibold text-[color:var(--m-text)]">{c.name}</span>
-                      <span className="mt-1 block text-[11px] text-[color:var(--m-muted)]">{c.code}</span>
+                      <span className={`flex h-10 w-10 items-center justify-center rounded-lg font-display text-lg font-bold ${SUBJECT_TINT[c.id]}`} aria-hidden>{SUBJECT_EMOJI[c.id]}</span>
+                      <span className="mt-3 block text-[16px] font-semibold text-[color:var(--m-heading)]">{c.name}</span>
+                      <span className="mt-0.5 block text-xs text-[color:var(--m-muted)]">{c.code}</span>
                     </button>
                   ))}
                 </div>
-                <button
-                  onClick={() => goView("exam")}
-                  className="mx-auto mt-3 flex w-full max-w-xl cursor-pointer items-center gap-3 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left transition hover:border-[#3B82F6]/50"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B82F6]/40 bg-[#2563EB]/15 text-[color:var(--m-accent-text)]">
-                    <PaperIcon size={18} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-[color:var(--m-text)]">Practice Past-Paper Style Questions</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-[color:var(--m-muted)]">
-                      Build a custom 1–20 question AQA/Edexcel paper with mark schemes &amp; 2026 grade predictor
-                    </span>
-                  </span>
-                  <span aria-hidden className="shrink-0 text-lg text-[color:var(--m-accent-text)]">
-                    →
-                  </span>
-                </button>
-                <div className="mx-auto mt-4 grid max-w-xl gap-2">
+
+                <div className="mb-3 mt-10 flex items-center justify-between">
+                  <div className="text-base font-semibold text-[color:var(--m-heading)]">Try asking</div>
+                  <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
+                    </svg>
+                    Shuffle
+                  </button>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2">
                   {starters.map((s) => (
-                    <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-[#3B82F6]/50 hover:text-[color:var(--m-text)] disabled:opacity-40">
+                    <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3.5 text-left text-[14px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-primary-light/60 hover:text-[color:var(--m-text)] disabled:opacity-40">
                       {s}
                     </button>
                   ))}
                 </div>
-                <button onClick={() => setShuffle((n) => n + 1)} className="mt-4 inline-flex items-center gap-1.5 text-xs text-[color:var(--m-faint)] transition hover:text-[color:var(--m-text)]">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
-                  </svg>
-                  Shuffle prompts
-                </button>
               </div>
             )}
 
@@ -2703,7 +2725,7 @@ export default function Page() {
               <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
                 {m.role === "user" ? (
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] space-y-2 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3">
+                    <div className="max-w-[85%] space-y-2 rounded-xl rounded-br-sm bg-primary px-4 py-3 text-white shadow-md shadow-primary/20">
                       {!!m.images?.length && (
                         <div className="flex flex-wrap gap-2">
                           {m.images.map((u, i) => (
@@ -2712,7 +2734,7 @@ export default function Page() {
                           ))}
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap text-[17px] font-normal leading-relaxed text-[color:var(--m-text)]">{m.content}</div>
+                      <div className="whitespace-pre-wrap text-[16px] font-normal leading-relaxed text-white">{m.content}</div>
                     </div>
                   </div>
                 ) : m.data ? (
@@ -2736,18 +2758,18 @@ export default function Page() {
         </div>
 
         {view === "chat" && (
-          <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-3 print:hidden">
+          <div className="shrink-0 px-4 pb-4 pt-2 print:hidden">
             <div className="mx-auto max-w-3xl space-y-2.5">
               {error && <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">{error}</div>}
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[11px] uppercase tracking-wider text-[color:var(--m-faint)]">Marks</span>
+              <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]">
+                <span className="mr-1 shrink-0 text-[13px] font-semibold text-[color:var(--m-muted)]">Marks</span>
                 {[0, 1, 2, 3, 4, 5, 6].map((n) => (
                   <button
                     key={n}
                     onClick={() => setMarks(n)}
-                    className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                      marks === n ? "border-[#3B82F6]/50 bg-[#2563EB]/15 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-xs transition ${
+                      marks === n ? "border-primary-light/50 bg-primary/15 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
                     }`}
                   >
                     {n === 0 ? "Auto" : `${n}m`}
@@ -2778,7 +2800,7 @@ export default function Page() {
                 </div>
               )}
 
-              <div className="flex items-end gap-2 rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-2 transition-all duration-200 focus-within:border-[#2563EB]/70 focus-within:ring-4 focus-within:ring-[#2563EB]/20">
+              <div className="flex items-end gap-2 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-2 shadow-lg shadow-black/10 transition-all duration-200 focus-within:border-primary/70 focus-within:ring-4 focus-within:ring-primary/20">
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
                 <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -2797,16 +2819,16 @@ export default function Page() {
                       send();
                     }
                   }}
-                  rows={2}
+                  rows={1}
                   placeholder="Ask a question, paste an exam question, or add your answer to get it marked..."
                   className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
                 />
                 <button
                   onClick={() => send()}
                   disabled={loading || pending > 0 || !hasContent}
-                  className={`rounded-lg border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
+                  className={`rounded-xl border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
                     hasContent
-                      ? "border-[#2563EB] bg-[#2563EB] text-white hover:border-[#3B82F6] hover:bg-[#3B82F6]"
+                      ? "border-primary bg-primary text-white hover:border-primary-light hover:bg-primary-light"
                       : "border-[color:var(--m-border)] bg-[color:var(--m-btn)] text-[color:var(--m-btn-text)]"
                   }`}
                 >
