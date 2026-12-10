@@ -2807,7 +2807,7 @@ export default function Page() {
             />
           </div>
           {view === "blitz" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)]">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
               <BlitzGame
                 onAskAI={(p) => { goView("chat"); send(p); }}
                 onClose={() => goView("chat")}
@@ -2815,7 +2815,7 @@ export default function Page() {
             </div>
           )}
           {view === "chess" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)]">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
               <ChessRevisionGame
                 onAskAI={(p) => { goView("chat"); send(p); }}
                 onClose={() => goView("chat")}
@@ -2823,12 +2823,12 @@ export default function Page() {
             </div>
           )}
           {view === "flashcards" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)]">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
               <FlashcardsGame onClose={() => goView("chat")} />
             </div>
           )}
           {view === "practicals" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)]">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
               <RequiredPracticals onClose={() => goView("chat")} />
             </div>
           )}
