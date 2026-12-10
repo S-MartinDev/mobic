@@ -98,7 +98,7 @@ const C = {
   line2: "rgba(255,255,255,0.14)",
   text: "#F8FAFC",
   muted: "#94A3B8",
-  dim: "#64748B",
+  dim: "#8B9BB4",
   green: "#7FB59A",
   greenInk: "#A9D3BF",
   red: "#C9868F",
@@ -734,7 +734,7 @@ function btn(variant: "primary" | "ghost" | "danger" | "green" | "red" = "ghost"
     letterSpacing: "-.005em",
   };
   if (variant === "primary") {
-    Object.assign(base, { background: "#5B7BF0", color: "#FFFFFF", border: "1px solid #5B7BF0", fontWeight: 700, boxShadow: "0 4px 0 0 #3B55B8" });
+    Object.assign(base, { background: "#4560D8", color: "#FFFFFF", border: "1px solid #4560D8", fontWeight: 700, boxShadow: "0 4px 0 0 #2C3F9E" });
   } else if (variant === "danger") {
     Object.assign(base, { background: "transparent", color: C.redInk, border: "1px solid rgba(201,134,143,.28)" });
   } else if (variant === "green") {
@@ -972,6 +972,14 @@ function FlipCard({
       <div
         onClick={onFlip}
         role="button"
+        tabIndex={0}
+        aria-pressed={flipped}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onFlip();
+          }
+        }}
         aria-label="Flip flashcard"
         style={{
           position: "relative",
@@ -2252,7 +2260,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
         .mfc-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: none !important; }
         .mfc-btn:disabled { cursor: not-allowed; }
         .mfc-input:focus { border-color: rgba(255,255,255,0.28) !important; }
-        .mfc-input::placeholder { color: #4B5568; }
+        .mfc-input::placeholder { color: #8B9BB4; }
         .mfc-math .katex-display { margin: .6em 0; overflow-x: auto; overflow-y: hidden; }
         .mfc-math .katex { font-size: 1.08em; }
         .mfc-math .katex-error { color: inherit !important; }

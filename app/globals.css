@@ -36,7 +36,15 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
 @keyframes tick-draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
 .tick-draw { stroke-dasharray: 40; animation: tick-draw .6s .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .tick-draw { animation: none; } }
-:focus-visible { outline: 2px solid #FFD84D; outline-offset: 2px; }
+/* Focus ring (WCAG 2.4.7 / 1.4.11): dark-blue on light surfaces (8:1), yellow on dark ones (13:1).
+   !important so it also beats the inline `outline: none` used by a few form fields. */
+:focus-visible:not([tabindex="-1"]) { outline: 3px solid #1E40AF !important; outline-offset: 2px !important; box-shadow: 0 0 0 2px #fff; }
+[data-theme="dark"] :focus-visible:not([tabindex="-1"]),
+[data-focus="dark"] :focus-visible:not([tabindex="-1"]),
+[data-mobic-welcome] :focus-visible { outline-color: #FFD84D !important; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
 
 /* chunky "pressable" primary button */
 .btn-chunk {

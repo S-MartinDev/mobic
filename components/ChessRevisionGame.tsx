@@ -155,7 +155,7 @@ const C = {
   borderStrong: "rgba(255,255,255,0.22)",
   text: "#F8FAFC",
   muted: "#94A3B8",
-  faint: "#64748B",
+  faint: "#8B9BB4",
   positive: "#8FBF9F",
   negative: "#E09090",
 };
@@ -1350,7 +1350,7 @@ function pieceBody(type: PieceSymbol, detail: string): ReactNode {
 
 function ChessPiece({ type, color, silhouette = false }: { type: PieceSymbol; color: Color; silhouette?: boolean }) {
   const white = color === "w";
-  const flat = white ? "#CBD5E1" : "#64748B";
+  const flat = white ? "#CBD5E1" : "#8B9BB4";
   const fill = silhouette ? flat : white ? "#F9F9F6" : "#3A3936";
   const stroke = silhouette ? flat : white ? "#33322E" : "#141413";
   const detail = silhouette ? "#141E3D" : white ? "#33322E" : "#D6D3C8";
@@ -1597,10 +1597,10 @@ function Board({
                   />
                 )}
                 {displayCol === 0 && (
-                  <span style={{ ...coordStyle, top: 3, left: 3, color: labelColor }}>{8 - r}</span>
+                  <span aria-hidden="true" style={{ ...coordStyle, top: 3, left: 3, color: labelColor }}>{8 - r}</span>
                 )}
                 {displayRow === 7 && (
-                  <span style={{ ...coordStyle, bottom: 2, right: 3, color: labelColor }}>{FILES[c]}</span>
+                  <span aria-hidden="true" style={{ ...coordStyle, bottom: 2, right: 3, color: labelColor }}>{FILES[c]}</span>
                 )}
                 {piece && (
                   <span
@@ -1712,10 +1712,10 @@ const buttonStyle: CSSProperties = {
 const primaryButtonStyle: CSSProperties = {
   padding: "12px 24px",
   borderRadius: 14,
-  border: "1px solid #5B7BF0",
-  background: "#5B7BF0",
+  border: "1px solid #4560D8",
+  background: "#4560D8",
   color: "#FFFFFF",
-  boxShadow: "0 4px 0 0 #3B55B8",
+  boxShadow: "0 4px 0 0 #2C3F9E",
   fontSize: 15,
   fontWeight: 700,
   cursor: "pointer",

@@ -238,7 +238,7 @@ const CONTACTS: Contact[] = [
 const THEMES: Record<Theme, Record<string, string>> = {
   dark: {
     colorScheme: "dark",
-    "--m-primary-rgb": "91 123 240",
+    "--m-primary-rgb": "69 96 216",
     "--m-primary-light-rgb": "122 146 240",
     "--m-canvas": "#0B1226",
     "--m-sidebar": "#0E1630",
@@ -835,9 +835,9 @@ const tutorText = (d: ReplyData): string => {
 /* ---------- Home dashboard ---------- */
 
 const SUBJECT_THEME: Record<Subject, { ring: string; soft: string; text: string; btn: string; glyph: string }> = {
-  "aqa-biology": { ring: "#10B981", soft: "bg-emerald-500/15", text: "text-emerald-500", btn: "bg-emerald-500 shadow-[0_4px_0_0_#047857] hover:bg-emerald-400", glyph: "B" },
-  "aqa-chemistry": { ring: "#F59E0B", soft: "bg-amber-500/15", text: "text-amber-500", btn: "bg-amber-500 shadow-[0_4px_0_0_#B45309] hover:bg-amber-400", glyph: "Ch" },
-  "edexcel-maths": { ring: "#0EA5E9", soft: "bg-sky-500/15", text: "text-sky-500", btn: "bg-sky-500 shadow-[0_4px_0_0_#0369A1] hover:bg-sky-400", glyph: "∑" },
+  "aqa-biology": { ring: "#10B981", soft: "bg-emerald-500/15", text: "text-emerald-500", btn: "bg-emerald-700 shadow-[0_4px_0_0_#064E3B] hover:bg-emerald-600", glyph: "B" },
+  "aqa-chemistry": { ring: "#F59E0B", soft: "bg-amber-500/15", text: "text-amber-500", btn: "bg-amber-700 shadow-[0_4px_0_0_#78350F] hover:bg-amber-600", glyph: "Ch" },
+  "edexcel-maths": { ring: "#0EA5E9", soft: "bg-sky-500/15", text: "text-sky-500", btn: "bg-sky-700 shadow-[0_4px_0_0_#0C4A6E] hover:bg-sky-600", glyph: "∑" },
 };
 
 const Ring = ({ pct, color, size = 76, children }: { pct: number; color: string; size?: number; children?: ReactNode }) => {
@@ -861,11 +861,11 @@ const FlameIcon = ({ size = 20 }: { size?: number }) => (
 );
 
 const TILE_STYLE = {
-  paper: "bg-violet-500 shadow-[0_5px_0_0_#6D28D9] hover:bg-violet-400",
-  blitz: "bg-rose-500 shadow-[0_5px_0_0_#BE123C] hover:bg-rose-400",
-  cards: "bg-teal-500 shadow-[0_5px_0_0_#0F766E] hover:bg-teal-400",
+  paper: "bg-violet-600 shadow-[0_5px_0_0_#4C1D95] hover:bg-violet-500",
+  blitz: "bg-rose-600 shadow-[0_5px_0_0_#881337] hover:bg-rose-500",
+  cards: "bg-teal-700 shadow-[0_5px_0_0_#134E4A] hover:bg-teal-600",
   chess: "bg-slate-600 shadow-[0_5px_0_0_#1E293B] hover:bg-slate-500",
-  lab: "bg-fuchsia-500 shadow-[0_5px_0_0_#A21CAF] hover:bg-fuchsia-400",
+  lab: "bg-fuchsia-700 shadow-[0_5px_0_0_#701A75] hover:bg-fuchsia-600",
 } as const;
 
 function Dashboard({
@@ -979,7 +979,7 @@ function Dashboard({
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">{t.icon}</span>
               <span>
                 <span className="block font-display text-[15px] font-bold leading-tight">{t.label}</span>
-                <span className="mt-0.5 block text-xs text-white/80">{t.hint}</span>
+                <span className="mt-0.5 block text-xs text-white">{t.hint}</span>
               </span>
             </button>
           ))}
@@ -995,7 +995,7 @@ function Dashboard({
 const Brand = ({ theme }: { theme: Theme }) => (
   <>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/logo.png" alt="Mobic AI" className="h-7 w-auto border-0 bg-transparent object-contain" />
+    <img src="/logo.png" alt="" className="h-7 w-auto border-0 bg-transparent object-contain" />
     <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" ? "bg-white/15" : "bg-gray-300"}`} />
     <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
       Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
@@ -1160,7 +1160,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
         <div className="overflow-hidden rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)]">
           <div className="flex items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3">
             <span className="font-display text-[15px] font-semibold text-[color:var(--m-heading)]">Mark scheme</span>
-            <span className="rounded-full bg-mark/15 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-mark">{markScheme.length} marking points</span>
+            <span className="rounded-full bg-mark/15 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[color:var(--m-error-text)]">{markScheme.length} marking points</span>
           </div>
           <ul className="divide-y divide-[color:var(--m-divider)]">
             {markScheme.map((p, i) => (
@@ -1212,6 +1212,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
 const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick: () => void; children: ReactNode; className?: string }) => (
   <button
     onClick={onClick}
+    aria-pressed={on}
     className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition ${
       on ? "border-primary-light/60 bg-primary/20 text-[color:var(--m-heading)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
     } ${className}`}
@@ -1943,7 +1944,7 @@ function ExamView({
     <div className="mx-auto max-w-3xl space-y-8">
       <div className="space-y-5 print:hidden">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Exam Papers</h2>
+          <h1 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Exam Papers</h1>
           <p className="mt-1 text-sm text-[color:var(--m-muted)]">
             {SUBJECT_LABEL[subject]} · {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
           </p>
@@ -2583,6 +2584,28 @@ export default function Page() {
   };
 
   const showLoading = loading && loadingId === activeId;
+  /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
+  const gameOpen = view === "blitz" || view === "chess" || view === "flashcards" || view === "practicals";
+  const covered = gameOpen || settingsOpen || !!historyOpen || showWelcome;
+
+  /** Remember what had focus before a modal opened, and give it back when the modal closes (WCAG 2.4.3). */
+  const lastFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const onIn = (e: FocusEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && !t.closest("[role=dialog],[data-focus],[data-mobic-welcome]")) lastFocus.current = t;
+    };
+    document.addEventListener("focusin", onIn);
+    return () => document.removeEventListener("focusin", onIn);
+  }, []);
+  const wasCovered = useRef(false);
+  useEffect(() => {
+    if (wasCovered.current && !covered) {
+      const el = lastFocus.current;
+      if (el && el.isConnected) requestAnimationFrame(() => el.focus());
+    }
+    wasCovered.current = covered;
+  }, [covered]);
 
   /** Consecutive days (ending today or yesterday) with a saved paper or chat. */
   const streak = useMemo(() => {
@@ -2600,6 +2623,7 @@ export default function Page() {
 
   const sidebar = (
     <aside
+      inert={covered}
       className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 print:hidden ${
         nav ? "translate-x-0" : "-translate-x-full"
       }`}
@@ -2668,7 +2692,7 @@ export default function Page() {
             <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>
             <button
               onClick={newChat}
-              className="text-[11px] text-[color:var(--m-faint)] hover:text-[color:var(--m-muted)]"
+              className="min-h-6 px-1 text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
             >
               New chat
             </button>
@@ -2694,7 +2718,7 @@ export default function Page() {
                   <button
                     onClick={() => deleteChat(c.id)}
                     aria-label="Delete chat"
-                    className="absolute right-1.5 top-1.5 rounded p-1 text-[color:var(--m-faint)] transition hover:text-[color:var(--m-text)] focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                    className="absolute right-1 top-1 rounded p-1.5 text-[color:var(--m-faint)] transition hover:text-[color:var(--m-text)] focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                       <path d="M6 6l12 12M18 6 6 18" />
@@ -2711,7 +2735,7 @@ export default function Page() {
             <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Paper averages</div>
             <button
               onClick={() => openHistory("all")}
-              className="text-[11px] text-[color:var(--m-faint)] hover:text-[color:var(--m-muted)]"
+              className="min-h-6 px-1 text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
             >
               View History
             </button>
@@ -2721,7 +2745,6 @@ export default function Page() {
               <button
                 key={s.id}
                 onClick={() => openHistory(s.id)}
-                aria-label={`${s.label} paper history`}
                 className="w-full cursor-pointer space-y-1.5 rounded-lg px-2 py-2 text-left transition hover:bg-[color:var(--m-surface)]"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
@@ -2749,22 +2772,24 @@ export default function Page() {
   return (
     <div data-mobic data-theme={theme} style={THEMES[theme] as CSSProperties} className="flex h-dvh bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
       <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-[#1E40AF] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
+        Skip to main content
+      </a>
       {sidebar}
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
 
-      <main className="flex min-w-0 flex-1 flex-col" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
+      <main id="main" tabIndex={-1} inert={covered} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[color:var(--m-divider)] px-3 print:hidden sm:gap-3 sm:px-4">
           <button onClick={() => setNav(true)} className="text-[color:var(--m-muted)] md:hidden" aria-label="Open menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div role="tablist" aria-label="View" className="flex shrink-0 items-center gap-1 rounded-xl bg-[color:var(--m-box)] p-1">
+          <div role="group" aria-label="View" className="flex shrink-0 items-center gap-1 rounded-xl bg-[color:var(--m-box)] p-1">
             {(["chat", "exam"] as View[]).map((v) => (
               <button
                 key={v}
-                role="tab"
-                aria-selected={view === v}
+                aria-current={view === v ? "page" : undefined}
                 onClick={() => goView(v)}
                 className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-[13px] transition ${
                   view === v
@@ -2782,7 +2807,7 @@ export default function Page() {
             {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <button onClick={newChat} className="whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-2 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] sm:px-3">
+            <button onClick={newChat} className="whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-2 py-1 text-xs max-[379px]:hidden text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] sm:px-3">
               New chat
             </button>
             <button
@@ -2806,33 +2831,6 @@ export default function Page() {
               onSavePaper={(r) => setPapers((p) => [r, ...p])}
             />
           </div>
-          {view === "blitz" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
-              <BlitzGame
-                onAskAI={(p) => { goView("chat"); send(p); }}
-                onClose={() => goView("chat")}
-              />
-            </div>
-          )}
-          {view === "chess" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
-              <ChessRevisionGame
-                onAskAI={(p) => { goView("chat"); send(p); }}
-                onClose={() => goView("chat")}
-              />
-            </div>
-          )}
-          {view === "flashcards" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
-              <FlashcardsGame onClose={() => goView("chat")} />
-            </div>
-          )}
-          {view === "practicals" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
-              <RequiredPracticals onClose={() => goView("chat")} />
-            </div>
-          )}
-
           <div className={`mx-auto flex-col gap-7 ${msgs.length === 0 ? "max-w-4xl" : "max-w-3xl"} ${view === "chat" ? "flex" : "hidden"}`}>
             {msgs.length === 0 && (
               <div className="space-y-8">
@@ -2870,6 +2868,8 @@ export default function Page() {
                 </section>
               </div>
             )}
+
+            {msgs.length > 0 && <h1 className="sr-only">Conversation</h1>}
 
             {msgs.map((m) => (
               <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
@@ -2918,6 +2918,7 @@ export default function Page() {
                   <button
                     key={n}
                     onClick={() => setMarks(n)}
+                    aria-pressed={marks === n}
                     className={`shrink-0 rounded-full border px-2.5 py-1 text-xs transition ${
                       marks === n ? "border-primary-light/50 bg-primary/15 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
                     }`}
@@ -2970,6 +2971,7 @@ export default function Page() {
                     }
                   }}
                   rows={1}
+                  aria-label="Your question or answer"
                   placeholder="Ask a question, paste an exam question, or add your answer to get it marked..."
                   className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
                 />
@@ -2989,7 +2991,7 @@ export default function Page() {
           </div>
         )}
       </main>
-      <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
+      <nav aria-label="Quick navigation" inert={covered} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
         {([
           ["chat", "Home", <ChatIcon key="c" size={20} />],
           ["exam", "Papers", <PaperIcon key="p" size={20} />],
@@ -3006,6 +3008,32 @@ export default function Page() {
           More
         </button>
       </nav>
+      {view === "blitz" && (
+        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
+          <BlitzGame
+            onAskAI={(p) => { goView("chat"); send(p); }}
+            onClose={() => goView("chat")}
+          />
+        </div>
+      )}
+      {view === "chess" && (
+        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
+          <ChessRevisionGame
+            onAskAI={(p) => { goView("chat"); send(p); }}
+            onClose={() => goView("chat")}
+          />
+        </div>
+      )}
+      {view === "flashcards" && (
+        <div data-focus="dark" role="region" aria-label="Flashcards" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
+          <FlashcardsGame onClose={() => goView("chat")} />
+        </div>
+      )}
+      {view === "practicals" && (
+        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
+          <RequiredPracticals onClose={() => goView("chat")} />
+        </div>
+      )}
       {settingsOpen && <SettingsModal theme={theme} onTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
       {historyOpen && (
         <HistoryModal
