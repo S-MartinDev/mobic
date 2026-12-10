@@ -18,6 +18,10 @@ import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
 import { BIOLOGY_BANK, type ExamQuestion } from "../data/biologybank";
 import { CHEMISTRY_BANK } from "../data/chemistrybank";
 import { MATHS_BANK } from "../data/mathsbank";
+import { PHYSICS_BANK } from "../data/physicsbank";
+import { FURTHER_MATHS_BANK } from "../data/furthermathsbank";
+import { COMPUTER_SCIENCE_BANK } from "../data/computersciencebank";
+import { ECONOMICS_BANK } from "../data/economicsbank";
 import BlitzGame from "@/components/BlitzGame";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
@@ -56,16 +60,28 @@ const SUBJECTS: { id: Subject; label: string }[] = [
   { id: "aqa-biology", label: "Biology" },
   { id: "aqa-chemistry", label: "Chemistry" },
   { id: "edexcel-maths", label: "Maths" },
+  { id: "aqa-physics", label: "Physics" },
+  { id: "edexcel-further-maths", label: "Further Maths" },
+  { id: "ocr-computer-science", label: "Computer Science" },
+  { id: "edexcel-economics", label: "Economics" },
 ];
 const SPEC: Record<Subject, string> = {
   "aqa-biology": "AQA Specification",
   "aqa-chemistry": "AQA Specification",
   "edexcel-maths": "Edexcel Specification",
+  "aqa-physics": "AQA Specification",
+  "edexcel-further-maths": "Edexcel Specification",
+  "ocr-computer-science": "OCR Specification",
+  "edexcel-economics": "Edexcel Specification",
 };
 const BANKS: Record<Subject, readonly ExamQuestion[]> = {
   "aqa-biology": BIOLOGY_BANK,
   "aqa-chemistry": CHEMISTRY_BANK,
   "edexcel-maths": MATHS_BANK,
+  "aqa-physics": PHYSICS_BANK,
+  "edexcel-further-maths": FURTHER_MATHS_BANK,
+  "ocr-computer-science": COMPUTER_SCIENCE_BANK,
+  "edexcel-economics": ECONOMICS_BANK,
 };
 /** The three written papers of AQA A-Level Chemistry (7405). */
 const CHEM_PAPERS: ChemPaper[] = ["Paper 1", "Paper 2", "Paper 3"];
@@ -74,12 +90,21 @@ const EXAM_TITLE: Record<Subject, Record<Year, string>> = {
   "aqa-biology": { 12: "AQA AS BIOLOGY (7401)", 13: "AQA A-LEVEL BIOLOGY (7402)" },
   "aqa-chemistry": { 12: "AQA AS CHEMISTRY (7404)", 13: "AQA A-LEVEL CHEMISTRY (7405)" },
   "edexcel-maths": { 12: "EDEXCEL AS MATHEMATICS (8MA0)", 13: "EDEXCEL A-LEVEL MATHEMATICS (9MA0)" },
+  "aqa-physics": { 12: "AQA AS PHYSICS (7407)", 13: "AQA A-LEVEL PHYSICS (7408)" },
+  "edexcel-further-maths": { 12: "EDEXCEL AS FURTHER MATHEMATICS (8FM0)", 13: "EDEXCEL A-LEVEL FURTHER MATHEMATICS (9FM0)" },
+  "ocr-computer-science": { 12: "OCR AS COMPUTER SCIENCE (H046)", 13: "OCR A-LEVEL COMPUTER SCIENCE (H446)" },
+  "edexcel-economics": { 12: "EDEXCEL AS ECONOMICS A (8EC0)", 13: "EDEXCEL A-LEVEL ECONOMICS A (9EC0)" },
 };
 /** June 2026 qualification boundaries (minimum % for each grade, highest first). */
 const BOUNDARIES: Record<Subject, [string, number][]> = {
   "aqa-biology": [["A*", 76.5], ["A", 66.9], ["B", 56.2], ["C", 45.4], ["D", 34.6], ["E", 24.2]],
   "aqa-chemistry": [["A*", 78.0], ["A", 66.3], ["B", 54.0], ["C", 42.0], ["D", 30.3], ["E", 18.7]],
   "edexcel-maths": [["A*", 84.3], ["A", 69.3], ["B", 56.3], ["C", 43.3], ["D", 30.7], ["E", 18.0]],
+  // ESTIMATES: placeholders for the four newer subjects. Replace with the official boundaries before relying on the predictor.
+  "aqa-physics": [["A*", 76.0], ["A", 63.0], ["B", 52.0], ["C", 41.0], ["D", 30.0], ["E", 20.0]],
+  "edexcel-further-maths": [["A*", 78.0], ["A", 63.0], ["B", 50.0], ["C", 38.0], ["D", 27.0], ["E", 17.0]],
+  "ocr-computer-science": [["A*", 72.0], ["A", 61.0], ["B", 51.0], ["C", 41.0], ["D", 31.0], ["E", 21.0]],
+  "edexcel-economics": [["A*", 77.0], ["A", 64.0], ["B", 52.0], ["C", 40.0], ["D", 29.0], ["E", 18.0]],
 };
 const gradeFor = (subject: Subject, pct: number) =>
   BOUNDARIES[subject].find(([, min]) => pct >= min)?.[0] ?? "U";
@@ -95,8 +120,79 @@ const GRADE_STYLE: Record<string, string> = {
   U: "bg-red-950/90 text-red-300 border-red-800/80",
 };
 
+const MORE_PROMPTS: Record<"aqa-physics" | "edexcel-further-maths" | "ocr-computer-science" | "edexcel-economics", string[]> = {
+  "aqa-physics": [
+    "Explain why a geostationary satellite stays above the same point on Earth",
+    "Explain the photoelectric effect and why intensity does not change the maximum kinetic energy",
+    "Give me a 6 mark question on stationary waves",
+    "Why does a capacitor discharge exponentially? Explain the time constant",
+    "Explain nuclear fission and fusion using binding energy per nucleon",
+    "How do I calculate percentage uncertainty and use a graph's gradient in a practical?",
+    "Explain Kirchhoff's laws using conservation of energy and charge",
+    "Teach me circular motion and centripetal force with a worked example",
+    "Test me on the graphs of displacement, velocity and acceleration in SHM",
+    "Explain the Young modulus and what a stress-strain graph shows",
+    "Explain resonance and damping with a real-world example",
+    "Explain how the Hubble constant gives an estimate of the age of the universe",
+    "Help me with the internal resistance practical and how to plot the graph",
+    "Compare transverse and longitudinal waves and how polarisation shows the difference",
+    "Explain the first law of thermodynamics and the ideal gas equation",
+  ],
+  "edexcel-further-maths": [
+    "Teach me proof by induction with a divisibility example",
+    "Explain De Moivre's theorem and how to find the nth roots of a complex number",
+    "How do I find the inverse of a 3x3 matrix?",
+    "Explain how to find a volume of revolution about the y-axis",
+    "Teach me integrating factors for first-order differential equations",
+    "Give me a 9 mark question on second-order differential equations",
+    "Explain hyperbolic functions and their logarithmic forms",
+    "How do I find the area enclosed by a polar curve?",
+    "Explain the method of differences with a worked example",
+    "Teach me the vector and Cartesian equations of a plane",
+    "Explain Maclaurin series and how to find the first three terms",
+    "When is a Poisson distribution a good model, and how do I use it?",
+    "Walk me through a chi-squared goodness of fit test step by step",
+    "Explain Dijkstra's algorithm with a worked example",
+    "Give me a 6 mark question on collisions and the coefficient of restitution",
+  ],
+  "ocr-computer-science": [
+    "Explain the fetch-decode-execute cycle and the role of each register",
+    "Explain the difference between a compiler, an interpreter and an assembler",
+    "Teach me how to trace a recursive function",
+    "Explain Big O notation with examples of O(n), O(log n) and O(n squared)",
+    "How does a hash table work and what is a collision?",
+    "Explain Dijkstra's algorithm step by step",
+    "Teach me object-oriented programming: classes, inheritance and polymorphism",
+    "Explain two's complement and how to convert between binary, denary and hex",
+    "Explain how TCP/IP and packet switching work",
+    "Write SQL to join two tables and explain primary and foreign keys",
+    "Explain how a binary tree stores and searches data",
+    "Give me a 9 mark question on the ethical impact of artificial intelligence",
+    "Explain the difference between a stack and a queue with real examples",
+    "How does public-key (asymmetric) encryption work?",
+    "Help me plan my programming project for H446",
+  ],
+  "edexcel-economics": [
+    "Explain price elasticity of demand and why it matters to firms",
+    "Explain how a negative externality of production leads to market failure",
+    "Teach me the circular flow of income and the multiplier",
+    "Evaluate the effectiveness of monetary policy in reducing inflation",
+    "Give me a 12 mark question on fiscal policy",
+    "Explain the difference between demand-pull and cost-push inflation",
+    "How do I structure a 25 mark evaluation essay?",
+    "Explain how a monopoly differs from perfect competition",
+    "Explain comparative advantage with a numerical example",
+    "What are the arguments for and against a national minimum wage?",
+    "Explain the causes and consequences of a current account deficit",
+    "Explain how changes in the exchange rate affect the economy",
+    "Explain how supply-side policies can improve long-run economic growth",
+    "Help me analyse a data response extract on inflation",
+    "Explain how competition policy protects consumers",
+  ],
+};
 /** 30 starter prompts per subject (Year 12 and Year 13); four are sampled at a time. */
 const PROMPT_BANK: Record<Subject, string[]> = {
+  ...MORE_PROMPTS,
   "aqa-biology": [
     "Explain how the structure of a mitochondrion relates to ATP production",
     "Compare competitive and non-competitive inhibition",
@@ -214,16 +310,24 @@ const MAX_IMAGES = 4;
 const MAX_IMAGE_SIDE = 1280;
 const JPEG_QUALITY = 0.8;
 
-const SUBJECT_EMOJI: Record<Subject, string> = { "aqa-biology": "B", "aqa-chemistry": "Ch", "edexcel-maths": "∑" };
+const SUBJECT_EMOJI: Record<Subject, string> = { "aqa-biology": "B", "aqa-chemistry": "Ch", "edexcel-maths": "∑", "aqa-physics": "Φ", "edexcel-further-maths": "∫", "ocr-computer-science": "</>", "edexcel-economics": "£" };
 const SUBJECT_TINT: Record<Subject, string> = {
   "aqa-biology": "bg-emerald-500/15 text-emerald-500",
   "aqa-chemistry": "bg-amber-500/15 text-amber-500",
   "edexcel-maths": "bg-sky-500/15 font-bold text-sky-500",
+  "aqa-physics": "bg-fuchsia-500/15 text-fuchsia-700",
+  "edexcel-further-maths": "bg-blue-500/15 text-blue-700",
+  "ocr-computer-science": "bg-teal-500/15 text-teal-700",
+  "edexcel-economics": "bg-rose-500/15 text-rose-700",
 };
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
   { id: "aqa-biology", name: "Biology", code: "AQA 7402" },
   { id: "aqa-chemistry", name: "Chemistry", code: "AQA 7405" },
   { id: "edexcel-maths", name: "Maths", code: "Edexcel 9MA0" },
+  { id: "aqa-physics", name: "Physics", code: "AQA 7408" },
+  { id: "edexcel-further-maths", name: "Further Maths", code: "Edexcel 9FM0" },
+  { id: "ocr-computer-science", name: "Computer Science", code: "OCR H446" },
+  { id: "edexcel-economics", name: "Economics", code: "Edexcel 9EC0" },
 ];
 
 type Contact = { label: string; value: string; href: string; external?: boolean };
@@ -838,6 +942,10 @@ const SUBJECT_THEME: Record<Subject, { ring: string; soft: string; text: string;
   "aqa-biology": { ring: "#10B981", soft: "bg-emerald-500/15", text: "text-emerald-500", btn: "bg-emerald-700 shadow-[0_4px_0_0_#064E3B] hover:bg-emerald-600", glyph: "B" },
   "aqa-chemistry": { ring: "#F59E0B", soft: "bg-amber-500/15", text: "text-amber-500", btn: "bg-amber-700 shadow-[0_4px_0_0_#78350F] hover:bg-amber-600", glyph: "Ch" },
   "edexcel-maths": { ring: "#0EA5E9", soft: "bg-sky-500/15", text: "text-sky-500", btn: "bg-sky-700 shadow-[0_4px_0_0_#0C4A6E] hover:bg-sky-600", glyph: "∑" },
+  "aqa-physics": { ring: "#C026D3", soft: "bg-fuchsia-500/15", text: "text-fuchsia-700", btn: "bg-fuchsia-700 shadow-[0_4px_0_0_#4A044E] hover:bg-fuchsia-600", glyph: "Φ" },
+  "edexcel-further-maths": { ring: "#2563EB", soft: "bg-blue-500/15", text: "text-blue-700", btn: "bg-blue-700 shadow-[0_4px_0_0_#1E3A8A] hover:bg-blue-600", glyph: "∫" },
+  "ocr-computer-science": { ring: "#14B8A6", soft: "bg-teal-500/15", text: "text-teal-700", btn: "bg-teal-700 shadow-[0_4px_0_0_#134E4A] hover:bg-teal-600", glyph: "</>" },
+  "edexcel-economics": { ring: "#F43F5E", soft: "bg-rose-500/15", text: "text-rose-700", btn: "bg-rose-700 shadow-[0_4px_0_0_#4C0519] hover:bg-rose-600", glyph: "£" },
 };
 
 const Ring = ({ pct, color, size = 76, children }: { pct: number; color: string; size?: number; children?: ReactNode }) => {
@@ -945,7 +1053,7 @@ function Dashboard({
           <h2 id="subj-h" className="text-xl font-bold text-[color:var(--m-heading)]">Your subjects</h2>
           {overall !== null && best && <p className="text-sm text-[color:var(--m-muted)]">Best so far: <span className="font-semibold text-[color:var(--m-text)]">{best.label} {best.grade}</span></p>}
         </div>
-        <div className="grid gap-3 min-[560px]:grid-cols-3">
+        <div className="grid gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3">
           {stats.map((st) => {
             const th = SUBJECT_THEME[st.id];
             const card = SUBJECT_CARDS.find((c) => c.id === st.id)!;

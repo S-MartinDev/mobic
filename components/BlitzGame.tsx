@@ -29,7 +29,7 @@ export interface BlitzGameProps {
 
 /* ---------- Types and constants ---------- */
 
-type SceneKey = "biology" | "chemistry" | "mathematics";
+type SceneKey = "biology" | "chemistry" | "mathematics" | "physics" | "furthermaths" | "computerscience" | "economics";
 type BackdropKey = SceneKey | "day" | "night";
 type Mode = "sprint" | "sudden";
 type Screen = "lobby" | "countdown" | "playing" | "results";
@@ -130,7 +130,7 @@ interface BestRecord {
 type Records = Record<SceneKey, Record<Mode, BestRecord>>;
 type Palette = Record<string, string>;
 
-const SCENES: readonly SceneKey[] = ["biology", "chemistry", "mathematics"];
+const SCENES: readonly SceneKey[] = ["biology", "chemistry", "mathematics", "physics", "furthermaths", "computerscience", "economics"];
 const MODES: readonly Mode[] = ["sprint", "sudden"];
 const RECORDS_KEY = "mobic_blitz_records_v1";
 const MUTED_KEY = "mobic_blitz_muted";
@@ -176,6 +176,10 @@ const ARENA_PANEL: Record<SceneKey, string> = {
   biology: "bg-gradient-to-b from-sky-950/95 via-slate-950/[0.96] to-emerald-950/95 border-emerald-400/50",
   chemistry: "bg-gradient-to-b from-blue-950/95 via-slate-950/[0.96] to-indigo-950/95 border-cyan-400/50",
   mathematics: "bg-gradient-to-b from-zinc-900/[0.96] via-neutral-950/[0.98] to-black/[0.98] border-amber-400/50",
+  physics: "bg-gradient-to-b from-fuchsia-950/95 via-slate-950/[0.96] to-indigo-950/95 border-fuchsia-400/50",
+  furthermaths: "bg-gradient-to-b from-blue-950/95 via-slate-950/[0.96] to-slate-950/[0.98] border-blue-400/50",
+  computerscience: "bg-gradient-to-b from-teal-950/95 via-slate-950/[0.96] to-slate-950/[0.98] border-teal-400/50",
+  economics: "bg-gradient-to-b from-rose-950/95 via-slate-950/[0.96] to-slate-950/[0.98] border-rose-400/50",
 };
 
 // Bright red selection outline, applied as inline style so no class can override it.
@@ -192,6 +196,10 @@ const ARENA_FADE: Record<SceneKey, string> = {
   biology: "rgba(4,34,48,0.94)",
   chemistry: "rgba(6,12,38,0.94)",
   mathematics: "rgba(8,8,10,0.94)",
+  physics: "rgba(30,8,40,0.94)",
+  furthermaths: "rgba(6,12,38,0.94)",
+  computerscience: "rgba(4,34,36,0.94)",
+  economics: "rgba(40,8,16,0.94)",
 };
 
 /* ---------- Question bank adapter ---------- */
@@ -202,9 +210,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function classifyScene(value: string): SceneKey | null {
   const lower = value.trim().toLowerCase();
+  if (lower.includes("further")) return "furthermaths";
   if (lower.includes("math")) return "mathematics";
   if (lower.startsWith("bio")) return "biology";
   if (lower.includes("chem")) return "chemistry";
+  if (lower.includes("phys")) return "physics";
+  if (lower.includes("computer")) return "computerscience";
+  if (lower.includes("econ")) return "economics";
   return null;
 }
 
@@ -458,7 +470,7 @@ function emptyRecords(): Records {
     sprint: { score: 0, streak: 0 },
     sudden: { score: 0, streak: 0 },
   });
-  return { biology: blank(), chemistry: blank(), mathematics: blank() };
+  return { biology: blank(), chemistry: blank(), mathematics: blank(), physics: blank(), furthermaths: blank(), computerscience: blank(), economics: blank() };
 }
 
 function readStorage(key: string): string | null {
@@ -772,6 +784,98 @@ const SCENE_META: Record<
       "aaaaaaaaaaaaaaaa",
     ],
     palette: { H: "#fef3c7", A: "#fbbf24", a: "#b45309" },
+  },
+  physics: {
+    label: "Physics",
+    blurb: "Forces, fields and particles",
+    selected: "border-fuchsia-400 bg-fuchsia-950/60",
+    accent: "text-fuchsia-300",
+    icon: ["................",
+      ".....o.OOo......",
+      "....OOOOOOOOo...",
+      "...OO......EEo..",
+      "..OO.......EEO..",
+      ".oO..........O..",
+      "..O...NNNN...Oo.",
+      ".OO...NNNN...OO.",
+      ".OO...NNNN...OO.",
+      ".oO...NNNN...O..",
+      "..O..........Oo.",
+      "..OO........OO..",
+      "..oOO......OO...",
+      "...oOOOOOOOO....",
+      "......oOO.o.....",
+      "................"],
+    palette: { O: "#c084fc", o: "#7e22ce", N: "#fb7185", E: "#fde047" },
+  },
+  furthermaths: {
+    label: "Further Maths",
+    blurb: "Complex numbers, matrices and calculus",
+    selected: "border-blue-400 bg-blue-950/60",
+    accent: "text-blue-300",
+    icon: ["...........EE...",
+      "...........EEE..",
+      "..........E...E.",
+      "..........E.....",
+      "..........E.....",
+      ".........Ee.....",
+      ".........Ee.....",
+      ".........Ee.....",
+      "........Ee......",
+      "........Ee......",
+      "........Ee......",
+      ".......Ee.......",
+      ".......Ee.......",
+      ".EE...E.........",
+      "..EEEE..........",
+      "................"],
+    palette: { E: "#93c5fd", e: "#2563eb" },
+  },
+  computerscience: {
+    label: "Computer Science",
+    blurb: "Systems, algorithms and data",
+    selected: "border-teal-400 bg-teal-950/60",
+    accent: "text-teal-300",
+    icon: ["................",
+      "................",
+      "..........GG....",
+      "..........GG....",
+      ".....TTt.tGG....",
+      "....TTt..GGTT...",
+      "...TTt...GGtTT..",
+      "..TTt...GG..tTT.",
+      "...TTt..GG.tTT..",
+      "....TTtGG.tTT...",
+      ".....TTGGtTT....",
+      "......GG........",
+      "......GG........",
+      "................",
+      "................",
+      "................"],
+    palette: { T: "#5eead4", t: "#0f766e", G: "#fde68a" },
+  },
+  economics: {
+    label: "Economics",
+    blurb: "Markets, policy and trade",
+    selected: "border-rose-400 bg-rose-950/60",
+    accent: "text-rose-300",
+    icon: ["................",
+      "............YYY.",
+      "...........YYYYY",
+      "...........YYYYY",
+      "...........YYYYY",
+      ".........RRrYYY.",
+      ".........RRr....",
+      ".........RRr....",
+      ".....RRr.RRr....",
+      ".....RRr.RRr....",
+      ".....RRr.RRr....",
+      ".RRr.RRr.RRr....",
+      ".RRr.RRr.RRr....",
+      ".RRr.RRr.RRr....",
+      ".RRr.RRr.RRr....",
+      "rrrrrrrrrrrrrrrr"],
+    palette: { R: "#fb7185", r: "#be123c", Y: "#fde047" },
   },
 };
 
@@ -1480,7 +1584,7 @@ const MATH_GLYPHS: ReadonlyArray<{ tex: string; x: number; y: number; size: numb
 function createScene(key: BackdropKey): PixelScene {
   if (key === "day" || key === "night") return createLandscapeScene(key === "night");
   if (key === "biology") return createBiologyScene();
-  if (key === "chemistry") return createChemistryScene();
+  if (key === "chemistry" || key === "physics") return createChemistryScene();
   return createMathScene();
 }
 
@@ -1647,7 +1751,7 @@ function Lobby({
         <h2 className={MENU_HEADING} style={LIGHT_TEXT}>
           1. Subject
         </h2>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {SCENES.map((subj) => {
             const meta = SCENE_META[subj];
             const best = records[subj][mode];

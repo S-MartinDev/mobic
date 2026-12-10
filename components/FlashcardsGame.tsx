@@ -12,7 +12,7 @@ export interface FlashcardsGameProps {
   onClose?: () => void;
 }
 
-type Subject = "Biology" | "Chemistry" | "Mathematics";
+type Subject = "Biology" | "Chemistry" | "Mathematics" | "Physics" | "Further Maths" | "Computer Science" | "Economics";
 type ShapeId = "rounded" | "sharp" | "notched" | "pill" | "tabbed";
 type ViewId = "decks" | "editor" | "study";
 type IconName =
@@ -87,7 +87,7 @@ interface CardTheme {
 ──────────────────────────────────────────────────────────────────────────── */
 
 const STORAGE_KEY = "mobic_flashcard_decks_v1";
-const SUBJECTS: Subject[] = ["Biology", "Chemistry", "Mathematics"];
+const SUBJECTS: Subject[] = ["Biology", "Chemistry", "Mathematics", "Physics", "Further Maths", "Computer Science", "Economics"];
 
 const C = {
   bg: "#0B1226",
@@ -109,6 +109,10 @@ const SUBJECT_COLOR: Record<Subject, string> = {
   Biology: "#34D399",
   Chemistry: "#FBBF24",
   Mathematics: "#38BDF8",
+  Physics: "#E879F9",
+  "Further Maths": "#60A5FA",
+  "Computer Science": "#2DD4BF",
+  Economics: "#FB7185",
 };
 
 const THEMES: CardTheme[] = [
@@ -227,6 +231,118 @@ function makeSeed(): Deck[] {
           themeId: "neon",
           front: "Use the chain rule to differentiate $y = \\sin(3x^2)$.",
           back: "Let $u = 3x^2$, so $\\frac{du}{dx} = 6x$.\n$$\\frac{dy}{dx} = \\cos(3x^2)\\times 6x = 6x\\cos(3x^2)$$",
+        },
+      ],
+    },
+    {
+      id: uid(),
+      subject: "Physics",
+      title: "Photoelectric effect and the Young modulus",
+      cards: [
+        {
+          id: uid(),
+          shape: "rounded",
+          themeId: "violet",
+          front: "State what is meant by the photoelectric effect.",
+          back: "The emission of electrons from a metal surface when electromagnetic radiation with a frequency **above the threshold frequency** is incident on it. Each photon gives all its energy to one electron: $$hf=\\phi+E_{k(max)}$$",
+        },
+        {
+          id: uid(),
+          shape: "tabbed",
+          themeId: "cobalt",
+          front: "Why does increasing the intensity of the light not increase the maximum kinetic energy of the photoelectrons?",
+          back: "Each electron absorbs **one photon**, so $E_{k(max)}=hf-\\phi$ depends only on the frequency. More intensity means more photons per second, so **more** electrons per second (a larger photocurrent), but not more energetic ones.",
+        },
+        {
+          id: uid(),
+          shape: "sharp",
+          themeId: "amber",
+          front: "Define the Young modulus and give its unit.",
+          back: "$$E=\\frac{\\text{tensile stress}}{\\text{tensile strain}}=\\frac{F/A}{\\Delta L/L}$$ The unit is the **pascal** (Pa). It is constant for a material while it obeys Hooke's law (below the limit of proportionality).",
+        },
+      ],
+    },
+    {
+      id: uid(),
+      subject: "Further Maths",
+      title: "Complex numbers",
+      cards: [
+        {
+          id: uid(),
+          shape: "sharp",
+          themeId: "indigo",
+          front: "State De Moivre's theorem.",
+          back: "$$(\\cos\\theta+\\mathrm{i}\\sin\\theta)^n=\\cos n\\theta+\\mathrm{i}\\sin n\\theta$$ so $z^n=r^n(\\cos n\\theta+\\mathrm{i}\\sin n\\theta)$ for integer $n$.",
+        },
+        {
+          id: uid(),
+          shape: "rounded",
+          themeId: "neon",
+          front: "What is the exponential form of a complex number, and what is $\\mathrm{e}^{\\mathrm{i}\\pi}$?",
+          back: "$z=r\\mathrm{e}^{\\mathrm{i}\\theta}$, from Euler's formula $\\mathrm{e}^{\\mathrm{i}\\theta}=\\cos\\theta+\\mathrm{i}\\sin\\theta$. Hence $\\mathrm{e}^{\\mathrm{i}\\pi}=-1$.",
+        },
+        {
+          id: uid(),
+          shape: "tabbed",
+          themeId: "emerald",
+          front: "How do you find the $n$th roots of a complex number?",
+          back: "Write $z=r(\\cos\\theta+\\mathrm{i}\\sin\\theta)$. Then $$z^{1/n}=r^{1/n}\\left[\\cos\\frac{\\theta+2k\\pi}{n}+\\mathrm{i}\\sin\\frac{\\theta+2k\\pi}{n}\\right],\\ k=0,1,\\dots,n-1$$ The roots are equally spaced on a circle of radius $r^{1/n}$.",
+        },
+      ],
+    },
+    {
+      id: uid(),
+      subject: "Computer Science",
+      title: "Processors and translators",
+      cards: [
+        {
+          id: uid(),
+          shape: "rounded",
+          themeId: "teal",
+          front: "Name the registers used in the fetch stage and state the role of each.",
+          back: "**PC**: holds the address of the next instruction. **MAR**: holds the address being accessed in memory. **MDR**: holds the instruction or data fetched from memory. **CIR**: holds the instruction currently being decoded and executed.",
+        },
+        {
+          id: uid(),
+          shape: "notched",
+          themeId: "cobalt",
+          front: "State the difference between RAM and ROM.",
+          back: "**RAM** is volatile read/write memory that holds the programs and data currently in use. **ROM** is non-volatile, normally read-only memory that holds the start-up (bootstrap) instructions.",
+        },
+        {
+          id: uid(),
+          shape: "pill",
+          themeId: "amber",
+          front: "Distinguish between a compiler and an interpreter.",
+          back: "A **compiler** translates the whole program into machine code before it is run, producing an executable. An **interpreter** translates and executes the program one line at a time, so errors appear as the line is reached.",
+        },
+      ],
+    },
+    {
+      id: uid(),
+      subject: "Economics",
+      title: "Elasticity of demand",
+      cards: [
+        {
+          id: uid(),
+          shape: "rounded",
+          themeId: "crimson",
+          front: "State the formula for price elasticity of demand (PED) and explain how to interpret the value.",
+          back: "$$\\text{PED}=\\frac{\\%\\Delta Q_d}{\\%\\Delta P}$$ If $|\\text{PED}|>1$ demand is **elastic**, if $<1$ it is **inelastic**, and if $=1$ it is **unit elastic**. The value is normally negative.",
+        },
+        {
+          id: uid(),
+          shape: "tabbed",
+          themeId: "emerald",
+          front: "State three determinants of price elasticity of demand.",
+          back: "The availability and closeness of **substitutes**; the **proportion of income** spent on the good; whether it is a **necessity or a luxury**; the **time period** (demand is more elastic in the long run); how **narrowly the market** is defined.",
+        },
+        {
+          id: uid(),
+          shape: "sharp",
+          themeId: "indigo",
+          front: "How can a firm use PED when deciding whether to change its price?",
+          back: "If demand is **inelastic**, raising the price **increases** total revenue. If demand is **elastic**, raising the price **reduces** total revenue, so a price cut would raise it. Firms may price discriminate between groups with different PEDs.",
         },
       ],
     },
@@ -1255,7 +1371,25 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
     } catch {
       loaded = null;
     }
-    setDecks(loaded ?? makeSeed());
+    // Subjects added after a student first used the app get their starter deck once.
+    // The "offered" list stops a deleted starter deck from coming back.
+    const OFFERED_KEY = "mobic_flashcard_offered_v1";
+    let offered: string[] = [];
+    try {
+      const raw = window.localStorage.getItem(OFFERED_KEY);
+      if (raw) offered = JSON.parse(raw) as string[];
+    } catch {
+      offered = [];
+    }
+    let initial = loaded ?? makeSeed();
+    if (loaded) {
+      // Existing students: offer starter decks only for the four newer subjects.
+      const fresh = makeSeed().filter(
+        (d) => ["Physics", "Further Maths", "Computer Science", "Economics"].includes(d.subject) && !offered.includes(d.subject),
+      );
+      initial = [...loaded, ...fresh.filter((d) => !loaded!.some((x) => x.subject === d.subject))];
+    }
+    setDecks(initial);
     setHydrated(true);
   }, []);
 
@@ -1264,6 +1398,8 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
     if (!hydrated) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(decks));
+      // Only now that the merged list is saved do we record that every subject's starter deck has been offered.
+      window.localStorage.setItem("mobic_flashcard_offered_v1", JSON.stringify(SUBJECTS));
       setStorageWarning("");
     } catch {
       setStorageWarning("Storage is full. Your latest changes could not be saved. Remove images or delete a deck.");

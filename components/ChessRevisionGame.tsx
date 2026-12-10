@@ -133,12 +133,16 @@ const PIECE_NAMES: Record<PieceSymbol, string> = {
   k: "king",
 };
 const COLOR_NAMES: Record<Color, string> = { w: "White", b: "Black" };
-const SUBJECTS: readonly BlitzSubject[] = ["Biology", "Chemistry", "Mathematics"];
+const SUBJECTS: readonly BlitzSubject[] = ["Biology", "Chemistry", "Mathematics", "Physics", "Further Maths", "Computer Science", "Economics"];
 
 const SUBJECT_THEME: Record<BlitzSubject, { accent: string; blurb: string }> = {
   Biology: { accent: "#7FB08F", blurb: "Cells, genetics, physiology and ecology" },
   Chemistry: { accent: "#9AA3D4", blurb: "Physical, inorganic and organic chemistry" },
   Mathematics: { accent: "#C4AD75", blurb: "Pure, statistics and mechanics" },
+  Physics: { accent: "#C48BDB", blurb: "Forces, waves, fields and nuclear physics" },
+  "Further Maths": { accent: "#7FA0E8", blurb: "Complex numbers, matrices and differential equations" },
+  "Computer Science": { accent: "#6FC7BD", blurb: "Systems, algorithms and data structures" },
+  Economics: { accent: "#E58A9A", blurb: "Markets, macroeconomics and trade" },
 };
 
 const BOARD_THEMES: Record<BoardThemeName, { light: string; dark: string }> = {
@@ -275,6 +279,142 @@ const FALLBACK_QUESTIONS: Record<BlitzSubject, ArenaQuestion[]> = {
       correctIndex: 0,
     },
   ],
+  Physics: [
+    {
+      id: "fallback-phys-1",
+      subject: "Physics",
+      topic: "Measurements and errors",
+      question: "Which of these is the SI base unit of electric current?",
+      options: ["Ampere", "Coulomb", "Volt", "Ohm"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-phys-2",
+      subject: "Physics",
+      topic: "Measurements and errors",
+      question: "Which of these quantities is a vector?",
+      options: ["Velocity", "Speed", "Mass", "Energy"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-phys-3",
+      subject: "Physics",
+      topic: "Particles and radiation",
+      question: "What is the quark composition of a neutron?",
+      options: ["udd", "uud", "uus", "ddd"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-phys-4",
+      subject: "Physics",
+      topic: "Particles and radiation",
+      question: "Which particle is a lepton?",
+      options: ["Electron", "Proton", "Pion", "Neutron"],
+      correctIndex: 0,
+    },
+  ],
+  "Further Maths": [
+    {
+      id: "fallback-fm-1",
+      subject: "Further Maths",
+      topic: "Complex numbers",
+      question: "What is the value of i²?",
+      options: ["-1", "1", "i", "0"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-fm-2",
+      subject: "Further Maths",
+      topic: "Complex numbers",
+      question: "What is |3 + 4i|?",
+      options: ["5", "7", "25", "1"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-fm-3",
+      subject: "Further Maths",
+      topic: "Complex numbers",
+      question: "What is the complex conjugate of 2 - 3i?",
+      options: ["2 + 3i", "-2 + 3i", "-2 - 3i", "3 - 2i"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-fm-4",
+      subject: "Further Maths",
+      topic: "Complex numbers",
+      question: "What is e^(iπ)?",
+      options: ["-1", "1", "i", "0"],
+      correctIndex: 0,
+    },
+  ],
+  "Computer Science": [
+    {
+      id: "fallback-cs-1",
+      subject: "Computer Science",
+      topic: "Processors",
+      question: "What does the program counter hold?",
+      options: ["The address of the next instruction", "The current instruction", "The result of the ALU", "Data from memory"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-cs-2",
+      subject: "Computer Science",
+      topic: "Processors",
+      question: "What does the arithmetic logic unit (ALU) do?",
+      options: ["Performs arithmetic and logic operations", "Fetches instructions", "Stores programs", "Controls input devices"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-cs-3",
+      subject: "Computer Science",
+      topic: "Data",
+      question: "How many bits are there in one byte?",
+      options: ["8", "4", "16", "10"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-cs-4",
+      subject: "Computer Science",
+      topic: "Data",
+      question: "What is the binary number 1010 in denary?",
+      options: ["10", "12", "5", "8"],
+      correctIndex: 0,
+    },
+  ],
+  Economics: [
+    {
+      id: "fallback-econ-1",
+      subject: "Economics",
+      topic: "Scarcity and choice",
+      question: "What does scarcity mean in economics?",
+      options: ["Limited resources compared with unlimited wants", "Too much supply", "High prices", "A budget surplus"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-econ-2",
+      subject: "Economics",
+      topic: "Scarcity and choice",
+      question: "What is opportunity cost?",
+      options: ["The next best alternative forgone", "The money paid", "The total cost", "A sunk cost"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-econ-3",
+      subject: "Economics",
+      topic: "Elasticities",
+      question: "What is the sign of income elasticity of demand for a normal good?",
+      options: ["Positive", "Negative", "Zero", "Infinite"],
+      correctIndex: 0,
+    },
+    {
+      id: "fallback-econ-4",
+      subject: "Economics",
+      topic: "Elasticities",
+      question: "What is the sign of income elasticity of demand for an inferior good?",
+      options: ["Negative", "Positive", "Zero", "Always greater than 1"],
+      correctIndex: 0,
+    },
+  ],
 };
 
 function shuffle<T>(items: readonly T[]): T[] {
@@ -346,6 +486,10 @@ function createDecks(): Record<BlitzSubject, Deck> {
     Biology: { subject: "Biology", queue: [], lastId: null },
     Chemistry: { subject: "Chemistry", queue: [], lastId: null },
     Mathematics: { subject: "Mathematics", queue: [], lastId: null },
+    Physics: { subject: "Physics", queue: [], lastId: null },
+    "Further Maths": { subject: "Further Maths", queue: [], lastId: null },
+    "Computer Science": { subject: "Computer Science", queue: [], lastId: null },
+    Economics: { subject: "Economics", queue: [], lastId: null },
   };
 }
 
@@ -2542,6 +2686,10 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
       Biology: getSubjectPool("Biology").length,
       Chemistry: getSubjectPool("Chemistry").length,
       Mathematics: getSubjectPool("Mathematics").length,
+      Physics: getSubjectPool("Physics").length,
+      "Further Maths": getSubjectPool("Further Maths").length,
+      "Computer Science": getSubjectPool("Computer Science").length,
+      Economics: getSubjectPool("Economics").length,
     }),
     [],
   );
@@ -3469,7 +3617,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
               </label>
             )}
 
-            {activeSubject === "Mathematics" && (
+            {(activeSubject === "Mathematics" || activeSubject === "Further Maths" || activeSubject === "Physics") && (
               <Calculator keyboardEnabled={(phase === "ready" || phase === "waiting") && !modalOpen} />
             )}
           </aside>
