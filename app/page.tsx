@@ -831,6 +831,164 @@ const tutorText = (d: ReplyData): string => {
   return text || d.summary || "No explanation was returned. Please try again.";
 };
 
+
+/* ---------- Home dashboard ---------- */
+
+const SUBJECT_THEME: Record<Subject, { ring: string; soft: string; text: string; btn: string; glyph: string }> = {
+  "aqa-biology": { ring: "#10B981", soft: "bg-emerald-500/15", text: "text-emerald-500", btn: "bg-emerald-500 shadow-[0_4px_0_0_#047857] hover:bg-emerald-400", glyph: "B" },
+  "aqa-chemistry": { ring: "#F59E0B", soft: "bg-amber-500/15", text: "text-amber-500", btn: "bg-amber-500 shadow-[0_4px_0_0_#B45309] hover:bg-amber-400", glyph: "Ch" },
+  "edexcel-maths": { ring: "#0EA5E9", soft: "bg-sky-500/15", text: "text-sky-500", btn: "bg-sky-500 shadow-[0_4px_0_0_#0369A1] hover:bg-sky-400", glyph: "∑" },
+};
+
+const Ring = ({ pct, color, size = 76, children }: { pct: number; color: string; size?: number; children?: ReactNode }) => {
+  const r = (size - 10) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--m-track)" strokeWidth="8" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, pct)) / 100)} style={{ transition: "stroke-dashoffset .8s ease-out" }} />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
+    </div>
+  );
+};
+
+const FlameIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M12.5 2.5c.4 3-1.2 4.5-2.7 6.2C8.4 10.3 7.5 11.8 7.5 13.8c0 2.7 2.1 5 4.8 5s4.9-2.1 4.9-5c0-2.2-1.1-3.6-2.1-4.9-.3 1-.9 1.6-1.7 1.9.6-2.6.1-5.7-.9-8.3z" />
+  </svg>
+);
+
+const TILE_STYLE = {
+  paper: "bg-violet-500 shadow-[0_5px_0_0_#6D28D9] hover:bg-violet-400",
+  blitz: "bg-rose-500 shadow-[0_5px_0_0_#BE123C] hover:bg-rose-400",
+  cards: "bg-teal-500 shadow-[0_5px_0_0_#0F766E] hover:bg-teal-400",
+  chess: "bg-slate-600 shadow-[0_5px_0_0_#1E293B] hover:bg-slate-500",
+  lab: "bg-fuchsia-500 shadow-[0_5px_0_0_#A21CAF] hover:bg-fuchsia-400",
+} as const;
+
+function Dashboard({
+  name, greeting, subject, year, stats, streak, papersDone, lastChat, onSubject, onPractise, onOpenChat, onGo,
+}: {
+  name: string;
+  greeting: string;
+  subject: Subject;
+  year: Year;
+  stats: { id: Subject; label: string; n: number; avg: number; grade: string }[];
+  streak: number;
+  papersDone: number;
+  lastChat: SavedChat | null;
+  onSubject: (s: Subject) => void;
+  onPractise: (s: Subject) => void;
+  onOpenChat: (c: SavedChat) => void;
+  onGo: (v: View) => void;
+}) {
+  const withData = stats.filter((s) => s.n > 0);
+  const overall = withData.length ? withData.reduce((a, b) => a + b.avg, 0) / withData.length : null;
+  const best = withData.length ? withData.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
+  const tiles: { v: View; label: string; hint: string; style: string; icon: ReactNode }[] = [
+    { v: "exam", label: "Practice papers", hint: "Mark-scheme marked", style: TILE_STYLE.paper, icon: <PaperIcon size={26} /> },
+    { v: "blitz", label: "Speed Blitz", hint: "60 second recall", style: TILE_STYLE.blitz, icon: <span className="text-2xl leading-none">⚡</span> },
+    { v: "flashcards", label: "Flashcards", hint: "Build your decks", style: TILE_STYLE.cards, icon: <CardsIcon size={26} /> },
+    { v: "chess", label: "Revision Chess", hint: "Win moves with recall", style: TILE_STYLE.chess, icon: <ChessIcon size={26} /> },
+    { v: "practicals", label: "Required practicals", hint: "Methods and marks", style: TILE_STYLE.lab, icon: <FlaskIcon size={26} /> },
+  ];
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-[color:var(--m-muted)]">{year === 12 ? "Year 12 · AS" : "Year 13 · A-Level"}</p>
+          <h1 className="mt-1 text-4xl font-bold leading-tight text-[color:var(--m-heading)]">
+            {greeting}{name ? `, ${name}` : ""}
+          </h1>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <div className={`flex items-center gap-2 rounded-2xl border px-3.5 py-2 ${streak > 0 ? "border-orange-400/40 bg-orange-500/10 text-orange-500" : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] text-[color:var(--m-faint)]"}`}>
+            <FlameIcon size={22} />
+            <div className="leading-none">
+              <div className="font-display text-xl font-bold tabular-nums">{streak}</div>
+              <div className="mt-0.5 text-[11px] font-medium">day streak</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-3.5 py-2 text-[color:var(--m-accent-text)]">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></svg>
+            <div className="leading-none">
+              <div className="font-display text-xl font-bold tabular-nums">{papersDone}</div>
+              <div className="mt-0.5 text-[11px] font-medium">papers done</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Continue card: either pick up the last chat or start something new */}
+      <section className="relative overflow-hidden rounded-3xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-6 shadow-[0_6px_0_0_var(--m-border)] sm:p-7">
+        <div aria-hidden className="graph-paper pointer-events-none absolute inset-0 opacity-70 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
+        <div className="relative flex flex-wrap items-center justify-between gap-5">
+          <div className="min-w-0 max-w-md">
+            <p className="text-sm font-semibold text-[color:var(--m-accent-text)]">{lastChat ? "Pick up where you left off" : "Start your first session"}</p>
+            <h2 className="mt-1 line-clamp-2 text-2xl font-bold leading-snug text-[color:var(--m-heading)]">{lastChat ? lastChat.title : "Ask anything, get it marked"}</h2>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-[color:var(--m-muted)]">
+              {lastChat ? `${SUBJECTS.find((x) => x.id === lastChat.subject)?.label} · ${new Date(lastChat.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Type a question, paste an exam question, or send a photo of your working. You get the mark scheme, not just an answer."}
+            </p>
+          </div>
+          {lastChat ? (
+            <button onClick={() => onOpenChat(lastChat)} className="btn-chunk">Continue</button>
+          ) : (
+            <button onClick={() => document.querySelector<HTMLTextAreaElement>("textarea")?.focus()} className="btn-chunk">Ask a question</button>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="subj-h">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 id="subj-h" className="text-xl font-bold text-[color:var(--m-heading)]">Your subjects</h2>
+          {overall !== null && best && <p className="text-sm text-[color:var(--m-muted)]">Best so far: <span className="font-semibold text-[color:var(--m-text)]">{best.label} {best.grade}</span></p>}
+        </div>
+        <div className="grid gap-3 min-[560px]:grid-cols-3">
+          {stats.map((st) => {
+            const th = SUBJECT_THEME[st.id];
+            const card = SUBJECT_CARDS.find((c) => c.id === st.id)!;
+            const on = subject === st.id;
+            return (
+              <div key={st.id} className={`flex flex-col rounded-2xl border-2 bg-[color:var(--m-surface)] p-4 transition ${on ? "shadow-[0_5px_0_0_var(--m-border)]" : "border-[color:var(--m-border)]"}`} style={on ? { borderColor: th.ring } : undefined}>
+                <button onClick={() => onSubject(st.id)} aria-pressed={on} className="flex items-center gap-4 text-left">
+                  <Ring pct={st.n ? st.avg : 0} color={th.ring}>
+                    {st.n ? <span className="font-display text-base font-bold tabular-nums text-[color:var(--m-heading)]">{Math.round(st.avg)}%</span> : <span className={`font-display text-xl font-bold ${th.text}`}>{th.glyph}</span>}
+                  </Ring>
+                  <div className="min-w-0">
+                    <div className="font-display text-lg font-bold leading-tight text-[color:var(--m-heading)]">{card.name}</div>
+                    <div className="text-xs text-[color:var(--m-muted)]">{card.code}</div>
+                    <div className="mt-1.5 text-xs font-medium text-[color:var(--m-muted)]">{st.n ? `${st.n} paper${st.n === 1 ? "" : "s"} · predicted ${st.grade}` : "No papers yet"}</div>
+                  </div>
+                </button>
+                <button onClick={() => onPractise(st.id)} className={`mt-4 w-full rounded-xl px-3 py-2.5 text-sm font-bold text-white transition active:translate-y-[3px] active:shadow-none ${th.btn}`}>
+                  {st.n ? "Practise again" : "Start a paper"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="prac-h">
+        <h2 id="prac-h" className="mb-3 text-xl font-bold text-[color:var(--m-heading)]">Practise</h2>
+        <div className="grid grid-cols-2 gap-3 min-[560px]:grid-cols-3 lg:grid-cols-5">
+          {tiles.map((t) => (
+            <button key={t.v} onClick={() => onGo(t.v)} className={`group flex flex-col items-start gap-3 rounded-2xl p-4 text-left text-white transition active:translate-y-[4px] active:shadow-none ${t.style}`}>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">{t.icon}</span>
+              <span>
+                <span className="block font-display text-[15px] font-bold leading-tight">{t.label}</span>
+                <span className="mt-0.5 block text-xs text-white/80">{t.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 /* ---------- Shared UI ---------- */
 
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
@@ -2075,7 +2233,7 @@ export default function Page() {
   const [marks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
   const [shuffle, setShuffle] = useState(0);
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState<HistoryFilter | null>(null);
   const [showWelcome, setShowWelcome] = useState(false);
@@ -2426,6 +2584,20 @@ export default function Page() {
 
   const showLoading = loading && loadingId === activeId;
 
+  /** Consecutive days (ending today or yesterday) with a saved paper or chat. */
+  const streak = useMemo(() => {
+    const day = (t: number) => new Date(t).toDateString();
+    const days = new Set<string>([...papers.map((r) => day(new Date(r.dateISO).getTime())), ...chats.map((c) => day(c.updatedAt))]);
+    const d = new Date();
+    if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+    let n = 0;
+    while (days.has(d.toDateString())) {
+      n++;
+      d.setDate(d.getDate() - 1);
+    }
+    return n;
+  }, [papers, chats]);
+
   const sidebar = (
     <aside
       className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 print:hidden ${
@@ -2624,7 +2796,7 @@ export default function Page() {
           </div>
         </header>
 
-        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 [background:radial-gradient(60%_40%_at_50%_0%,rgb(var(--m-primary-rgb)/0.10),transparent)]">
+        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 max-md:pb-24 [background:radial-gradient(60%_40%_at_50%_0%,rgb(var(--m-primary-rgb)/0.10),transparent)]">
           <div className={view === "exam" ? "" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
@@ -2661,78 +2833,41 @@ export default function Page() {
             </div>
           )}
 
-          <div className={`mx-auto max-w-3xl flex-col gap-7 ${view === "chat" ? "flex" : "hidden"} ${msgs.length === 0 ? "min-h-full justify-center" : ""}`}>
+          <div className={`mx-auto flex-col gap-7 ${msgs.length === 0 ? "max-w-4xl" : "max-w-3xl"} ${view === "chat" ? "flex" : "hidden"}`}>
             {msgs.length === 0 && (
-              <div>
-                <section className="graph-paper relative overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-6 sm:p-8">
-                  <div className="grid items-center gap-8 md:grid-cols-[1.3fr_1fr]">
-                    <div>
-                      <p className="text-sm font-medium text-[color:var(--m-accent-text)]">{SUBJECTS.find((x) => x.id === subject)?.label} · {year === 12 ? "Year 12 (AS)" : "Year 13"}</p>
-                      <h1 className="mt-2 text-4xl font-semibold leading-[1.05] text-[color:var(--m-heading)]">{greeting}{studentName ? `, ${studentName}` : ""}.</h1>
-                      <p className="mt-3 max-w-sm text-base leading-relaxed text-[color:var(--m-muted)]">
-                        Pick a question, snap a photo of your working, or build a paper. Every answer is marked against the mark scheme.
-                      </p>
-                      <div className="mt-6 flex flex-wrap gap-2.5">
-                        <button onClick={() => goView("exam")} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 transition hover:bg-primary-light">
-                          <PaperIcon size={16} /> Build a practice paper
-                        </button>
-                        <button onClick={() => goView("flashcards")} className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--m-border-strong)] bg-[color:var(--m-canvas)]/60 px-4 py-2.5 text-sm font-semibold text-[color:var(--m-text)] transition hover:border-primary-light">
-                          <CardsIcon size={16} /> Revise with flashcards
-                        </button>
-                      </div>
-                    </div>
-                    {/* A marked answer: the one memorable moment on this screen. */}
-                    <figure aria-hidden className="relative hidden rotate-[1.5deg] rounded-md bg-white p-5 text-neutral-900 shadow-2xl shadow-black/30 md:block">
-                      <div className="flex items-baseline justify-between text-[11px] text-neutral-500">
-                        <span>Question 4</span><span className="font-semibold text-neutral-800">[3 marks]</span>
-                      </div>
-                      <p className="mt-2 text-[13px] leading-snug">Explain why the rate of reaction increases with temperature.</p>
-                      <div className="mt-3 space-y-2 text-[13px] leading-snug">
-                        <p className="relative pr-6">Particles have more kinetic energy<svg className="absolute -right-1 top-0 h-5 w-5 text-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path className="tick-draw" d="M4 13l5 5L20 6" /></svg></p>
-                        <p className="relative pr-6">so more collisions have energy ≥ E<sub>a</sub><svg className="absolute -right-1 top-0 h-5 w-5 text-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path className="tick-draw" d="M4 13l5 5L20 6" /></svg></p>
-                        <p className="relative pr-6 text-neutral-400 line-through decoration-mark/70">because they move faster</p>
-                      </div>
-                      <div className="absolute -bottom-4 -right-3 flex h-14 w-14 -rotate-6 items-center justify-center rounded-full border-[3px] border-mark bg-white font-display text-lg font-bold text-mark shadow-md">2/3</div>
-                    </figure>
+              <div className="space-y-8">
+                <Dashboard
+                  name={studentName}
+                  greeting={greeting}
+                  subject={subject}
+                  year={year}
+                  stats={paperStats}
+                  streak={streak}
+                  papersDone={papers.length}
+                  lastChat={chats[0] ?? null}
+                  onSubject={chooseSubject}
+                  onPractise={(sj) => { if (sj !== subject) pick(sj); goView("exam"); }}
+                  onOpenChat={openChat}
+                  onGo={goView}
+                />
+                <section aria-labelledby="ask-h">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 id="ask-h" className="text-xl font-bold text-[color:var(--m-heading)]">Try asking</h2>
+                    <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
+                      </svg>
+                      Shuffle
+                    </button>
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {starters.map((q) => (
+                      <button key={q} disabled={loading} onClick={() => send(q)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3.5 text-left text-[14px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-primary-light/60 hover:text-[color:var(--m-text)] disabled:opacity-40">
+                        {q}
+                      </button>
+                    ))}
                   </div>
                 </section>
-
-                <div className="mb-3 mt-10 text-base font-semibold text-[color:var(--m-heading)]">Choose your subject</div>
-                <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
-                  {SUBJECT_CARDS.map((c) => (
-                    <button
-                      key={c.id}
-                      aria-pressed={subject === c.id}
-                      onClick={() => chooseSubject(c.id)}
-                      className={`group cursor-pointer rounded-xl border p-4 text-left transition hover:border-primary-light/60 ${
-                        subject === c.id
-                          ? "border-primary-light bg-primary/15 ring-1 ring-primary-light"
-                          : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] hover:border-primary-light/60"
-                      }`}
-                    >
-                      <span className={`flex h-10 w-10 items-center justify-center rounded-lg font-display text-lg font-bold ${SUBJECT_TINT[c.id]}`} aria-hidden>{SUBJECT_EMOJI[c.id]}</span>
-                      <span className="mt-3 block text-[16px] font-semibold text-[color:var(--m-heading)]">{c.name}</span>
-                      <span className="mt-0.5 block text-xs text-[color:var(--m-muted)]">{c.code}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mb-3 mt-10 flex items-center justify-between">
-                  <div className="text-base font-semibold text-[color:var(--m-heading)]">Try asking</div>
-                  <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
-                    </svg>
-                    Shuffle
-                  </button>
-                </div>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {starters.map((s) => (
-                    <button key={s} disabled={loading} onClick={() => send(s)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3.5 text-left text-[14px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-primary-light/60 hover:text-[color:var(--m-text)] disabled:opacity-40">
-                      {s}
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
 
@@ -2773,7 +2908,7 @@ export default function Page() {
         </div>
 
         {view === "chat" && (
-          <div className="shrink-0 px-4 pb-4 pt-2 print:hidden">
+          <div className="shrink-0 px-4 pb-20 pt-2 md:pb-4 print:hidden">
             <div className="mx-auto max-w-3xl space-y-2.5">
               {error && <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">{error}</div>}
 
@@ -2854,6 +2989,23 @@ export default function Page() {
           </div>
         )}
       </main>
+      <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
+        {([
+          ["chat", "Home", <ChatIcon key="c" size={20} />],
+          ["exam", "Papers", <PaperIcon key="p" size={20} />],
+          ["blitz", "Blitz", <span key="b" className="text-[17px] leading-5">⚡</span>],
+          ["flashcards", "Cards", <CardsIcon key="f" size={20} />],
+        ] as [View, string, ReactNode][]).map(([v, label, icon]) => (
+          <button key={v} onClick={() => (v === "chat" ? newChat() : goView(v))} aria-current={view === v ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition ${view === v ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-faint)]"}`}>
+            {icon}
+            {label}
+          </button>
+        ))}
+        <button onClick={() => setNav(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-[color:var(--m-faint)]">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          More
+        </button>
+      </nav>
       {settingsOpen && <SettingsModal theme={theme} onTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
       {historyOpen && (
         <HistoryModal

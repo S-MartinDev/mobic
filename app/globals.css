@@ -37,3 +37,12 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
 .tick-draw { stroke-dasharray: 40; animation: tick-draw .6s .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .tick-draw { animation: none; } }
 :focus-visible { outline: 2px solid #FFD84D; outline-offset: 2px; }
+
+/* chunky "pressable" primary button */
+.btn-chunk {
+  background: rgb(var(--m-primary-rgb)); color: #fff; font-weight: 700; font-size: 15px;
+  padding: 12px 22px; border-radius: 14px; box-shadow: 0 4px 0 0 rgb(var(--m-primary-rgb) / 0.55);
+  filter: saturate(1.05); transition: transform .08s, box-shadow .08s, filter .15s;
+}
+.btn-chunk:hover { filter: brightness(1.08); }
+.btn-chunk:active { transform: translateY(4px); box-shadow: none; }
