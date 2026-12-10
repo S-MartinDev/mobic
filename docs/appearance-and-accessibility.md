@@ -43,3 +43,21 @@ on that device only (browser storage key `mobic.appearance.v1`), and nothing is 
   (fractions, powers, roots, sums, integrals, Greek letters); unusual notation may be read oddly.
 - Cosmetic colour themes change accents only, not backgrounds.
 - Text-size on tablets is limited more than on phones (a layout constraint); the browser's own zoom still works everywhere.
+
+## Verification (89 automated scans, plus functional checks)
+
+axe-core (WCAG 2.0/2.1/2.2 A and AA) was run on 12 screens in each of the four themes, six accent colours in light and dark, colour-blind-safe
+mode in every theme, text size 150% with roomier spacing, and both reading fonts.
+
+- **Passed:** no contrast, name, role or structure violations on the dashboard, chat reply, exam builder, timed paper, Settings, history,
+  Flashcards, Chess, Practicals or Blitz in any theme.
+- **Fixed during the scan:** the subject tag on the Flashcards study screen used a mint green that was 1.77:1 on light and warm backgrounds;
+  it is now theme-coloured text with a coloured dot. The chess board squares no longer flag (coordinates are drawn as generated content).
+- **Still flagged (1 item):** the Flashcards flip control. Its accessible name is the card face currently showing ("Question: ...",
+  then "Answer: ..."), which is what a screen-reader user needs, but axe's WCAG 2.5.3 rule wants the name to contain *all* visible text,
+  which would include the hidden face. Left as is on purpose.
+- **Functional checks passed:** read-aloud reads a tutor reply (mark scheme included, LaTeX converted to words) and an exam question;
+  the timer counts down and shows "+25% extra time" in both the timer and the paper header; text zoom never overflows the page at
+  320 to 1440px wide.
+- **Not verified:** real screen readers (VoiceOver, NVDA), real device voices for read-aloud, and Blitz's colour-blind mode (its
+  right/wrong flashes keep red/green with text labels).

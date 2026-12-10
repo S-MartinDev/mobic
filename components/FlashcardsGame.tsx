@@ -1,5 +1,6 @@
 "use client";
 
+import { toSpeakable } from "@/lib/speech";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import katex from "katex";
 import "katex/contrib/mhchem";
@@ -1097,7 +1098,8 @@ function FlipCard({
             onFlip();
           }
         }}
-        aria-label="Flip flashcard"
+        // A screen reader hears the face currently showing, then "flip" tells it how to turn the card.
+        aria-label={`${flipped ? "Answer" : "Question"}: ${toSpeakable(flipped ? card.back : card.front)}. Press to flip.`}
         style={{
           position: "relative",
           height,
@@ -2130,12 +2132,17 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
             style={{
               fontSize: 11.5,
               fontWeight: 500,
-              color: SUBJECT_COLOR[study.subject],
+              color: C.text,
               border: "1px solid " + C.line2,
               borderRadius: 20,
               padding: "3px 10px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
             }}
           >
+            {/* The subject colour is a dot, so the text itself always follows the theme and stays readable. */}
+            <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: 4, background: SUBJECT_COLOR[study.subject], display: "inline-block" }} />
             {study.subject}
           </span>
           <div style={{ marginLeft: "auto", color: C.dim, fontSize: 13.5 }}>

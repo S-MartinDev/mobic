@@ -1742,10 +1742,10 @@ function Board({
                   />
                 )}
                 {displayCol === 0 && (
-                  <span aria-hidden="true" style={{ ...coordStyle, top: 3, left: 3, color: labelColor }}>{8 - r}</span>
+                  <span className="mc-coord" aria-hidden="true" data-c={8 - r} style={{ ...coordStyle, top: 3, left: 3, color: labelColor }} />
                 )}
                 {displayRow === 7 && (
-                  <span aria-hidden="true" style={{ ...coordStyle, bottom: 2, right: 3, color: labelColor }}>{FILES[c]}</span>
+                  <span className="mc-coord" aria-hidden="true" data-c={FILES[c]} style={{ ...coordStyle, bottom: 2, right: 3, color: labelColor }} />
                 )}
                 {piece && (
                   <span
@@ -1900,6 +1900,7 @@ const GLOBAL_CSS = `
 .mc-root button, .mc-root input { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 .mc-root button:focus-visible, .mc-root input:focus-visible { outline: 2px solid #94A3B8; outline-offset: 2px; }
 .mc-btn { transition: background-color 0.12s ease, border-color 0.12s ease, filter 0.12s ease; }
+.mc-coord::after { content: attr(data-c); }
 .mc-btn:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--m-border-strong) !important; }
 .mc-btn:disabled { cursor: default; opacity: 0.45; }
 .mc-answer:disabled { opacity: 1; }
