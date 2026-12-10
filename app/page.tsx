@@ -979,7 +979,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
   const explanation = d.explanation && <Md>{d.explanation}</Md>;
 
   return (
-    <div className="w-full max-w-3xl space-y-8">
+    <div className="w-full max-w-3xl space-y-6">
       {showTag && (
         <span className="inline-block max-w-full truncate rounded-full border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)]">
           {d.specTag}
@@ -987,22 +987,27 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
       )}
       {pct !== null && (
         <div className="space-y-3">
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-semibold">{d.score}</span>
-            <span className="text-[15px] text-[color:var(--m-muted)]">/ {d.maxMarks} marks</span>
-            <span className="ml-auto text-[15px] text-[color:var(--m-muted)]">{pct}%</span>
+          <div className="flex items-center gap-4">
+            <span className="flex h-16 w-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] border-mark font-display text-xl font-bold tabular-nums text-mark">{d.score}/{d.maxMarks}</span>
+            <div>
+              <div className="font-display text-lg font-semibold text-[color:var(--m-heading)]">{pct}% of the marks</div>
+              <div className="text-sm text-[color:var(--m-muted)]">Marked against the mark scheme</div>
+            </div>
           </div>
           <Bar pct={pct} />
           {d.summary && <Md>{d.summary}</Md>}
         </div>
       )}
       {markScheme.length > 0 && (
-        <div className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-box)] px-5 py-4">
-          <div className="mb-3 text-[13px] font-semibold text-[color:var(--m-muted)]">Mark scheme</div>
-          <ul className="space-y-5">
+        <div className="overflow-hidden rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)]">
+          <div className="flex items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3">
+            <span className="font-display text-[15px] font-semibold text-[color:var(--m-heading)]">Mark scheme</span>
+            <span className="rounded-full bg-mark/15 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-mark">{markScheme.length} marking points</span>
+          </div>
+          <ul className="divide-y divide-[color:var(--m-divider)]">
             {markScheme.map((p, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="mt-[13px] h-1 w-1 shrink-0 rounded-full bg-[color:var(--m-faint)]" />
+              <li key={i} className="flex items-start gap-3 px-5 py-3">
+                <svg aria-hidden className="mt-1 h-4 w-4 shrink-0 text-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M4 13l5 5L20 6" /></svg>
                 <Md className="min-w-0 flex-1">{p}</Md>
               </li>
             ))}
@@ -1054,6 +1059,19 @@ const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick:
     } ${className}`}
   >
     {children}
+  </button>
+);
+
+const TopicCard = ({ on, onClick, num, name, wide = false }: { on: boolean; onClick: () => void; num: string; name: string; wide?: boolean }) => (
+  <button
+    onClick={onClick}
+    aria-pressed={on}
+    className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${wide ? "sm:col-span-2" : ""} ${
+      on ? "border-primary-light bg-primary/15 ring-1 ring-primary-light" : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] hover:border-primary-light/60"
+    }`}
+  >
+    <span className={`flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 font-display text-[13px] font-bold tabular-nums ${on ? "bg-primary text-white" : "bg-[color:var(--m-box)] text-[color:var(--m-accent-text)]"}`}>{num}</span>
+    <span className={`text-[14px] leading-snug ${on ? "font-semibold text-[color:var(--m-heading)]" : "text-[color:var(--m-text)]"}`}>{name}</span>
   </button>
 );
 
@@ -1775,15 +1793,12 @@ function ExamView({
 
         <div>
           <Label>Topics</Label>
-          <div className="flex flex-wrap gap-2">
-            <Pill on={allTopics && !activePaper} onClick={selectAllTopics}>
-              All Topics
-            </Pill>
-            {topics.map((t) => (
-              <Pill key={t} on={!activePaper && !allTopics && sel.includes(t)} onClick={() => toggleTopic(t)}>
-                {t}
-              </Pill>
-            ))}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <TopicCard on={allTopics && !activePaper} onClick={selectAllTopics} num="★" name="All topics" wide />
+            {topics.map((t) => {
+              const m = /^([\d.]+)\s+(.*)$/.exec(t);
+              return <TopicCard key={t} on={!activePaper && !allTopics && sel.includes(t)} onClick={() => toggleTopic(t)} num={m ? m[1] : "•"} name={m ? m[2] : t} />;
+            })}
           </div>
 
           {isChem && (
@@ -1842,9 +1857,9 @@ function ExamView({
           <button
             onClick={generate}
             disabled={filtered.length === 0}
-            className="cursor-pointer rounded-lg border border-primary bg-primary px-4 py-2 text-sm font-medium text-white transition hover:border-primary-light hover:bg-primary-light disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
+            className="cursor-pointer rounded-lg border border-primary bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 transition hover:border-primary-light hover:bg-primary-light disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
           >
-            {paper ? "New Paper" : "Generate Paper"}
+            {paper ? "New paper" : "Generate paper"}
           </button>
           <button
             onClick={() => window.print()}
@@ -2620,7 +2635,7 @@ export default function Page() {
             />
           </div>
           {view === "blitz" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)]">
               <BlitzGame
                 onAskAI={(p) => { goView("chat"); send(p); }}
                 onClose={() => goView("chat")}
@@ -2628,7 +2643,7 @@ export default function Page() {
             </div>
           )}
           {view === "chess" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)]">
               <ChessRevisionGame
                 onAskAI={(p) => { goView("chat"); send(p); }}
                 onClose={() => goView("chat")}
@@ -2636,12 +2651,12 @@ export default function Page() {
             </div>
           )}
           {view === "flashcards" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)]">
               <FlashcardsGame onClose={() => goView("chat")} />
             </div>
           )}
           {view === "practicals" && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950">
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)]">
               <RequiredPracticals onClose={() => goView("chat")} />
             </div>
           )}
