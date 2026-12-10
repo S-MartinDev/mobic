@@ -16,7 +16,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Chess } from "chess.js";
 import type { Color, Move, PieceSymbol, Square } from "chess.js";
 import katex from "katex";
@@ -1560,6 +1560,7 @@ function Board({
 }: BoardProps) {
   const boardRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const tapRef = useRef<{ id: number; square: Square } | null>(null);
   const [drag, setDragState] = useState<DragState | null>(null);
   const colors = BOARD_THEMES[theme];
   const turn = position.turn();
@@ -1611,7 +1612,9 @@ function Board({
       });
       onSelect(square);
     } else if (selected && isTarget(square)) {
-      onMove(selected, square);
+      // Remember the tap; the move is made when the pointer lifts (see onPointerUp), so the answer panel
+      // cannot appear under a finger that is still down.
+      tapRef.current = { id: event.pointerId, square };
     } else {
       onSelect(null);
     }
@@ -1633,6 +1636,13 @@ function Board({
   };
 
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const tap = tapRef.current;
+    if (tap && tap.id === event.pointerId) {
+      tapRef.current = null;
+      const upSquare = squareAt(event.clientX, event.clientY);
+      if (upSquare === tap.square && selected && isTarget(upSquare)) onMove(selected, upSquare);
+      return;
+    }
     const current = dragRef.current;
     if (!current || current.pointerId !== event.pointerId) return;
     setDrag(null);
@@ -1668,7 +1678,10 @@ function Board({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => setDrag(null)}
+        onPointerCancel={() => {
+          tapRef.current = null;
+          setDrag(null);
+        }}
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
@@ -2292,6 +2305,16 @@ interface QuestionCardProps {
 }
 
 function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onContinue }: QuestionCardProps) {
+  // On a touchscreen the tap that makes a move is followed by a click, which lands on whatever has appeared under the finger.
+  // Without this guard that click answered the question by itself. Keyboard activation (detail 0) is never blocked.
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
+  const guardedAnswer = (index: number, event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (event.detail > 0 && Date.now() - openedAt.current < 600) return;
+    onAnswer(index);
+  };
   const answered = picked !== null;
   const wasCorrect = picked === question.correctIndex;
   const accent = SUBJECT_THEME[question.subject].accent;
@@ -2334,7 +2357,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
               type="button"
               className="mc-btn mc-answer"
               disabled={answered}
-              onClick={() => onAnswer(index)}
+              onClick={(event) => guardedAnswer(index, event)}
               style={{
                 display: "flex",
                 alignItems: "center",
