@@ -30,6 +30,8 @@ import RequiredPracticals from "@/components/RequiredPracticals";
 import AppearanceSettings from "@/components/AppearanceSettings";
 import ListenButton from "@/components/ListenButton";
 import PaperTimer from "@/components/PaperTimer";
+import CoursesModal, { type CourseOption } from "@/components/CoursesModal";
+import { readCourses, seedFromHistory, writeCourses, yearLabel, type Course } from "@/lib/courses";
 import { AppearanceContext, useAppearance } from "@/lib/appearanceContext";
 import {
   TEXT_ZOOM,
@@ -909,13 +911,15 @@ const FlameIcon = ({ size = 20 }: { size?: number }) => (
 );
 
 function Dashboard({
-  name, greeting, subject, year, stats, streak, papersDone, lastChat, onSubject, onPractise, onOpenChat, onGo,
+  name, greeting, subject, year, stats, courses, streak, papersDone, lastChat, onSubject, onPractise, onOpenChat, onGo, onManageCourses,
 }: {
   name: string;
   greeting: string;
   subject: Subject;
   year: Year;
   stats: { id: Subject; label: string; n: number; avg: number; grade: string }[];
+  courses: Course[];
+  onManageCourses: () => void;
   streak: number;
   papersDone: number;
   lastChat: SavedChat | null;
@@ -995,7 +999,7 @@ function Dashboard({
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: th.ring }} />
                   <span className="min-w-0">
                     <span className="block font-semibold leading-snug text-[color:var(--m-heading)]">{card.name}</span>
-                    <span className="block truncate text-xs text-[color:var(--m-muted)]">{card.code}</span>
+                    <span className="block truncate text-xs text-[color:var(--m-muted)]">{card.code} · {yearLabel(courses.find((c) => c.subject === st.id)?.year ?? 13)}</span>
                   </span>
                 </button>
                 <div className="hidden w-32 shrink-0 sm:block" aria-hidden>
@@ -1023,6 +1027,9 @@ function Dashboard({
             );
           })}
         </ul>
+        <button onClick={onManageCourses} className="mt-1 min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
+          Add or change your courses
+        </button>
       </section>
 
       <section aria-labelledby="prac-h">
@@ -1428,8 +1435,12 @@ function SettingsModal({
   appearance,
   resolved,
   onChange,
+  courses,
+  onManageCourses,
   onClose,
 }: {
+  courses: Course[];
+  onManageCourses: () => void;
   appearance: Appearance;
   resolved: ResolvedTheme;
   onChange: (patch: Partial<Appearance>) => void;
@@ -1480,6 +1491,27 @@ function SettingsModal({
         </div>
 
         <div className="space-y-6 overflow-y-auto px-5 py-5">
+          <section aria-labelledby="set-courses">
+            <h3 id="set-courses" className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">
+              Your courses
+            </h3>
+            <ul className="mb-3 divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)] text-sm">
+              {courses.map((c) => (
+                <li key={c.subject} className="flex items-center justify-between gap-3 py-2">
+                  <span className="font-medium text-[color:var(--m-text)]">{SUBJECTS.find((x) => x.id === c.subject)?.label}</span>
+                  <span className="text-[color:var(--m-muted)]">{yearLabel(c.year)}</span>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={onManageCourses}
+              className="cursor-pointer rounded-xl border-2 border-[color:var(--m-field)] px-4 py-2 text-sm font-semibold text-[color:var(--m-text)] transition hover:border-primary-light"
+            >
+              Add or change courses
+            </button>
+          </section>
+
           <AppearanceSettings appearance={appearance} resolved={resolved} onChange={onChange} />
 
           <section>
@@ -2316,7 +2348,9 @@ function ExamView({
 
 export default function Page() {
   const [subject, setSubject] = useState<Subject>("aqa-biology");
-  const [year, setYear] = useState<Year>(13);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [coursesOpen, setCoursesOpen] = useState(false);
+  const year: Year = courses.find((c) => c.subject === subject)?.year ?? 13;
   const [view, setView] = useState<View>("chat");
   const [marks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
@@ -2417,14 +2451,40 @@ export default function Page() {
         );
     } catch {}
     let legacyTheme: unknown;
+    let savedSubject: unknown;
+    let savedYear: unknown;
     try {
       const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null");
       if (s) {
-        if (SUBJECTS.some((x) => x.id === s.subject)) setSubject(s.subject);
-        if (s.year === 12 || s.year === 13) setYear(s.year);
+        savedSubject = s.subject;
+        savedYear = s.year;
         legacyTheme = s.theme;
         if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 20) setMarks(s.marks);
       }
+    } catch {}
+    // Courses: the subjects this student studies and their year in each. Students who used the app before this existed
+    // are given a starting list from their saved subject, papers and chats; brand-new students are asked.
+    try {
+      const valid = SUBJECTS.map((x) => x.id);
+      const query = new URLSearchParams(window.location.search);
+      const friendLink = query.get("mode") === "friend" || query.has("host");
+      let list = readCourses(valid);
+      if (list === null) {
+        const read = (key: string) => {
+          try {
+            const v = JSON.parse(localStorage.getItem(key) ?? "[]");
+            return Array.isArray(v) ? v : [];
+          } catch {
+            return [];
+          }
+        };
+        list = seedFromHistory({ savedSubject, savedYear, papers: read(PAPERS_KEY), chats: read(CHATS_KEY), valid });
+      }
+      // friend-challenge links go straight to the chessboard, so they are never held up by a menu
+      if (list.length === 0 && friendLink) list = [{ subject: "aqa-biology", year: 13 }];
+      setCourses(list);
+      const wanted = valid.includes(savedSubject as Subject) ? (savedSubject as Subject) : undefined;
+      if (list.length) setSubject(wanted && list.some((c) => c.subject === wanted) ? wanted : list[0].subject);
     } catch {}
     setAppearance(loadAppearance(legacyTheme));
     setSys(systemPrefs());
@@ -2448,9 +2508,16 @@ export default function Page() {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, year, marks }));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ subject, marks }));
     } catch {}
-  }, [subject, year, marks, ready]);
+  }, [subject, marks, ready]);
+  useEffect(() => {
+    if (ready && courses.length) writeCourses(courses);
+  }, [courses, ready]);
+  // A new student chooses their courses straight after the welcome screen.
+  useEffect(() => {
+    if (ready && !showWelcome && courses.length === 0) setCoursesOpen(true);
+  }, [ready, showWelcome, courses.length]);
   // Looks and accessibility settings: remembered on this device, mirrored onto <html> for plain CSS and the games.
   useEffect(() => {
     if (ready) saveAppearance(appearance);
@@ -2504,6 +2571,9 @@ export default function Page() {
       }),
     [papers],
   );
+
+  /** Paper averages for the courses the student has added (history for removed courses is kept, just not shown here). */
+  const courseStats = useMemo(() => courses.map((c) => paperStats.find((s) => s.id === c.subject)!).filter(Boolean), [courses, paperStats]);
 
   const saveChat = (id: string, messages: UIMsg[], subj: Subject) =>
     setChats((prev) => {
@@ -2593,6 +2663,12 @@ export default function Page() {
     if (s === subject) return;
     setSubject(s);
     reset();
+  };
+
+  /** Called by the courses menu. If the active course was removed (or this is the first one added), switch to a course that exists. */
+  const changeCourses = (next: Course[]) => {
+    setCourses(next);
+    if (next.length && !next.some((c) => c.subject === subject)) pick(next[0].subject);
   };
 
   const openChat = (c: SavedChat) => {
@@ -2701,7 +2777,7 @@ export default function Page() {
   const showLoading = loading && loadingId === activeId;
   /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
   const gameOpen = view === "blitz" || view === "chess" || view === "flashcards" || view === "practicals";
-  const covered = gameOpen || settingsOpen || !!historyOpen || showWelcome;
+  const covered = gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome;
 
   /** Remember what had focus before a modal opened, and give it back when the modal closes (WCAG 2.4.3). */
   const lastFocus = useRef<HTMLElement | null>(null);
@@ -2776,30 +2852,21 @@ export default function Page() {
         <div>
           <Label>Subject</Label>
           <div className="flex flex-wrap gap-2">
-            {SUBJECTS.map((s) => (
-              <Pill key={s.id} on={subject === s.id} onClick={() => pick(s.id)}>
-                {s.label}
+            {courses.map((c) => (
+              <Pill key={c.subject} on={subject === c.subject} onClick={() => pick(c.subject)}>
+                {SUBJECTS.find((x) => x.id === c.subject)?.label}
               </Pill>
             ))}
           </div>
-          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[color:var(--m-muted)]">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="4" y="11" width="16" height="10" rx="2" />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
-            {SPEC[subject]}
-          </div>
-        </div>
-
-        <div>
-          <Label>Year</Label>
-          <div className="grid grid-cols-2 gap-2">
-            {([12, 13] as Year[]).map((y) => (
-              <Pill key={y} on={year === y} onClick={() => setYear(y)} className="px-2 text-center text-xs leading-tight">
-                {y === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
-              </Pill>
-            ))}
-          </div>
+          <p className="mt-2.5 text-xs text-[color:var(--m-muted)]">
+            {SPEC[subject]} · {yearLabel(year)}
+          </p>
+          <button
+            onClick={() => setCoursesOpen(true)}
+            className="mt-1 min-h-8 text-left text-xs font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline"
+          >
+            Add or change your courses
+          </button>
         </div>
 
         <div>
@@ -2856,7 +2923,7 @@ export default function Page() {
             </button>
           </div>
           <div className="space-y-1 rounded-xl border border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] p-1.5">
-            {paperStats.map((s) => (
+            {courseStats.map((s) => (
               <button
                 key={s.id}
                 onClick={() => openHistory(s.id)}
@@ -2964,7 +3031,9 @@ export default function Page() {
                   greeting={greeting}
                   subject={subject}
                   year={year}
-                  stats={paperStats}
+                  stats={courseStats}
+                  courses={courses}
+                  onManageCourses={() => setCoursesOpen(true)}
                   streak={streak}
                   papersDone={papers.length}
                   lastChat={chats[0] ?? null}
@@ -3161,7 +3230,28 @@ export default function Page() {
           <RequiredPracticals onClose={() => goView("chat")} />
         </div>
       )}
-      {settingsOpen && <SettingsModal appearance={appearance} resolved={resolved} onChange={changeAppearance} onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && (
+        <SettingsModal
+          appearance={appearance}
+          resolved={resolved}
+          onChange={changeAppearance}
+          courses={courses}
+          onManageCourses={() => {
+            setSettingsOpen(false);
+            setCoursesOpen(true);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+      {coursesOpen && (
+        <CoursesModal
+          options={SUBJECT_CARDS.map((c) => ({ id: c.id, name: c.name, code: c.code, colour: SUBJECT_THEME[c.id].ring }) as CourseOption)}
+          courses={courses}
+          required={courses.length === 0}
+          onChange={changeCourses}
+          onClose={() => setCoursesOpen(false)}
+        />
+      )}
       {historyOpen && (
         <HistoryModal
           key={historyOpen}
