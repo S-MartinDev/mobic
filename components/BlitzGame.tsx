@@ -173,13 +173,13 @@ const PANEL = "border-2 border-slate-600 bg-slate-950/90 backdrop-blur-md shadow
 const SUMMARY_CARD = "rounded-xl border border-slate-800 bg-slate-950/[0.92] p-4 backdrop-blur-md";
 
 const ARENA_PANEL: Record<SceneKey, string> = {
-  biology: "bg-gradient-to-b from-sky-950/95 via-slate-950/[0.96] to-emerald-950/95 border-emerald-400/50",
-  chemistry: "bg-gradient-to-b from-blue-950/95 via-slate-950/[0.96] to-indigo-950/95 border-cyan-400/50",
-  mathematics: "bg-gradient-to-b from-zinc-900/[0.96] via-neutral-950/[0.98] to-black/[0.98] border-amber-400/50",
-  physics: "bg-gradient-to-b from-fuchsia-950/95 via-slate-950/[0.96] to-indigo-950/95 border-fuchsia-400/50",
-  furthermaths: "bg-gradient-to-b from-blue-950/95 via-slate-950/[0.96] to-slate-950/[0.98] border-blue-400/50",
-  computerscience: "bg-gradient-to-b from-teal-950/95 via-slate-950/[0.96] to-slate-950/[0.98] border-teal-400/50",
-  economics: "bg-gradient-to-b from-rose-950/95 via-slate-950/[0.96] to-slate-950/[0.98] border-rose-400/50",
+  biology: "bg-slate-950/95 border-emerald-400/50",
+  chemistry: "bg-slate-950/95 border-cyan-400/50",
+  mathematics: "bg-slate-950/95 border-amber-400/50",
+  physics: "bg-slate-950/95 border-fuchsia-400/50",
+  furthermaths: "bg-slate-950/95 border-blue-400/50",
+  computerscience: "bg-slate-950/95 border-teal-400/50",
+  economics: "bg-slate-950/95 border-rose-400/50",
 };
 
 // Bright red selection outline, applied as inline style so no class can override it.

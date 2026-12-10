@@ -325,16 +325,6 @@ const MAX_IMAGES = 4;
 const MAX_IMAGE_SIDE = 1280;
 const JPEG_QUALITY = 0.8;
 
-const SUBJECT_EMOJI: Record<Subject, string> = { "aqa-biology": "B", "aqa-chemistry": "Ch", "edexcel-maths": "∑", "aqa-physics": "Φ", "edexcel-further-maths": "∫", "ocr-computer-science": "</>", "edexcel-economics": "£" };
-const SUBJECT_TINT: Record<Subject, string> = {
-  "aqa-biology": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  "aqa-chemistry": "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  "edexcel-maths": "bg-sky-500/15 font-bold text-sky-700 dark:text-sky-300",
-  "aqa-physics": "bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300",
-  "edexcel-further-maths": "bg-blue-500/15 text-blue-700 dark:text-blue-300",
-  "ocr-computer-science": "bg-teal-500/15 text-teal-700 dark:text-teal-300",
-  "edexcel-economics": "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-};
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
   { id: "aqa-biology", name: "Biology", code: "AQA 7402" },
   { id: "aqa-chemistry", name: "Chemistry", code: "AQA 7405" },
@@ -901,28 +891,15 @@ const tutorText = (d: ReplyData): string => {
 
 /* ---------- Home dashboard ---------- */
 
-const SUBJECT_THEME: Record<Subject, { ring: string; soft: string; text: string; btn: string; glyph: string }> = {
-  "aqa-biology": { ring: "#10B981", soft: "bg-emerald-500/15", text: "text-emerald-700 dark:text-emerald-300", btn: "bg-emerald-700 shadow-[0_4px_0_0_#064E3B] hover:bg-emerald-600", glyph: "B" },
-  "aqa-chemistry": { ring: "#F59E0B", soft: "bg-amber-500/15", text: "text-amber-700 dark:text-amber-300", btn: "bg-amber-700 shadow-[0_4px_0_0_#78350F] hover:bg-amber-600", glyph: "Ch" },
-  "edexcel-maths": { ring: "#0EA5E9", soft: "bg-sky-500/15", text: "text-sky-700 dark:text-sky-300", btn: "bg-sky-700 shadow-[0_4px_0_0_#0C4A6E] hover:bg-sky-600", glyph: "∑" },
-  "aqa-physics": { ring: "#C026D3", soft: "bg-fuchsia-500/15", text: "text-fuchsia-700 dark:text-fuchsia-300", btn: "bg-fuchsia-700 shadow-[0_4px_0_0_#4A044E] hover:bg-fuchsia-600", glyph: "Φ" },
-  "edexcel-further-maths": { ring: "#2563EB", soft: "bg-blue-500/15", text: "text-blue-700 dark:text-blue-300", btn: "bg-blue-700 shadow-[0_4px_0_0_#1E3A8A] hover:bg-blue-600", glyph: "∫" },
-  "ocr-computer-science": { ring: "#14B8A6", soft: "bg-teal-500/15", text: "text-teal-700 dark:text-teal-300", btn: "bg-teal-700 shadow-[0_4px_0_0_#134E4A] hover:bg-teal-600", glyph: "</>" },
-  "edexcel-economics": { ring: "#F43F5E", soft: "bg-rose-500/15", text: "text-rose-700 dark:text-rose-300", btn: "bg-rose-700 shadow-[0_4px_0_0_#4C0519] hover:bg-rose-600", glyph: "£" },
-};
-
-const Ring = ({ pct, color, size = 76, children }: { pct: number; color: string; size?: number; children?: ReactNode }) => {
-  const r = (size - 10) / 2;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--m-track)" strokeWidth="8" />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, pct)) / 100)} style={{ transition: "stroke-dashoffset .8s ease-out" }} />
-      </svg>
-      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
-    </div>
-  );
+/** Each subject's identity colour: used only for a small dot and the selected-row marker. */
+const SUBJECT_THEME: Record<Subject, { ring: string }> = {
+  "aqa-biology": { ring: "#10B981" },
+  "aqa-chemistry": { ring: "#F59E0B" },
+  "edexcel-maths": { ring: "#0EA5E9" },
+  "aqa-physics": { ring: "#C026D3" },
+  "edexcel-further-maths": { ring: "#2563EB" },
+  "ocr-computer-science": { ring: "#14B8A6" },
+  "edexcel-economics": { ring: "#F43F5E" },
 };
 
 const FlameIcon = ({ size = 20 }: { size?: number }) => (
@@ -930,14 +907,6 @@ const FlameIcon = ({ size = 20 }: { size?: number }) => (
     <path d="M12.5 2.5c.4 3-1.2 4.5-2.7 6.2C8.4 10.3 7.5 11.8 7.5 13.8c0 2.7 2.1 5 4.8 5s4.9-2.1 4.9-5c0-2.2-1.1-3.6-2.1-4.9-.3 1-.9 1.6-1.7 1.9.6-2.6.1-5.7-.9-8.3z" />
   </svg>
 );
-
-const TILE_STYLE = {
-  paper: "bg-violet-600 shadow-[0_5px_0_0_#4C1D95] hover:bg-violet-500",
-  blitz: "bg-rose-600 shadow-[0_5px_0_0_#881337] hover:bg-rose-500",
-  cards: "bg-teal-700 shadow-[0_5px_0_0_#134E4A] hover:bg-teal-600",
-  chess: "bg-slate-600 shadow-[0_5px_0_0_#1E293B] hover:bg-slate-500",
-  lab: "bg-fuchsia-700 shadow-[0_5px_0_0_#701A75] hover:bg-fuchsia-600",
-} as const;
 
 function Dashboard({
   name, greeting, subject, year, stats, streak, papersDone, lastChat, onSubject, onPractise, onOpenChat, onGo,
@@ -956,105 +925,120 @@ function Dashboard({
   onGo: (v: View) => void;
 }) {
   const withData = stats.filter((s) => s.n > 0);
-  const overall = withData.length ? withData.reduce((a, b) => a + b.avg, 0) / withData.length : null;
   const best = withData.length ? withData.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
-  const tiles: { v: View; label: string; hint: string; style: string; icon: ReactNode }[] = [
-    { v: "exam", label: "Practice papers", hint: "Mark-scheme marked", style: TILE_STYLE.paper, icon: <PaperIcon size={26} /> },
-    { v: "blitz", label: "Speed Blitz", hint: "60 second recall", style: TILE_STYLE.blitz, icon: <span className="text-2xl leading-none">⚡</span> },
-    { v: "flashcards", label: "Flashcards", hint: "Build your decks", style: TILE_STYLE.cards, icon: <CardsIcon size={26} /> },
-    { v: "chess", label: "Revision Chess", hint: "Win moves with recall", style: TILE_STYLE.chess, icon: <ChessIcon size={26} /> },
-    { v: "practicals", label: "Required practicals", hint: "Methods and marks", style: TILE_STYLE.lab, icon: <FlaskIcon size={26} /> },
+  const links: { v: View; label: string; icon: ReactNode }[] = [
+    { v: "exam", label: "Practice papers", icon: <PaperIcon size={16} /> },
+    { v: "blitz", label: "Speed Blitz", icon: <span className="text-[15px] leading-none">⚡</span> },
+    { v: "flashcards", label: "Flashcards", icon: <CardsIcon size={16} /> },
+    { v: "chess", label: "Revision Chess", icon: <ChessIcon size={16} /> },
+    { v: "practicals", label: "Required practicals", icon: <FlaskIcon size={16} /> },
   ];
+  const rule = "border-[color:var(--m-border)]";
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-[color:var(--m-muted)]">{year === 12 ? "Year 12 · AS" : "Year 13 · A-Level"}</p>
-          <h1 className="mt-1 text-4xl font-bold leading-tight text-[color:var(--m-heading)]">
-            {greeting}{name ? `, ${name}` : ""}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <div className={`flex items-center gap-2 rounded-2xl border px-3.5 py-2 ${streak > 0 ? "border-orange-400/40 bg-orange-500/10 text-orange-500" : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] text-[color:var(--m-faint)]"}`}>
-            <FlameIcon size={22} />
-            <div className="leading-none">
-              <div className="font-display text-xl font-bold tabular-nums">{streak}</div>
-              <div className="mt-0.5 text-[11px] font-medium">day streak</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-3.5 py-2 text-[color:var(--m-accent-text)]">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></svg>
-            <div className="leading-none">
-              <div className="font-display text-xl font-bold tabular-nums">{papersDone}</div>
-              <div className="mt-0.5 text-[11px] font-medium">papers done</div>
-            </div>
-          </div>
-        </div>
+    <div className="space-y-10">
+      <header>
+        <p className="text-sm font-medium text-[color:var(--m-muted)]">{year === 12 ? "Year 12 · AS" : "Year 13 · A-Level"}</p>
+        <h1 className="mt-1 text-4xl font-bold leading-tight text-[color:var(--m-heading)]">
+          {greeting}
+          {name ? `, ${name}` : ""}
+        </h1>
+        <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[color:var(--m-muted)]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className={streak > 0 ? "text-orange-600 dark:text-orange-400" : ""}>
+              <FlameIcon size={16} />
+            </span>
+            <strong className="font-semibold tabular-nums text-[color:var(--m-text)]">{streak}</strong> day streak
+          </span>
+          <span>
+            <strong className="font-semibold tabular-nums text-[color:var(--m-text)]">{papersDone}</strong> {papersDone === 1 ? "paper" : "papers"} done
+          </span>
+        </p>
       </header>
 
-      {/* Continue card: either pick up the last chat or start something new */}
-      <section className="relative overflow-hidden rounded-3xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-6 shadow-[0_6px_0_0_var(--m-border)] sm:p-7">
-        <div aria-hidden className="graph-paper pointer-events-none absolute inset-0 opacity-70 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
-        <div className="relative flex flex-wrap items-center justify-between gap-5">
-          <div className="min-w-0 max-w-md">
-            <p className="text-sm font-semibold text-[color:var(--m-accent-text)]">{lastChat ? "Pick up where you left off" : "Start your first session"}</p>
-            <h2 className="mt-1 line-clamp-2 text-2xl font-bold leading-snug text-[color:var(--m-heading)]">{lastChat ? lastChat.title : "Ask anything, get it marked"}</h2>
-            <p className="mt-1.5 text-[15px] leading-relaxed text-[color:var(--m-muted)]">
-              {lastChat ? `${SUBJECTS.find((x) => x.id === lastChat.subject)?.label} · ${new Date(lastChat.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Type a question, paste an exam question, or send a photo of your working. You get the mark scheme, not just an answer."}
-            </p>
-          </div>
-          {lastChat ? (
-            <button onClick={() => onOpenChat(lastChat)} className="btn-chunk">Continue</button>
-          ) : (
-            <button onClick={() => document.querySelector<HTMLTextAreaElement>("textarea")?.focus()} className="btn-chunk">Ask a question</button>
-          )}
+      <section aria-label="Continue" className={`flex flex-wrap items-center justify-between gap-4 border-y py-5 ${rule}`}>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-[color:var(--m-muted)]">{lastChat ? "Pick up where you left off" : "Start your first session"}</p>
+          <p className="mt-0.5 line-clamp-2 text-lg font-semibold leading-snug text-[color:var(--m-heading)]">
+            {lastChat ? lastChat.title : "Ask anything, get it marked"}
+          </p>
         </div>
+        {lastChat ? (
+          <button onClick={() => onOpenChat(lastChat)} className="btn-chunk shrink-0">
+            Continue
+          </button>
+        ) : (
+          <button onClick={() => document.querySelector<HTMLTextAreaElement>("textarea")?.focus()} className="btn-chunk shrink-0">
+            Ask a question
+          </button>
+        )}
       </section>
 
       <section aria-labelledby="subj-h">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 id="subj-h" className="text-xl font-bold text-[color:var(--m-heading)]">Your subjects</h2>
-          {overall !== null && best && <p className="text-sm text-[color:var(--m-muted)]">Best so far: <span className="font-semibold text-[color:var(--m-text)]">{best.label} {best.grade}</span></p>}
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <h2 id="subj-h" className="text-xl font-bold text-[color:var(--m-heading)]">
+            Your subjects
+          </h2>
+          {best && (
+            <p className="text-sm text-[color:var(--m-muted)]">
+              Best so far: <span className="font-semibold text-[color:var(--m-text)]">{best.label} {best.grade}</span>
+            </p>
+          )}
         </div>
-        <div className="grid gap-3 min-[560px]:grid-cols-2 lg:grid-cols-3">
+        <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
           {stats.map((st) => {
             const th = SUBJECT_THEME[st.id];
             const card = SUBJECT_CARDS.find((c) => c.id === st.id)!;
             const on = subject === st.id;
             return (
-              <div key={st.id} className={`flex flex-col rounded-2xl border-2 bg-[color:var(--m-surface)] p-4 transition ${on ? "shadow-[0_5px_0_0_var(--m-border)]" : "border-[color:var(--m-border)]"}`} style={on ? { borderColor: th.ring } : undefined}>
-                <button onClick={() => onSubject(st.id)} aria-pressed={on} className="flex items-center gap-4 text-left">
-                  <Ring pct={st.n ? st.avg : 0} color={th.ring}>
-                    {st.n ? <span className="font-display text-base font-bold tabular-nums text-[color:var(--m-heading)]">{Math.round(st.avg)}%</span> : <span className={`font-display text-xl font-bold ${th.text}`}>{th.glyph}</span>}
-                  </Ring>
-                  <div className="min-w-0">
-                    <div className="font-display text-lg font-bold leading-tight text-[color:var(--m-heading)]">{card.name}</div>
-                    <div className="text-xs text-[color:var(--m-muted)]">{card.code}</div>
-                    <div className="mt-1.5 text-xs font-medium text-[color:var(--m-muted)]">{st.n ? `${st.n} paper${st.n === 1 ? "" : "s"} · predicted ${st.grade}` : "No papers yet"}</div>
+              <li key={st.id} className="flex items-center gap-3 border-l-4 py-1 pl-3 sm:gap-5" style={{ borderLeftColor: on ? th.ring : "transparent" }}>
+                <button onClick={() => onSubject(st.id)} aria-pressed={on} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left">
+                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: th.ring }} />
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-snug text-[color:var(--m-heading)]">{card.name}</span>
+                    <span className="block truncate text-xs text-[color:var(--m-muted)]">{card.code}</span>
+                  </span>
+                </button>
+                <div className="hidden w-32 shrink-0 sm:block" aria-hidden>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--m-track)]">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${st.n ? st.avg : 0}%` }} />
                   </div>
+                </div>
+                <span className="w-24 shrink-0 text-right text-sm tabular-nums text-[color:var(--m-muted)]">
+                  {st.n ? (
+                    <>
+                      <span className="font-semibold text-[color:var(--m-text)]">{Math.round(st.avg)}%</span> · {st.grade}
+                    </>
+                  ) : (
+                    "No papers"
+                  )}
+                </span>
+                <button
+                  onClick={() => onPractise(st.id)}
+                  aria-label={`Practise ${card.name}`}
+                  className="min-h-12 shrink-0 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline-offset-4 hover:underline"
+                >
+                  Practise
                 </button>
-                <button onClick={() => onPractise(st.id)} className={`mt-4 w-full rounded-xl px-3 py-2.5 text-sm font-bold text-white transition active:translate-y-[3px] active:shadow-none ${th.btn}`}>
-                  {st.n ? "Practise again" : "Start a paper"}
-                </button>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
 
       <section aria-labelledby="prac-h">
-        <h2 id="prac-h" className="mb-3 text-xl font-bold text-[color:var(--m-heading)]">Practise</h2>
-        <div className="grid grid-cols-2 gap-3 min-[560px]:grid-cols-3 lg:grid-cols-5">
-          {tiles.map((t) => (
-            <button key={t.v} onClick={() => onGo(t.v)} className={`group flex flex-col items-start gap-3 rounded-2xl p-4 text-left text-white transition active:translate-y-[4px] active:shadow-none ${t.style}`}>
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">{t.icon}</span>
-              <span>
-                <span className="block font-display text-[15px] font-bold leading-tight">{t.label}</span>
-                <span className="mt-0.5 block text-xs text-white">{t.hint}</span>
-              </span>
-            </button>
+        <h2 id="prac-h" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+          Practise
+        </h2>
+        <ul className="flex flex-wrap gap-x-6">
+          {links.map((l) => (
+            <li key={l.v}>
+              <button onClick={() => onGo(l.v)} className="flex min-h-12 items-center gap-2 text-sm font-semibold text-[color:var(--m-text)] underline-offset-4 hover:text-[color:var(--m-accent-text)] hover:underline">
+                <span className="text-[color:var(--m-accent-text)]">{l.icon}</span>
+                {l.label}
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
     </div>
   );
@@ -1313,12 +1297,17 @@ const TopicCard = ({ on, onClick, num, name, wide = false }: { on: boolean; onCl
   <button
     onClick={onClick}
     aria-pressed={on}
-    className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${wide ? "sm:col-span-2" : ""} ${
-      on ? "border-primary-light bg-primary/15 ring-1 ring-primary-light" : "border-[color:var(--m-border)] bg-[color:var(--m-surface)] hover:border-primary-light/60"
+    className={`flex min-h-12 items-center gap-3 border-b border-l-4 border-b-[color:var(--m-border)] py-2 pl-3 pr-2 text-left transition ${wide ? "sm:col-span-2" : ""} ${
+      on ? "border-l-primary bg-primary/10" : "border-l-transparent hover:bg-[color:var(--m-box)]"
     }`}
   >
-    <span className={`flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 font-display text-[13px] font-bold tabular-nums ${on ? "bg-primary text-white" : "bg-[color:var(--m-box)] text-[color:var(--m-accent-text)]"}`}>{num}</span>
-    <span className={`text-[14px] leading-snug ${on ? "font-semibold text-[color:var(--m-heading)]" : "text-[color:var(--m-text)]"}`}>{name}</span>
+    <span className="w-8 shrink-0 text-[13px] font-bold tabular-nums text-[color:var(--m-accent-text)]">{num}</span>
+    <span className={`min-w-0 flex-1 text-[14px] leading-snug ${on ? "font-semibold text-[color:var(--m-heading)]" : "text-[color:var(--m-text)]"}`}>{name}</span>
+    {on && (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 text-[color:var(--m-accent-text)]">
+        <path d="M4 13l5 5L20 6" />
+      </svg>
+    )}
   </button>
 );
 
@@ -2032,7 +2021,7 @@ function ExamView({
 
         <div>
           <Label>Topics</Label>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-x-6 sm:grid-cols-2">
             <TopicCard on={allTopics && !activePaper} onClick={selectAllTopics} num="★" name="All topics" wide />
             {topics.map((t) => {
               const m = /^([\d.]+)\s+(.*)$/.exec(t);
@@ -2096,7 +2085,7 @@ function ExamView({
           <button
             onClick={generate}
             disabled={filtered.length === 0}
-            className="cursor-pointer rounded-lg border border-primary bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/30 transition hover:border-primary-light hover:bg-primary-light disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
+            className="cursor-pointer rounded-lg border border-primary bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:border-primary-light hover:bg-primary-light disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
           >
             {paper ? "New paper" : "Generate paper"}
           </button>
@@ -2913,7 +2902,8 @@ export default function Page() {
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
 
       <main id="main" tabIndex={-1} inert={covered} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[color:var(--m-divider)] px-3 print:hidden sm:gap-3 sm:px-4">
+        <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 print:hidden">
+          <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-2 sm:gap-3">
           <button onClick={() => setNav(true)} className="text-[color:var(--m-muted)] md:hidden" aria-label="Open menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M4 12h16M4 18h16" />
@@ -2953,9 +2943,10 @@ export default function Page() {
               <SettingsIcon />
             </button>
           </div>
+          </div>
         </header>
 
-        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 max-md:pb-24 [background:radial-gradient(60%_40%_at_50%_0%,rgb(var(--m-primary-rgb)/0.10),transparent)]">
+        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 max-md:pb-24">
           <div className={view === "exam" ? "" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
@@ -2965,7 +2956,7 @@ export default function Page() {
               onSavePaper={(r) => setPapers((p) => [r, ...p])}
             />
           </div>
-          <div className={`mx-auto flex-col gap-7 ${msgs.length === 0 ? "max-w-4xl" : "max-w-3xl"} ${view === "chat" ? "flex" : "hidden"}`}>
+          <div className={`mx-auto flex-col gap-7 max-w-3xl ${view === "chat" ? "flex" : "hidden"}`}>
             {msgs.length === 0 && (
               <div className="space-y-8">
                 <Dashboard
@@ -2992,13 +2983,15 @@ export default function Page() {
                       Shuffle
                     </button>
                   </div>
-                  <div className="grid gap-2.5 sm:grid-cols-2">
+                  <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
                     {starters.map((q) => (
-                      <button key={q} disabled={loading} onClick={() => send(q)} className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-3.5 text-left text-[14px] leading-relaxed text-[color:var(--m-muted)] transition hover:border-primary-light/60 hover:text-[color:var(--m-text)] disabled:opacity-40">
-                        {q}
-                      </button>
+                      <li key={q}>
+                        <button disabled={loading} onClick={() => send(q)} className="w-full py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
+                          {q}
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </section>
               </div>
             )}

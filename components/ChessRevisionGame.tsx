@@ -1741,7 +1741,7 @@ function Board({
                   <span
                     style={{
                       ...overlayStyle,
-                      background: "radial-gradient(circle, rgba(200,50,50,0.85) 0%, rgba(200,50,50,0) 72%)",
+                      background: "rgba(200,50,50,0.55)",
                     }}
                   />
                 )}
@@ -1791,8 +1791,8 @@ function Board({
                     style={{
                       ...overlayStyle,
                       zIndex: 3,
-                      background:
-                        "radial-gradient(circle closest-side, transparent 81%, rgba(15,23,42,0.28) 82%, rgba(15,23,42,0.28) 98%, transparent 99%)",
+                      borderRadius: "50%",
+                      boxShadow: "inset 0 0 0 4px rgba(15,23,42,0.28)",
                     }}
                   />
                 )}

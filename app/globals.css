@@ -26,13 +26,6 @@ html, body { background: #0E1630; color: #F4F4F5; font-family: var(--font-body),
 
 h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans-serif; letter-spacing: -0.02em; }
 ::selection { background: #FFD84D88; color: #0E1630; }
-/* graph-paper grid, used behind the hero */
-.graph-paper {
-  background-image:
-    linear-gradient(to right, rgb(var(--m-primary-rgb) / 0.10) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(var(--m-primary-rgb) / 0.10) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
 @keyframes tick-draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
 .tick-draw { stroke-dasharray: 40; animation: tick-draw .6s .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .tick-draw { animation: none; } }
@@ -47,14 +40,13 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-/* chunky "pressable" primary button */
+/* primary button: flat, one solid colour */
 .btn-chunk {
   background: rgb(var(--m-primary-rgb)); color: #fff; font-weight: 700; font-size: 15px;
-  padding: 12px 22px; border-radius: 14px; box-shadow: 0 4px 0 0 rgb(var(--m-primary-rgb) / 0.55);
-  filter: saturate(1.05); transition: transform .08s, box-shadow .08s, filter .15s;
+  padding: 11px 22px; border-radius: 10px; transition: background-color .15s, filter .15s;
 }
-.btn-chunk:hover { filter: brightness(1.08); }
-.btn-chunk:active { transform: translateY(4px); box-shadow: none; }
+.btn-chunk:hover { filter: brightness(1.1); }
+.btn-chunk:active { filter: brightness(0.95); }
 
 /* ---------- Appearance settings (set on <html> by lib/appearance.ts) ---------- */
 

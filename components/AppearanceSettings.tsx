@@ -154,13 +154,10 @@ export default function AppearanceSettings({
               >
                 <span
                   aria-hidden
-                  className="flex h-10 items-end gap-1 overflow-hidden rounded-md border border-[color:var(--m-border-strong)] p-1.5"
-                  style={
-                    p
-                      ? { background: p.bg }
-                      : { background: "linear-gradient(135deg, #F4F6FB 0 50%, #0B1226 50% 100%)" }
-                  }
+                  className="relative flex h-10 items-end gap-1 overflow-hidden rounded-md border border-[color:var(--m-border-strong)] p-1.5"
+                  style={p ? { background: p.bg } : { background: "#F4F6FB" }}
                 >
+                  {!p && <span className="absolute inset-y-0 right-0 w-1/2" style={{ background: "#0B1226" }} />}
                   <span className="h-1.5 w-6 rounded-sm" style={{ background: p ? p.fg : "#6B7280" }} />
                   <span className="h-3 w-3 rounded-sm" style={{ background: p ? p.accent : "#7A92F0" }} />
                 </span>

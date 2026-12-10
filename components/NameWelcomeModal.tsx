@@ -357,7 +357,7 @@ const styles = {
     padding: "0 20px",
     borderRadius: "12px",
     border: "1px solid rgba(255, 255, 255, 0.18)",
-    backgroundImage: "linear-gradient(180deg, #8DA2F5 0%, #5B7BF0 55%, #4A68D8 100%)",
+    backgroundColor: "#4560D8",
     boxShadow: "0 1px 0 rgba(255,255,255,0.3) inset, 0 6px 20px rgba(122,146,240,0.22)",
     color: "#FFFFFF",
     fontSize: "13.5px",
@@ -368,7 +368,7 @@ const styles = {
     boxShadow: "0 1px 0 rgba(255,255,255,0.3) inset, 0 8px 28px rgba(122,146,240,0.36)",
   },
   launch: {
-    backgroundImage: "linear-gradient(180deg, #6EE7B7 0%, #34D399 55%, #10B981 100%)",
+    backgroundColor: "#10B981",
     boxShadow: "0 1px 0 rgba(255,255,255,0.3) inset, 0 6px 20px rgba(52,211,153,0.24)",
     color: "#03150E",
   },
@@ -666,9 +666,7 @@ export default function NameWelcomeModal({ onSave }: NameWelcomeModalProps) {
               pointerEvents: "none",
               opacity: key === accentKey ? 1 : 0,
               transition: "opacity 420ms ease",
-              backgroundImage: `linear-gradient(90deg, transparent 8%, ${ACCENTS[key]}B3 50%, transparent 92%), radial-gradient(120% 70% at 50% 0%, ${ACCENTS[key]}21 0%, ${ACCENTS[key]}0A 40%, transparent 72%)`,
-              backgroundSize: "100% 1px, 100% 100%",
-              backgroundRepeat: "no-repeat",
+              borderTop: `1px solid ${ACCENTS[key]}B3`,
             }}
           />
         ))}
