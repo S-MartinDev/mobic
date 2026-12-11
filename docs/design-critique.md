@@ -189,3 +189,29 @@ screenshots and reviews aren't misleading.
 - **5-second test** on the first welcome screen with a Physics and a Computer Science student. Ask: "Is this
   for you?" This validates #3.
 - **Tree test** of the word list in #8 before renaming.
+
+## Status (fixes applied)
+
+Everything above except #5 (Flashcards and Practicals inside the main layout) is fixed in the app:
+
+| # | What changed |
+|---|---|
+| 1 | Phones have one navigation bar: **Home · Chat · Papers · Progress · More**. The top toggle and hamburger are gone; "More" opens the full menu. |
+| 2 | Onboarding is two steps: name ("Step 1 of 2", optional), then courses ("Step 2 of 2"). The tour is optional, in **Settings → Take the tour**, and its clipped card strip is removed. |
+| 3 | Welcome and tour copy no longer name only three subjects or two boards. |
+| 4 | Server errors are mapped to plain language (`friendlyChatError`), "Try again" only appears when it can help, and the error sits under the question that failed. |
+| 6 | Deleting a chat shows "Chat deleted · Undo" for 6 seconds. |
+| 7 | **Home** (dashboard) and **Chat** are separate places; the logo goes Home. "New chat" shows only inside a conversation. |
+| 8, 17 | One word list: Home, Chat, Papers, Progress, Notes, Games, Flashcards, Required practicals; years always via `yearLabel` ("Year 13 (A-Level)"); sentence case in the main app. |
+| 9 | One course switcher in the top bar of every page (plain text with one course). The sidebar "Subject" block and the per-page "Which course?" pickers are removed. |
+| 10 | Sidebar "Paper averages" removed; "View paper history" is on Progress. |
+| 11 | The composer is only on Chat, not Home. The marks row fades at the edge on phones, and the placeholder is short on phones. |
+| 12 | Papers: a sticky "8 questions · All topics · Generate paper" bar on phones; the top bar is the same width on every page. |
+| 13 | Games: Daily Challenge is the only solid button; the rest are outline. |
+| 14 | Marks chips read "1 mark", "2 marks"… |
+| 15 | Untouched topics on Progress show the name only. |
+| 16 | Streak and paper counts are hidden until they are above zero. |
+| 18 | `devIndicators: false` in `next.config.mjs`. |
+
+Still open: #5 (a larger refactor of `FlashcardsGame.tsx` and `RequiredPracticals.tsx`, including their Title Case
+buttons and the all-subjects tabs in Flashcards), and the tour keeps its dark visual style.

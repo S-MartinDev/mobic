@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { GAMES, GAME_GROUPS, gameSupports, type GameInfo } from "@/lib/games";
 import { dailyStreak, getBest, getDaily } from "@/lib/gameStats";
 import { getSubject } from "@/lib/subjects";
-import CoursePicker from "@/components/CoursePicker";
-import type { Course } from "@/lib/courses";
 import type { Subject } from "@/types/mobic";
 
 /** One short line of progress for a game, from the scores saved on this device. */
@@ -26,18 +24,15 @@ function statFor(g: GameInfo, subject: Subject, _tick: number): string {
 }
 
 /**
- * Games landing page: choose a course (the open one is already chosen), then pick a game.
+ * Games landing page for the course chosen in the top bar. The Daily Challenge is the one primary action;
+ * every other game has a secondary "Play" so the page has a single focal point.
  * Which games exist, and for which subjects, comes from content/games.json.
  */
 export default function GamesHub({
-  courses,
   subject,
-  onSubject,
   onPlay,
 }: {
-  courses: Course[];
   subject: Subject;
-  onSubject: (s: Subject) => void;
   onPlay: (gameId: string, subject: Subject) => void;
 }) {
   const info = getSubject(subject);
@@ -48,10 +43,8 @@ export default function GamesHub({
     <div className="mx-auto max-w-5xl space-y-8 2xl:max-w-6xl">
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Games</h1>
-        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Revise by playing. Every game uses questions from the course you pick.</p>
+        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Revise by playing. Every game uses questions from {info.name}.</p>
       </header>
-
-      <CoursePicker courses={courses} subject={subject} onSubject={onSubject} />
 
       {GAME_GROUPS.map((group, gi) => (
         <section key={group} aria-labelledby={`games-h-${gi}`}>
@@ -74,7 +67,7 @@ export default function GamesHub({
                     </p>
                   </div>
                   {playable ? (
-                    <button onClick={() => onPlay(g.id, subject)} className="btn-chunk shrink-0" aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
+                    <button onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-lg border border-[color:var(--m-field)] px-5 text-[15px] font-semibold text-[color:var(--m-text)] transition hover:border-primary hover:text-[color:var(--m-accent-text)]"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
                       {g.id === "daily" && getDaily(subject) ? "View" : "Play"}
                     </button>
                   ) : (

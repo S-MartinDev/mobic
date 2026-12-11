@@ -1,24 +1,21 @@
 "use client";
 
-import CoursePicker from "@/components/CoursePicker";
-import type { Course } from "@/lib/courses";
 import { NOTE_LABEL } from "@/lib/notes";
 import type { Subject } from "@/types/mobic";
 import { StateText } from "./ProgressView";
 import { useProgress } from "./useProgress";
 
 /** The list of revision notes for a course, one per topic. */
-export default function NotesView({ courses, subject, year, onSubject, onOpenTopic }: { courses: Course[]; subject: Subject; year: 12 | 13; onSubject: (s: Subject) => void; onOpenTopic: (id: string) => void }) {
+export default function NotesView({ subject, year, onOpenTopic }: { subject: Subject; year: 12 | 13; onOpenTopic: (id: string) => void }) {
   const { strengths, units, notes } = useProgress(subject, year);
   const rule = "border-[color:var(--m-border)]";
   const written = notes ? strengths.filter((s) => notes[s.topic.id]?.status !== "blank").length : 0;
   return (
     <div className="mx-auto max-w-5xl space-y-8 2xl:max-w-6xl">
       <header>
-        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Revision notes</h1>
+        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Notes</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">One page for every topic: your results, what to do next, the notes and the key terms.</p>
       </header>
-      <CoursePicker courses={courses} subject={subject} onSubject={onSubject} label="Which course?" />
       <section aria-labelledby="notes-list">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="notes-list" className="text-xl font-bold text-[color:var(--m-heading)]">

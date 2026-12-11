@@ -55,7 +55,7 @@ import {
 
 
 type Year = 12 | 13;
-type View = "chat" | "exam" | "progress" | "notes" | "topic" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
+type View = "home" | "chat" | "exam" | "progress" | "notes" | "topic" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
 type UIMsg = ChatMessage & { images?: string[] };
 type ReplyData = NonNullable<ChatMessage["data"]>;
@@ -108,11 +108,26 @@ const IMAGE_ONLY_PROMPT = "Here is my image. Answer the question in it, or mark 
 const CHATS_KEY = "mobic.chats.v1";
 const SETTINGS_KEY = "mobic.settings.v1";
 const PAPERS_KEY = "mobic_paper_history_v1";
+
+/**
+ * Server errors in words a student can act on. `retry` is false where pressing "Try again" cannot help
+ * (the tutor is not set up on this server, or the request itself was refused).
+ */
+function friendlyChatError(code: string | undefined, message: string | undefined): { text: string; retry: boolean } {
+  const m = message ?? "";
+  if (code === "RATE_LIMITED") return { text: m || "Lots of questions at once. Take a short break, then try again.", retry: true };
+  if (code === "BAD_RESPONSE") return { text: "The tutor's reply came back garbled. Try again.", retry: true };
+  if (code === "SERVER_ERROR" && /api[_ ]?key|missing/i.test(m))
+    return { text: "The tutor isn't available right now. Your question is saved in Recent chats, so you can ask again later.", retry: false };
+  if (code === "SERVER_ERROR") return { text: "The tutor couldn't answer just now. Try again in a moment.", retry: true };
+  if (/too long/i.test(m)) return { text: "That question is too long. Keep it under 2,500 characters.", retry: false };
+  if (code === "BAD_REQUEST") return { text: "That message couldn't be sent. Start a new chat and try again.", retry: false };
+  return { text: "The tutor couldn't answer just now. Try again in a moment.", retry: true };
+}
 const MAX_CHATS = 50;
 const MAX_PAPERS = 500;
 /** Everything per-subject comes from content/subjects.json via lib/subjects.ts. */
 const SUBJECTS: { id: Subject; label: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, label: s.name }));
-const SPEC = Object.fromEntries(SUBJECT_LIST.map((s) => [s.id, s.specLabel])) as Record<Subject, string>;
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, name: s.name, code: s.code }));
 const SUBJECT_THEME = Object.fromEntries(SUBJECT_LIST.map((s) => [s.id, { ring: s.colour }])) as Record<Subject, { ring: string }>;
 
@@ -562,21 +577,19 @@ const FlameIcon = ({ size = 20 }: { size?: number }) => (
 );
 
 function Dashboard({
-  name, greeting, subject, year, stats, courses, streak, papersDone, lastChat, onSubject, onPractise, onOpenChat, onGo, onManageCourses, focus, onOpenTopic,
+  name, greeting, stats, courses, streak, papersDone, lastChat, onAsk, onPractise, onOpenChat, onGo, onManageCourses, focus, onOpenTopic,
 }: {
   focus: { id: string; name: string; why: string } | null;
   onOpenTopic: (id: string) => void;
   name: string;
   greeting: string;
-  subject: Subject;
-  year: Year;
   stats: { id: Subject; label: string; n: number; avg: number; grade: string }[];
   courses: Course[];
   onManageCourses: () => void;
   streak: number;
   papersDone: number;
   lastChat: SavedChat | null;
-  onSubject: (s: Subject) => void;
+  onAsk: () => void;
   onPractise: (s: Subject) => void;
   onOpenChat: (c: SavedChat) => void;
   onGo: (v: View) => void;
@@ -584,9 +597,9 @@ function Dashboard({
   const withData = stats.filter((s) => s.n > 0);
   const best = withData.length ? withData.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
   const links: { v: View; label: string; icon: ReactNode }[] = [
-    { v: "exam", label: "Practice papers", icon: <PaperIcon size={16} /> },
+    { v: "exam", label: "Papers", icon: <PaperIcon size={16} /> },
     { v: "progress", label: "Progress", icon: <ProgressIcon size={16} /> },
-    { v: "notes", label: "Revision notes", icon: <NotesIcon size={16} /> },
+    { v: "notes", label: "Notes", icon: <NotesIcon size={16} /> },
     { v: "games", label: "Games", icon: <GamesIcon size={16} /> },
     { v: "flashcards", label: "Flashcards", icon: <CardsIcon size={16} /> },
     { v: "practicals", label: "Required practicals", icon: <FlaskIcon size={16} /> },
@@ -599,6 +612,8 @@ function Dashboard({
           {greeting}
           {name ? `, ${name}` : ""}
         </h1>
+        {/* Zeros only discourage a new student: the stats appear once there is something to count. */}
+        {(streak > 0 || papersDone > 0) && (
         <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[color:var(--m-muted)]">
           <span className="inline-flex items-center gap-1.5">
             <span className={streak > 0 ? "text-orange-600 dark:text-orange-400" : ""}>
@@ -610,6 +625,7 @@ function Dashboard({
             <strong className="font-semibold tabular-nums text-[color:var(--m-text)]">{papersDone}</strong> {papersDone === 1 ? "paper" : "papers"} done
           </span>
         </p>
+        )}
       </header>
 
       <section aria-label="Continue" className={`flex flex-wrap items-center justify-between gap-4 border-y py-5 ${rule}`}>
@@ -624,7 +640,7 @@ function Dashboard({
             Continue
           </button>
         ) : (
-          <button onClick={() => document.querySelector<HTMLTextAreaElement>("textarea")?.focus()} className="btn-chunk shrink-0">
+          <button onClick={onAsk} className="btn-chunk shrink-0">
             Ask a question
           </button>
         )}
@@ -660,17 +676,16 @@ function Dashboard({
           {stats.map((st) => {
             const th = SUBJECT_THEME[st.id];
             const card = SUBJECT_CARDS.find((c) => c.id === st.id)!;
-            const on = subject === st.id;
             return (
-              <li key={st.id} className="flex items-center gap-3 border-l-4 py-1 pl-3 sm:gap-5" style={{ borderLeftColor: on ? th.ring : "transparent" }}>
-                <button onClick={() => onSubject(st.id)} aria-pressed={on} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left">
+              <li key={st.id} className="flex items-center gap-3 py-1 sm:gap-5">
+                <div className="flex min-h-12 min-w-0 flex-1 items-center gap-3">
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: th.ring }} />
                   <span className="min-w-0">
                     <span className="block font-semibold leading-snug text-[color:var(--m-heading)]">{card.name}</span>
                     <span className="block text-xs text-[color:var(--m-muted)]">{card.code} · {yearLabel(courses.find((c) => c.subject === st.id)?.year ?? 13)}</span>
                   </span>
-                </button>
-                <div className="hidden w-32 shrink-0 sm:block" aria-hidden>
+                </div>
+                <div className={`hidden w-32 shrink-0 ${st.n ? "sm:block" : ""}`} aria-hidden>
                   <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--m-track)]">
                     <div className="h-full rounded-full bg-primary" style={{ width: `${st.n ? st.avg : 0}%` }} />
                   </div>
@@ -1011,6 +1026,13 @@ const PaperIcon = ({ size = 14 }: { size?: number }) => (
   </svg>
 );
 
+const HomeIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5 9v11h14V9" />
+  </svg>
+);
+
 const ChatIcon = ({ size = 14 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
     <path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
@@ -1125,16 +1147,133 @@ function ContactRow({ label, value, href, external }: Contact) {
   );
 }
 
+/**
+ * The one place to switch course, in the top bar of every page. With a single course there is nothing to
+ * switch, so it is plain text (courses are added from Home or Settings).
+ */
+function CourseSwitcher({
+  courses,
+  subject,
+  year,
+  onPick,
+  onManage,
+}: {
+  courses: Course[];
+  subject: Subject;
+  year: Year;
+  onPick: (s: Subject) => void;
+  onManage: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  const card = SUBJECT_CARDS.find((c) => c.id === subject);
+  if (!card) return null;
+  const label = (
+    <>
+      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SUBJECT_THEME[subject].ring }} />
+      <span className="truncate font-semibold text-[color:var(--m-heading)]">{card.name}</span>
+      <span className="hidden truncate text-xs text-[color:var(--m-muted)] sm:inline">
+        {card.code} · {yearLabel(year)}
+      </span>
+    </>
+  );
+  if (courses.length <= 1) return <div className="flex min-w-0 items-center gap-2 text-sm">{label}</div>;
+  return (
+    <div ref={ref} className="relative min-w-0">
+      <button
+        ref={btnRef}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="course-menu"
+        className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2 text-sm transition hover:bg-[color:var(--m-surface)] -ml-2"
+      >
+        {label}
+        <span className="sr-only">, change course</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 text-[color:var(--m-muted)] transition ${open ? "rotate-180" : ""}`}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <div id="course-menu" className="absolute left-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] p-1 shadow-xl">
+          <ul>
+            {courses.map((c) => {
+              const k = SUBJECT_CARDS.find((x) => x.id === c.subject);
+              const on = c.subject === subject;
+              return (
+                <li key={c.subject}>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      onPick(c.subject);
+                    }}
+                    aria-current={on ? "true" : undefined}
+                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition hover:bg-[color:var(--m-surface)] ${on ? "bg-primary/10" : ""}`}
+                  >
+                    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SUBJECT_THEME[c.subject].ring }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-[color:var(--m-heading)]">{k?.name}</span>
+                      <span className="block text-xs text-[color:var(--m-muted)]">
+                        {k?.code} · {yearLabel(c.year)}
+                      </span>
+                    </span>
+                    {on && (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 text-[color:var(--m-accent-text)]">
+                        <path d="m5 12 5 5L20 7" />
+                      </svg>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-1 border-t border-[color:var(--m-divider)] pt-1">
+            <button
+              onClick={() => {
+                setOpen(false);
+                onManage();
+              }}
+              className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-semibold text-[color:var(--m-accent-text)] transition hover:bg-[color:var(--m-surface)]"
+            >
+              Add or change courses
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SettingsModal({
   appearance,
   resolved,
   onChange,
   courses,
   onManageCourses,
+  onTour,
   onClose,
 }: {
   courses: Course[];
   onManageCourses: () => void;
+  onTour: () => void;
   appearance: Appearance;
   resolved: ResolvedTheme;
   onChange: (patch: Partial<Appearance>) => void;
@@ -1207,6 +1346,19 @@ function SettingsModal({
           </section>
 
           <AppearanceSettings appearance={appearance} resolved={resolved} onChange={onChange} />
+
+          <section aria-labelledby="set-tour">
+            <h3 id="set-tour" className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">
+              New to Mobic?
+            </h3>
+            <button
+              type="button"
+              onClick={onTour}
+              className="cursor-pointer rounded-xl border-2 border-[color:var(--m-field)] px-4 py-2 text-sm font-semibold text-[color:var(--m-text)] transition hover:border-primary-light"
+            >
+              Take the tour
+            </button>
+          </section>
 
           <section>
             <Label>About Mobic AI</Label>
@@ -1703,7 +1855,7 @@ function ExamView({
   if (!bank) {
     return (
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Exam Papers</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Papers</h1>
         {bankFailed ? (
           <p role="alert" className="mt-3 text-[15px] text-[color:var(--m-error-text)]">
             Couldn&apos;t load the {subjectName} questions. Check your connection and reload the page.
@@ -1720,7 +1872,7 @@ function ExamView({
     return (
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center">
         <div className="rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-6 py-8 text-center">
-          <h2 className="text-lg font-semibold text-[color:var(--m-heading)]">Exam Papers</h2>
+          <h2 className="text-lg font-semibold text-[color:var(--m-heading)]">Papers</h2>
           <p className="mt-2 text-[15px] leading-relaxed text-[color:var(--m-muted)]">
             The {subjectName} question bank is being populated soon. Check back shortly.
           </p>
@@ -1824,9 +1976,9 @@ function ExamView({
     <div className="mx-auto max-w-3xl space-y-8">
       <div className="space-y-5 print:hidden">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Exam Papers</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Papers</h1>
           <p className="mt-1 text-sm text-[color:var(--m-muted)]">
-            {SUBJECT_LABEL[subject]} · {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
+            {SUBJECT_LABEL[subject]} · {yearLabel(year)}
           </p>
         </div>
 
@@ -1892,7 +2044,17 @@ function ExamView({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* On a phone the topic list pushes this below the fold, so until a paper exists it sticks above the tab bar. */}
+        <div
+          className={`flex flex-wrap items-center gap-2 ${
+            paper ? "" : "max-md:sticky max-md:-bottom-10 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-[color:var(--m-divider)] max-md:bg-[color:var(--m-canvas)]/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur"
+          }`}
+        >
+          {!paper && (
+            <span className="mr-auto text-sm text-[color:var(--m-muted)] md:hidden">
+              {count} {count === 1 ? "question" : "questions"} · {activePaper ?? (allTopics ? "All topics" : `${sel.length} ${sel.length === 1 ? "topic" : "topics"}`)}
+            </span>
+          )}
           <button
             onClick={() => generate()}
             disabled={filtered.length === 0}
@@ -2174,7 +2336,7 @@ export default function Page() {
   const [examStart, setExamStart] = useState<string | null>(null); // topic name to practise when the paper builder opens
   const [focus, setFocus] = useState<{ id: string; name: string; why: string } | null>(null);
   const year: Year = courses.find((c) => c.subject === subject)?.year ?? 13;
-  const [view, setView] = useState<View>("chat");
+  const [view, setView] = useState<View>("home");
   const [marks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
   const [shuffle, setShuffle] = useState(0);
@@ -2198,6 +2360,7 @@ export default function Page() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState<HistoryFilter | null>(null);
   const [showWelcome, setShowWelcome] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [pending, setPending] = useState(0); // photos still being compressed
   const [msgs, setMsgs] = useState<UIMsg[]>([]);
   const [input, setInput] = useState("");
@@ -2205,6 +2368,14 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null); // which chat the pending request belongs to
   const [error, setError] = useState<string | null>(null);
+  const [retryable, setRetryable] = useState(true); // false for errors a retry can't fix (e.g. the tutor isn't set up)
+  /** Show a failed send in plain language; `retry` says whether "Try again" can help. */
+  const failSend = (text: string, retry: boolean) => {
+    setError(text);
+    setRetryable(retry);
+  };
+  const [deleted, setDeleted] = useState<{ chat: SavedChat; index: number; wasActive: boolean } | null>(null);
+  const undoTimer = useRef<number | null>(null);
   const [papers, setPapers] = useState<PaperRecord[]>([]);
   const [chats, setChats] = useState<SavedChat[]>([]);
   const [activeId, setActiveIdState] = useState<string | null>(null);
@@ -2461,12 +2632,12 @@ export default function Page() {
     setShuffle((n) => n + 1);
   };
 
-  /** Switch between Chat, Exam Papers, Speed Blitz, Revision Chess, Flashcards and Required Practicals. Keeps the current chat. */
+  /** Switch between Home, Chat, Papers, Speed Blitz, Revision Chess, Flashcards and Required Practicals. Keeps the current chat. */
   const goView = (v: View) => {
     setView(v);
     setNav(false);
     setSettingsOpen(false);
-    if (v === "exam" || v === "progress" || v === "notes" || v === "topic" || v === "games" || isContentGame(v) || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
+    if (v === "home" || v === "exam" || v === "progress" || v === "notes" || v === "topic" || v === "games" || isContentGame(v) || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
       scrollRef.current?.scrollTo({ top: 0 });
   };
 
@@ -2496,18 +2667,26 @@ export default function Page() {
     onOpenTopic: (id: string) => openTopic(id, "progress"),
     onStep: runStep,
     onGo: (v: "exam" | "games" | "chat") => goView(v),
+    onHistory: () => openHistory(subject),
   };
 
-  /** Back to the Chat welcome screen. Subject, year and theme are kept. */
+  /** An empty chat. Subject, year and theme are kept. */
   const newChat = () => {
     reset();
     goView("chat");
   };
-
-  /** Subject cards on the welcome screen: keeps anything already typed or attached. */
-  const chooseSubject = (s: Subject) => {
-    setSubject(s);
-    setError(null);
+  /** Focus the composer once the chat view has rendered. */
+  const focusComposer = () => window.setTimeout(() => document.querySelector<HTMLTextAreaElement>("#composer")?.focus(), 60);
+  /** "Ask a question" on Home: a fresh chat with the cursor in the box. */
+  const askNew = () => {
+    newChat();
+    focusComposer();
+  };
+  /** A suggested question from Home or the empty chat: always starts a new conversation. */
+  const startWith = (q: string) => {
+    reset();
+    goView("chat");
+    send(q, []);
   };
 
   const pick = (s: Subject) => {
@@ -2534,9 +2713,24 @@ export default function Page() {
     setNav(false);
   };
 
+  /** Deleting is one click and can be undone for a few seconds (no confirm dialog). */
   const deleteChat = (id: string) => {
+    const index = chats.findIndex((c) => c.id === id);
+    if (index < 0) return;
+    const wasActive = activeRef.current === id;
+    setDeleted({ chat: chats[index], index, wasActive });
     setChats((p) => p.filter((c) => c.id !== id));
-    if (activeRef.current === id) reset();
+    if (wasActive) reset();
+    if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+    undoTimer.current = window.setTimeout(() => setDeleted(null), 6000);
+  };
+  const undoDelete = () => {
+    if (!deleted) return;
+    const { chat, index, wasActive } = deleted;
+    setChats((p) => (p.some((c) => c.id === chat.id) ? p : [...p.slice(0, index), chat, ...p.slice(index)]));
+    if (wasActive) openChat(chat);
+    setDeleted(null);
+    if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
   };
 
   const openHistory = (f: HistoryFilter) => {
@@ -2583,16 +2777,18 @@ export default function Page() {
       // Platform errors (for example Vercel's 413 for an oversized request) are not JSON: show the real status.
       if (!(res.headers.get("content-type") ?? "").includes("application/json")) {
         if (activeRef.current === chatId)
-          setError(
-            res.status === 413
-              ? "Your photos are too large to send (HTTP 413). Remove one and try again."
-              : `The server returned HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ""}. Please try again.`,
+          failSend(
+            res.status === 413 ? "Your photos are too large to send. Remove one and try again." : "The tutor couldn't answer just now. Try again in a moment.",
+            res.status === 413 || res.status === 429 || res.status >= 500,
           );
         return;
       }
       const r = await res.json();
       if (!r.ok || !r.data) {
-        if (activeRef.current === chatId) setError(r.error?.message ?? `Server error (HTTP ${res.status}). Please try again.`);
+        if (activeRef.current === chatId) {
+          const f = friendlyChatError(r.error?.code, r.error?.message);
+          failSend(f.text, f.retry);
+        }
         return;
       }
       const d = r.data;
@@ -2616,11 +2812,7 @@ export default function Page() {
       if (activeRef.current === chatId) setMsgs(final);
     } catch (e) {
       if (activeRef.current === chatId)
-        setError(
-          e instanceof TypeError
-            ? "Network problem. Check your connection and try again."
-            : `Something went wrong (${e instanceof Error ? e.message : "unknown error"}). Please try again.`,
-        );
+        failSend(e instanceof TypeError ? "You seem to be offline. Check your connection and try again." : "Something went wrong. Try again in a moment.", true);
     } finally {
       setLoading(false);
       setLoadingId(null);
@@ -2644,10 +2836,12 @@ export default function Page() {
     }
     send(last.content, base);
   };
-  const canRetry = !!error && !loading && msgs.length > 0 && msgs[msgs.length - 1].role === "user";
+  /** The last question got no reply: its error is shown under that question, not by the composer. */
+  const sendFailed = !!error && !loading && msgs.length > 0 && msgs[msgs.length - 1].role === "user";
+  const canRetry = sendFailed && retryable;
   /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
   const gameOpen = view === "blitz" || view === "chess" || view === "flashcards" || view === "practicals" || isContentGame(view);
-  const covered = gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome;
+  const covered = gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome || tourOpen;
 
   /** Remember what had focus before a modal opened, and give it back when the modal closes (WCAG 2.4.3). */
   const lastFocus = useRef<HTMLElement | null>(null);
@@ -2691,8 +2885,6 @@ export default function Page() {
     setFocus(top ? { id: top.topic.id, name: top.topic.name, why: whyTopic(top) } : null);
   }, [ready, subject, year, view, papers, chats]);
 
-  /** Overview pages use the wider column (two columns on large screens); reading, papers and conversations stay narrower. */
-  const wide = view === "exam" ? false : view === "chat" ? msgs.length === 0 : true;
 
   const sidebar = (
     <aside
@@ -2702,18 +2894,21 @@ export default function Page() {
       }`}
     >
       <div className="px-5 py-4">
-        <button onClick={newChat} className="group flex cursor-pointer items-center gap-3 text-left" aria-label="Mobic AI home, start a new chat">
+        <button onClick={() => goView("home")} className="group flex cursor-pointer items-center gap-3 text-left" aria-label="Mobic AI home">
           <Brand theme={resolved} />
         </button>
       </div>
 
       <nav aria-label="Main" className="space-y-0.5 px-4 pb-4">
-        <div className="px-3 pb-1 pt-1 text-xs font-semibold text-[color:var(--m-faint)]">Learn</div>
+        <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={16} />}>
+          Home
+        </NavItem>
+        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Learn</div>
         <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={16} />}>
           Chat
         </NavItem>
         <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={16} />} accent>
-          Exam Papers
+          Papers
         </NavItem>
         <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={16} />} accent>
           Progress
@@ -2729,31 +2924,11 @@ export default function Page() {
           Flashcards
         </NavItem>
         <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={16} />} accent>
-          Required Practicals
+          Required practicals
         </NavItem>
       </nav>
 
       <div className="flex-1 space-y-6 overflow-y-auto border-t border-[color:var(--m-divider)] px-5 py-5">
-        <div>
-          <Label>Subject</Label>
-          <div className="flex flex-wrap gap-2">
-            {courses.map((c) => (
-              <Pill key={c.subject} on={subject === c.subject} onClick={() => pick(c.subject)}>
-                {SUBJECTS.find((x) => x.id === c.subject)?.label}
-              </Pill>
-            ))}
-          </div>
-          <p className="mt-2.5 text-xs text-[color:var(--m-muted)]">
-            {SPEC[subject]} · {yearLabel(year)}
-          </p>
-          <button
-            onClick={() => setCoursesOpen(true)}
-            className="mt-1 min-h-8 text-left text-xs font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline"
-          >
-            Add or change your courses
-          </button>
-        </div>
-
         <div>
           <div className="mb-2 flex items-center justify-between">
             <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>
@@ -2761,7 +2936,7 @@ export default function Page() {
           {chats.length === 0 ? (
             <div className="text-xs text-[color:var(--m-faint)]">Your conversations will appear here.</div>
           ) : (
-            <ul className="max-h-64 overflow-y-auto">
+            <ul>
               {chats.map((c) => (
                 <li key={c.id} className="group relative">
                   <button
@@ -2779,7 +2954,7 @@ export default function Page() {
                   </button>
                   <button
                     onClick={() => deleteChat(c.id)}
-                    aria-label="Delete chat"
+                    aria-label={`Delete chat: ${c.title}`}
                     className="absolute right-1 top-1 rounded p-1.5 text-[color:var(--m-faint)] transition hover:text-[color:var(--m-text)] focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -2792,39 +2967,6 @@ export default function Page() {
           )}
         </div>
 
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Paper averages</div>
-            <button
-              onClick={() => openHistory("all")}
-              className="min-h-6 px-1 text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
-            >
-              View History
-            </button>
-          </div>
-          <div className="divide-y divide-[color:var(--m-divider)] border-y border-[color:var(--m-divider)]">
-            {courseStats.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => openHistory(s.id)}
-                className="w-full cursor-pointer space-y-1.5 px-1 py-2.5 text-left transition hover:bg-[color:var(--m-surface)]"
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[color:var(--m-text)]">{s.label}</span>
-                  {s.n ? (
-                    <span className="flex items-center gap-2 text-[color:var(--m-muted)]">
-                      {Math.round(s.avg)}%
-                      <GradePill grade={s.grade} className="w-8" />
-                    </span>
-                  ) : (
-                    <span className="text-[color:var(--m-faint)]">No papers saved</span>
-                  )}
-                </div>
-                <Bar pct={s.n ? s.avg : 0} />
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
       <div className="border-t border-[color:var(--m-divider)] px-5 py-3 text-[11px] text-[color:var(--m-faint)]">Built by Omar Hawamda</div>
@@ -2850,46 +2992,23 @@ export default function Page() {
 
       <main id="main" tabIndex={-1} inert={covered} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
         <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 print:hidden">
-          <div className={`mx-auto flex h-14 w-full items-center gap-2 sm:gap-3 ${wide ? "max-w-5xl 2xl:max-w-6xl" : "max-w-3xl"}`}>
-          <button onClick={() => setNav(true)} className="text-[color:var(--m-muted)] md:hidden" aria-label="Open menu">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <path d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <div role="group" aria-label="View" className="flex shrink-0 items-center gap-1 rounded-xl md:hidden bg-[color:var(--m-box)] p-1">
-            {(["chat", "exam"] as View[]).map((v) => (
+          <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 sm:gap-3 2xl:max-w-6xl">
+            <CourseSwitcher courses={courses} subject={subject} year={year} onPick={pick} onManage={() => setCoursesOpen(true)} />
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {view === "chat" && msgs.length > 0 && (
+                <button onClick={newChat} className="min-h-8 whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]">
+                  New chat
+                </button>
+              )}
               <button
-                key={v}
-                aria-current={view === v ? "page" : undefined}
-                onClick={() => goView(v)}
-                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-[13px] transition ${
-                  view === v
-                    ? "border-transparent bg-primary font-semibold text-white shadow-sm"
-                    : "border-transparent font-medium text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
-                }`}
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Settings"
+                title="Settings"
+                className="cursor-pointer rounded-lg border border-[color:var(--m-border)] p-1.5 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]"
               >
-                {v === "exam" && <PaperIcon />}
-                {v === "chat" ? "Chat" : "Exam Papers"}
+                <SettingsIcon />
               </button>
-            ))}
-          </div>
-          <div className="hidden min-w-0 truncate text-sm font-medium text-[color:var(--m-heading)] md:block">{SUBJECT_LABEL[subject]}</div>
-          <span className="hidden whitespace-nowrap text-xs text-[color:var(--m-muted)] lg:inline">
-            {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
-          </span>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <button onClick={newChat} className="hide-narrow whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-2 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] sm:px-3">
-              New chat
-            </button>
-            <button
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Settings"
-              title="Settings"
-              className="cursor-pointer rounded-lg border border-[color:var(--m-border)] p-1.5 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]"
-            >
-              <SettingsIcon />
-            </button>
-          </div>
+            </div>
           </div>
         </header>
 
@@ -2915,17 +3034,17 @@ export default function Page() {
           </div>
           {view === "games" && (
             <div className="m-fade">
-              <GamesHub courses={courses} subject={subject} onSubject={pick} onPlay={(id) => { setGameTopic(null); goView(id as View); }} />
+              <GamesHub subject={subject} onPlay={(id) => { setGameTopic(null); goView(id as View); }} />
             </div>
           )}
           {view === "progress" && (
             <div className="m-fade">
-              <ProgressView courses={courses} subject={subject} year={year} onSubject={pick} actions={progressActions} />
+              <ProgressView subject={subject} year={year} actions={progressActions} />
             </div>
           )}
           {view === "notes" && (
             <div className="m-fade">
-              <NotesView courses={courses} subject={subject} year={year} onSubject={pick} onOpenTopic={(id) => openTopic(id, "notes")} />
+              <NotesView subject={subject} year={year} onOpenTopic={(id) => openTopic(id, "notes")} />
             </div>
           )}
           {view === "topic" && topicId && (
@@ -2933,21 +3052,19 @@ export default function Page() {
               <TopicPage key={`${subject}-${topicId}`} subject={subject} year={year} topicId={topicId} from={topicFrom} onBack={() => goView(topicFrom)} actions={progressActions} />
             </div>
           )}
-          <div className={`mx-auto flex-col gap-7 ${wide ? "max-w-5xl 2xl:max-w-6xl" : "max-w-3xl"} ${view === "chat" ? "m-fade flex" : "hidden"}`}>
-            {msgs.length === 0 && (
+          {view === "home" && (
+            <div className="m-fade mx-auto max-w-5xl 2xl:max-w-6xl">
               <div className="space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-x-12 xl:space-y-0">
                 <Dashboard
                   name={studentName}
                   greeting={greeting}
-                  subject={subject}
-                  year={year}
                   stats={courseStats}
                   courses={courses}
                   onManageCourses={() => setCoursesOpen(true)}
                   streak={streak}
                   papersDone={papers.length}
                   lastChat={chats[0] ?? null}
-                  onSubject={chooseSubject}
+                  onAsk={askNew}
                   onPractise={(sj) => { if (sj !== subject) pick(sj); goView("exam"); }}
                   onOpenChat={openChat}
                   onGo={goView}
@@ -2967,7 +3084,40 @@ export default function Page() {
                   <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
                     {starters.map((q) => (
                       <li key={q}>
-                        <button disabled={loading} onClick={() => send(q)} className="w-full py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
+                        <button disabled={loading} onClick={() => startWith(q)} className="w-full py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
+                          {q}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
+            </div>
+          )}
+
+          <div className={`mx-auto max-w-3xl flex-col gap-7 ${view === "chat" ? "m-fade flex" : "hidden"}`}>
+            {msgs.length === 0 && (
+              <div className="space-y-8">
+                <header>
+                  <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Chat</h1>
+                  <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
+                    Ask a question, paste an exam question, or type your answer to get it marked. You can also attach a photo of your working.
+                  </p>
+                </header>
+                <section aria-labelledby="ask-h-chat">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 id="ask-h-chat" className="text-xl font-bold text-[color:var(--m-heading)]">Try asking</h2>
+                    <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
+                      </svg>
+                      Shuffle
+                    </button>
+                  </div>
+                  <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
+                    {starters.map((q) => (
+                      <li key={q}>
+                        <button disabled={loading} onClick={() => startWith(q)} className="w-full py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
                           {q}
                         </button>
                       </li>
@@ -3011,26 +3161,32 @@ export default function Page() {
                 <Waiting />
               </div>
             )}
+            {sendFailed && (
+              <div role="alert" className="ml-auto flex max-w-[85%] flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
+                <span className="min-w-0 flex-1">{error}</span>
+                {canRetry && (
+                  <button onClick={retry} className="min-h-9 shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
+                    {msgs[msgs.length - 1].images?.length ? "Re-attach image and try again" : "Try again"}
+                  </button>
+                )}
+              </div>
+            )}
             <div ref={endRef} />
           </div>
         </div>
 
         {view === "chat" && (
           <div className="shrink-0 px-4 pb-20 pt-2 md:pb-4 print:hidden">
-            <div className={`mx-auto space-y-2.5 ${wide ? "max-w-5xl 2xl:max-w-6xl" : "max-w-3xl"}`}>
-              {error && (
-                <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
-                  <span className="min-w-0 flex-1">{error}</span>
-                  {canRetry && (
-                    <button onClick={retry} className="min-h-9 shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
-                      {msgs[msgs.length - 1].images?.length ? "Put it back in the box" : "Try again"}
-                    </button>
-                  )}
+            <div className="mx-auto max-w-3xl space-y-2.5">
+              {/* Problems with the draft (an unreadable photo) stay by the composer; a failed reply shows under its question. */}
+              {error && !sendFailed && (
+                <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
+                  {error}
                 </div>
               )}
 
-              <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]">
-                <span className="mr-1 shrink-0 text-[13px] font-semibold text-[color:var(--m-muted)]">Marks</span>
+              <div role="group" aria-labelledby="marks-l" className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,#000_88%,transparent)]">
+                <span id="marks-l" className="mr-1 shrink-0 text-[13px] font-semibold text-[color:var(--m-muted)]">Marks</span>
                 {[0, 1, 2, 3, 4, 5, 6].map((n) => (
                   <button
                     key={n}
@@ -3040,7 +3196,7 @@ export default function Page() {
                       marks === n ? "border-primary-light/50 bg-primary/15 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
                     }`}
                   >
-                    {n === 0 ? "Auto" : `${n}m`}
+                    {n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}
                   </button>
                 ))}
               </div>
@@ -3087,9 +3243,10 @@ export default function Page() {
                       send();
                     }
                   }}
+                  id="composer"
                   rows={1}
                   aria-label="Your question or answer"
-                  placeholder="Ask a question, paste an exam question, or add your answer to get it marked..."
+                  placeholder={viewW < 640 ? "Ask or paste a question…" : "Ask a question, paste an exam question, or add your answer to get it marked…"}
                   className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
                 />
                 <button
@@ -3110,17 +3267,20 @@ export default function Page() {
       </main>
       <nav aria-label="Quick navigation" inert={covered} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
         {([
-          ["chat", "Home", <ChatIcon key="c" size={20} />],
+          ["home", "Home", <HomeIcon key="h" size={20} />],
+          ["chat", "Chat", <ChatIcon key="c" size={20} />],
           ["exam", "Papers", <PaperIcon key="p" size={20} />],
-          ["games", "Games", <GamesIcon key="g" size={20} />],
           ["progress", "Progress", <ProgressIcon key="pr" size={20} />],
-        ] as [View, string, ReactNode][]).map(([v, label, icon]) => (
-          <button key={v} onClick={() => (v === "chat" ? newChat() : goView(v))} aria-current={view === v ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition ${view === v ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-faint)]"}`}>
-            {icon}
-            {label}
-          </button>
-        ))}
-        <button onClick={() => setNav(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-[color:var(--m-faint)]">
+        ] as [View, string, ReactNode][]).map(([v, label, icon]) => {
+          const on = view === v || (v === "progress" && view === "topic" && topicFrom === "progress");
+          return (
+            <button key={v} onClick={() => goView(v)} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition ${on ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-faint)]"}`}>
+              {icon}
+              {label}
+            </button>
+          );
+        })}
+        <button onClick={() => setNav(true)} aria-expanded={nav} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${["notes", "games", "flashcards", "practicals"].includes(view) || (view === "topic" && topicFrom === "notes") ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-faint)]"}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           More
         </button>
@@ -3162,12 +3322,12 @@ export default function Page() {
       )}
       {view === "flashcards" && (
         <div role="region" aria-label="Flashcards" className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
-          <FlashcardsGame onClose={() => goView("chat")} />
+          <FlashcardsGame onClose={() => goView("home")} />
         </div>
       )}
       {view === "practicals" && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
-          <RequiredPracticals onClose={() => goView("chat")} />
+          <RequiredPracticals onClose={() => goView("home")} />
         </div>
       )}
       {settingsOpen && (
@@ -3179,6 +3339,10 @@ export default function Page() {
           onManageCourses={() => {
             setSettingsOpen(false);
             setCoursesOpen(true);
+          }}
+          onTour={() => {
+            setSettingsOpen(false);
+            setTourOpen(true);
           }}
           onClose={() => setSettingsOpen(false)}
         />
@@ -3202,6 +3366,17 @@ export default function Page() {
         />
       )}
       {showWelcome && <NameWelcomeModal onSave={() => setShowWelcome(false)} />}
+      {tourOpen && <NameWelcomeModal mode="tour" onSave={() => setTourOpen(false)} />}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-16 z-[60] flex justify-center px-4 print:hidden">
+        {deleted && (
+          <div className="pointer-events-auto flex items-center gap-4 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm text-white shadow-xl">
+            <span>Chat deleted</span>
+            <button onClick={undoDelete} className="min-h-9 font-semibold text-sky-300 underline underline-offset-4 hover:no-underline">
+              Undo
+            </button>
+          </div>
+        )}
+      </div>
     </div>
     </AppearanceContext.Provider>
   );

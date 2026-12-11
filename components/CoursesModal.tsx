@@ -90,11 +90,12 @@ export default function CoursesModal({
         className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
       >
         <div className="shrink-0 border-b border-[color:var(--m-divider)] px-5 py-4">
+          {firstRun && <p className="mb-1 text-xs font-semibold text-[color:var(--m-accent-text)]">Step 2 of 2</p>}
           <h2 id="courses-title" className="text-lg font-bold text-[color:var(--m-heading)]">
             {firstRun ? "Choose your courses" : "Your courses"}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-[color:var(--m-muted)]">
-            Add the A-Levels you study. The menu on the left only shows these, and each one remembers which year you are in.
+            Add the A-Levels you study. Papers, games and progress only show these, and each one remembers which year you are in.
           </p>
         </div>
 

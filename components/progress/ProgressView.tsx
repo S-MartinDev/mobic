@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import CoursePicker from "@/components/CoursePicker";
-import type { Course } from "@/lib/courses";
 import { clearEvidence } from "@/lib/evidence";
 import { STATE_LABEL, why, type TopicStrength } from "@/lib/strengths";
 import { stepsFor, type Step } from "@/lib/nextSteps";
@@ -13,6 +11,8 @@ export interface ProgressActions {
   onOpenTopic: (topicId: string) => void;
   onStep: (kind: Step["kind"], topicId: string) => void;
   onGo: (view: "exam" | "games" | "chat") => void;
+  /** Opens the saved-paper history for this course. */
+  onHistory?: () => void;
 }
 
 const BAR: Record<string, string> = { none: "bg-transparent", thin: "bg-[color:var(--m-faint)]", needs: "bg-[color:var(--m-bad)]", getting: "bg-[color:var(--m-warn,#B45309)]", strong: "bg-ok" };
@@ -31,6 +31,16 @@ export function StateText({ s }: { s: TopicStrength }) {
 }
 
 function TopicRow({ s, onOpen, showUnit = false }: { s: TopicStrength; onOpen: (id: string) => void; showUnit?: boolean }) {
+  // Nothing recorded yet: the name alone. An empty bar plus "Not started" plus "No results yet" says the same thing three times.
+  if (s.n === 0)
+    return (
+      <li>
+        <button onClick={() => onOpen(s.topic.id)} className="w-full py-3 text-left font-medium leading-snug text-[color:var(--m-heading)] hover:bg-[color:var(--m-surface)]">
+          {s.topic.name}
+          {showUnit && <span className="block text-xs font-normal text-[color:var(--m-muted)]">{s.unit}</span>}
+        </button>
+      </li>
+    );
   return (
     <li>
       <button onClick={() => onOpen(s.topic.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left hover:bg-[color:var(--m-surface)]">
@@ -59,16 +69,12 @@ function TopicRow({ s, onOpen, showUnit = false }: { s: TopicStrength; onOpen: (
 }
 
 export default function ProgressView({
-  courses,
   subject,
   year,
-  onSubject,
   actions,
 }: {
-  courses: Course[];
   subject: Subject;
   year: 12 | 13;
-  onSubject: (s: Subject) => void;
   actions: ProgressActions;
 }) {
   const { evidence, strengths, ranked, units, grade, content, refresh } = useProgress(subject, year);
@@ -87,9 +93,12 @@ export default function ProgressView({
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Progress</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Where you are strong, where to work next, and what to do about it. It updates every time you practise.</p>
+        {actions.onHistory && (
+          <button onClick={actions.onHistory} className="mt-2 min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
+            View paper history
+          </button>
+        )}
       </header>
-
-      <CoursePicker courses={courses} subject={subject} onSubject={onSubject} label="Which course?" />
       </div>
 
       <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
