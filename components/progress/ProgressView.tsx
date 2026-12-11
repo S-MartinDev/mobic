@@ -238,7 +238,7 @@ export default function ProgressView({
         </div>
         <div role="group" aria-label="Show topics" className="mb-2 flex flex-wrap gap-1.5">
           {([["all", "All"], ["needs", "Needs work"], ["getting", "Getting there"], ["strong", "Strong"], ["due", "Worth a refresh"], ["none", "Not started"]] as [typeof filter, string][]).map(([k, label]) => (
-            <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filter === k ? "border-primary bg-primary/10 text-[color:var(--m-heading)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:brightness-95"}`}>
+            <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`min-h-9 rounded-full px-3.5 text-xs font-semibold ${filter === k ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}>
               {label}
             </button>
           ))}

@@ -141,7 +141,7 @@ export default function PracticeView({
         <legend className="text-sm font-semibold text-[color:var(--m-muted)]">Question length</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {(Object.keys(LENGTH_LABEL) as Length[]).map((l) => (
-            <button key={l} onClick={() => toggleLength(l)} aria-pressed={lengths.includes(l)} className={`min-h-11 rounded-full border px-4 text-sm font-medium ${lengths.includes(l) ? "border-primary bg-primary/10 text-[color:var(--m-heading)]" : "border-[color:var(--m-field)] text-[color:var(--m-muted)] hover:border-primary"}`}>
+            <button key={l} onClick={() => toggleLength(l)} aria-pressed={lengths.includes(l)} className={`min-h-11 rounded-full px-4 text-sm font-medium ${lengths.includes(l) ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}>
               {LENGTH_LABEL[l]}
             </button>
           ))}

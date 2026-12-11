@@ -47,7 +47,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
       </div>
 
       <div className={`space-y-8 print:hidden ${embedded ? "" : "xl:col-start-2 xl:row-start-2 xl:self-start"}`}>
-      <section aria-labelledby="tp-where" className="rounded-3xl bg-[color:var(--m-surface)] px-5 py-5">
+      <section aria-labelledby="tp-where" className="max-w-3xl rounded-3xl bg-[color:var(--m-surface)] px-5 py-5">
         <h2 id="tp-where" className="text-sm font-semibold text-[color:var(--m-muted)]">
           Where you are
         </h2>

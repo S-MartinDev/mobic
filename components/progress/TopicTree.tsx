@@ -72,7 +72,7 @@ export default function TopicTree({
                   }}
                   onChange={(e) => onToggle?.(ids, e.target.checked)}
                   aria-label={`Select every topic in ${u.unit}`}
-                  className="h-5 w-5 shrink-0 accent-[rgb(var(--m-primary-rgb))]"
+                  className="m-check"
                 />
               )}
               <button onClick={() => setOpenMap((m) => ({ ...m, [u.unit]: !open }))} aria-expanded={open} className="flex min-h-12 flex-1 items-center gap-2.5 py-2 text-left">
@@ -84,9 +84,9 @@ export default function TopicTree({
                     {counts ? ` · ${total} ${countLabel === "notes" ? "notes written" : "questions"}` : ""}
                   </span>
                 </span>
-                <span aria-hidden className={`text-xs text-[color:var(--m-muted)] transition-transform ${open ? "rotate-90" : ""}`}>
-                  ▶
-                </span>
+                <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-[color:var(--m-muted)] transition-transform ${open ? "rotate-90" : ""}`}>
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
               </button>
             </div>
             {open && (
@@ -98,14 +98,14 @@ export default function TopicTree({
                   return (
                     <li key={t.topic.id} className="flex items-center gap-1">
                       {mode === "multi" && (
-                        <input type="checkbox" checked={on} onChange={(e) => onToggle?.([t.topic.id], e.target.checked)} aria-label={label} className="h-5 w-5 shrink-0 accent-[rgb(var(--m-primary-rgb))]" />
+                        <input type="checkbox" checked={on} onChange={(e) => onToggle?.([t.topic.id], e.target.checked)} aria-label={label} className="m-check" />
                       )}
                       <button
                         onClick={() => (mode === "multi" ? onToggle?.([t.topic.id], !on) : onPick?.(t.topic.id))}
                         aria-current={mode === "single" && on ? "true" : undefined}
                         aria-label={mode === "multi" ? undefined : label}
-                        className={`flex min-h-11 flex-1 items-center gap-2.5 border-l-[3px] py-1.5 pl-2.5 pr-2 text-left text-[14.5px] leading-snug transition ${
-                          mode === "single" && on ? "border-primary bg-primary/10 font-semibold text-[color:var(--m-heading)]" : "border-transparent text-[color:var(--m-text)] hover:bg-[color:var(--m-surface)]"
+                        className={`flex min-h-11 flex-1 items-center gap-2.5 rounded-xl py-1.5 pl-2.5 pr-2 text-left text-[14.5px] leading-snug transition ${
+                          mode === "single" && on ? "bg-primary/10 font-semibold text-[color:var(--m-heading)]" : "text-[color:var(--m-text)] hover:bg-[color:var(--m-surface)]"
                         }`}
                       >
                         <Ring s={t} />

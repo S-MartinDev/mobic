@@ -43,7 +43,7 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
 /* primary button: flat, one solid colour */
 .btn-chunk {
   background: rgb(var(--m-primary-rgb)); color: #fff; font-weight: 700; font-size: 15px;
-  padding: 11px 22px; border-radius: 10px; transition: background-color .15s, filter .15s;
+  padding: 11px 22px; border-radius: 9999px; transition: background-color .15s, filter .15s;
 }
 .btn-chunk:hover { filter: brightness(1.1); }
 .btn-chunk:active { filter: brightness(0.95); transform: translateY(1px); }
@@ -96,3 +96,8 @@ html[data-motion=reduce] .m-flame { animation: none; }
 .m-page { margin-inline: auto; width: 100%; max-width: 64rem; }
 @media (min-width: 1280px) { .m-page { max-width: 76rem; } }
 @media (min-width: 1700px) { .m-page { max-width: 94rem; } }
+
+/* checkboxes: rounded, filled with the primary colour when on, instead of the browser's square box */
+.m-check { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; flex-shrink: 0; border: 2px solid var(--m-field); border-radius: 7px; background: transparent center / 14px no-repeat; cursor: pointer; }
+.m-check:checked { background-color: rgb(var(--m-primary-rgb)); border-color: rgb(var(--m-primary-rgb)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.m-check:indeterminate { background-color: rgb(var(--m-primary-rgb)); border-color: rgb(var(--m-primary-rgb)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E"); }

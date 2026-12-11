@@ -881,8 +881,8 @@ const Pill = ({ on, onClick, children, className = "" }: { on: boolean; onClick:
   <button
     onClick={onClick}
     aria-pressed={on}
-    className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition ${
-      on ? "border-primary-light/60 bg-primary/20 text-[color:var(--m-heading)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
+    className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${
+      on ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"
     } ${className}`}
   >
     {children}
@@ -2012,7 +2012,7 @@ function ExamView({
         {/* On a phone the topic list pushes this below the fold, so until a paper exists it sticks above the tab bar. */}
         <div
           className={`flex flex-wrap items-center gap-2 ${
-            paper ? "" : "max-md:sticky max-md:-bottom-10 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-[color:var(--m-divider)] max-md:bg-[color:var(--m-canvas)]/95 max-md:px-4 max-md:py-3 max-md:backdrop-blur"
+            paper ? "" : "max-md:sticky max-md:-bottom-10 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-[color:var(--m-divider)] max-md:bg-[color:var(--m-canvas)] max-md:px-4 max-md:py-3"
           }`}
         >
           {!paper && (
@@ -2997,7 +2997,7 @@ export default function Page() {
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
 
       <main id="main" tabIndex={-1} inert={covered} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
-        <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 print:hidden">
+        <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 md:px-8 xl:px-10 print:hidden">
           <div className="m-page flex h-14 items-center gap-2 sm:gap-3">
             <CourseSwitcher courses={courses} subject={subject} year={year} onPick={pick} onManage={() => setCoursesOpen(true)} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -3013,7 +3013,7 @@ export default function Page() {
           </div>
         </header>
 
-        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 max-md:pb-24">
+        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 max-md:pb-24 md:px-8 xl:px-10">
           <div className={view === "exam" ? "m-fade" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
@@ -3200,8 +3200,8 @@ export default function Page() {
                     key={n}
                     onClick={() => setMarks(n)}
                     aria-pressed={marks === n}
-                    className={`shrink-0 rounded-full border px-2.5 py-1 text-xs transition ${
-                      marks === n ? "border-primary-light/50 bg-primary/15 text-[color:var(--m-text)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                      marks === n ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"
                     }`}
                   >
                     {n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}
@@ -3273,7 +3273,7 @@ export default function Page() {
           </div>
         )}
       </main>
-      <nav aria-label="Quick navigation" inert={covered} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
+      <nav aria-label="Quick navigation" inert={covered} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         {([
           ["home", "Home", <HomeIcon key="h" size={20} />],
           ["chat", "Chat", <ChatIcon key="c" size={20} />],

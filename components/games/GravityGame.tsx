@@ -156,7 +156,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
                   key={p.id}
                   aria-pressed={pace === p.id}
                   onClick={() => setPace(p.id)}
-                  className={`min-h-11 rounded-full border px-4 text-sm font-medium ${pace === p.id ? "border-primary bg-primary/10 text-[color:var(--m-heading)]" : "border-[color:var(--m-field)] text-[color:var(--m-muted)] hover:border-primary"}`}
+                  className={`min-h-11 rounded-full px-4 text-sm font-medium ${pace === p.id ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}
                 >
                   {p.label}
                 </button>

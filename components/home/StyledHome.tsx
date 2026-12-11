@@ -118,14 +118,14 @@ export default function StyledHome({
   onOpenTopic: (id: string) => void;
   onPractise: (s: Subject) => void;
   onManageCourses: () => void;
-  onGo: (v: "exam" | "games" | "notes" | "practice" | "progress") => void;
+  onGo: (v: "exam" | "games" | "notes" | "practice" | "progress" | "flashcards") => void;
   askSlot?: ReactNode;
 }) {
   const hasProgress = summaries.some((x) => x.results > 0);
   const first = focus ? { eyebrow: "Today", title: focus.name, body: focus.why, cta: "See steps", run: () => onOpenTopic(focus.id) } : lastChat ? { eyebrow: "Pick up where you left off", title: lastChat.title, body: "", cta: "Continue", run: onOpenChat } : { eyebrow: "Start here", title: "Ask anything, get it marked", body: "Your tutor knows your course. Ask a question or paste an answer.", cta: "Ask a question", run: onAsk };
   const lead = courses.find((c) => summaries.find((s) => s.subject === c.id)?.next?.id === focus?.id) ?? courses[0];
-  const quick: { v: "exam" | "games" | "notes" | "practice" | "progress"; label: string }[] = [
-    { v: "practice", label: "Practice" }, { v: "exam", label: "Papers" }, { v: "notes", label: "Notes" }, { v: "games", label: "Games" },
+  const quick: { v: "exam" | "games" | "notes" | "practice" | "progress" | "flashcards"; label: string }[] = [
+    { v: "exam", label: "Papers" }, { v: "notes", label: "Notes" }, { v: "flashcards", label: "Flashcards" }, { v: "games", label: "Games" },
   ];
 
   return (
