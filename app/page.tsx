@@ -1278,10 +1278,10 @@ function SettingsModal({
               studying A-Level Biology, Chemistry, and Mathematics.
             </p>
             <p className="mb-1 text-sm leading-relaxed text-[color:var(--m-muted)]">
-              <strong className="font-semibold text-[color:var(--m-text)]">Samuel Martin</strong> helps with design and code development. They are a
-              17-year-old UK sixth-form student studying Computer Science, Economics and Electronics.
+              Contributor <strong className="font-semibold text-[color:var(--m-text)]">Samuel Martin</strong>, a 17-year-old UK sixth-form student
+              studying Computer Science, Economics and Electronics.
             </p>
-            <p className="mb-3 text-xs leading-relaxed text-[color:var(--m-muted)]">Samuel&apos;s GitHub profile is linked in the README.</p>
+            <p className="mb-3 text-xs leading-relaxed text-[color:var(--m-muted)]">GitHub profile linked in the README.</p>
             <div className="space-y-2">
               {CONTACTS.map((c) => (
                 <ContactRow key={c.label} {...c} />
