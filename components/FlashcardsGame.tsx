@@ -839,11 +839,12 @@ function Icon({ name, size = 15 }: { name: IconName; size?: number }) {
 ──────────────────────────────────────────────────────────────────────────── */
 
 function btn(variant: "primary" | "ghost" | "danger" | "green" | "red" = "ghost", extra?: React.CSSProperties): React.CSSProperties {
+  // Soft pills with a tinted fill, like the rest of the app: no outlines unless a state needs one.
   const base: React.CSSProperties = {
-    border: "1px solid " + C.line2,
-    borderRadius: 12,
-    padding: "9px 15px",
-    fontSize: 13.5,
+    border: "1px solid transparent",
+    borderRadius: 999,
+    padding: "9px 18px",
+    fontSize: 14,
     fontWeight: 600,
     cursor: "pointer",
     fontFamily: "inherit",
@@ -851,19 +852,19 @@ function btn(variant: "primary" | "ghost" | "danger" | "green" | "red" = "ghost"
     alignItems: "center",
     justifyContent: "center",
     gap: 7,
-    color: C.text,
-    background: C.panel2,
+    minHeight: 40,
+    color: "var(--m-heading)",
+    background: "var(--m-track)",
     lineHeight: 1.2,
-    letterSpacing: "-.005em",
   };
   if (variant === "primary") {
-    Object.assign(base, { background: "rgb(var(--m-primary-rgb))", color: "#FFFFFF", border: "1px solid rgb(var(--m-primary-rgb))", fontWeight: 700, boxShadow: "0 4px 0 0 rgb(0 0 0 / 0.35)" });
+    Object.assign(base, { background: "rgb(var(--m-primary-rgb))", color: "#FFFFFF", fontWeight: 700 });
   } else if (variant === "danger") {
-    Object.assign(base, { background: "transparent", color: C.redInk, border: "1px solid var(--m-bad-border)" });
+    Object.assign(base, { background: "var(--m-bad-bg)", color: C.redInk });
   } else if (variant === "green") {
-    Object.assign(base, { background: "var(--m-good-bg)", color: C.greenInk, border: "1px solid var(--m-good-border)" });
+    Object.assign(base, { background: "var(--m-good-bg)", color: C.greenInk });
   } else if (variant === "red") {
-    Object.assign(base, { background: "var(--m-bad-bg)", color: C.redInk, border: "1px solid var(--m-bad-border)" });
+    Object.assign(base, { background: "var(--m-bad-bg)", color: C.redInk });
   }
   return { ...base, ...extra };
 }
@@ -873,7 +874,7 @@ const inputStyle: React.CSSProperties = {
   boxSizing: "border-box",
   background: C.bg,
   border: "1px solid var(--m-field)",
-  borderRadius: 8,
+  borderRadius: 14,
   color: C.text,
   padding: "10px 12px",
   fontSize: 14,
@@ -893,9 +894,9 @@ const labelStyle: React.CSSProperties = {
 
 const panelStyle: React.CSSProperties = {
   background: C.panel,
-  border: "1px solid " + C.line,
-  borderRadius: 12,
-  padding: 18,
+  border: "none",
+  borderRadius: 24,
+  padding: 22,
 };
 
 function faceShape(shape: ShapeId, t: CardTheme): React.CSSProperties {
@@ -1721,10 +1722,12 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="mfc-btn" style={btn("primary")} onClick={openNewDeck}>
-          <Icon name="plus" size={14} />
-          New Deck
-        </button>
+        {(view === "decks" || !embedded) && (
+          <button type="button" className="mfc-btn" style={btn("primary")} onClick={openNewDeck}>
+            <Icon name="plus" size={14} />
+            New Deck
+          </button>
+        )}
         {!embedded && (
           <button type="button" className="mfc-btn" style={btn("ghost")} onClick={() => onClose?.()}>
             <Icon name="arrowLeft" size={14} />
@@ -2404,8 +2407,8 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
         @keyframes mfcToReview { to { transform: translate(-40%, 40px) scale(.6); opacity: 0; } }
         @keyframes mfcDots { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
         .mfc-btn { transition: background-color .15s ease, border-color .15s ease, filter .15s ease; }
-        .mfc-btn:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--m-border-strong); }
-        .mfc-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: none !important; }
+        .mfc-btn:hover:not(:disabled) { filter: brightness(0.96); }
+        .mfc-btn:active:not(:disabled) { filter: brightness(0.92); }
         .mfc-btn:disabled { cursor: not-allowed; }
         .mfc-input:focus { border-color: var(--m-field) !important; }
         .mfc-input::placeholder { color: var(--m-faint); }
