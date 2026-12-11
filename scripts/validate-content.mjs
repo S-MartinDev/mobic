@@ -71,6 +71,11 @@ for (const id of ids) {
     if (topicIds[id].has(t.id)) bad(w, "duplicate id");
     topicIds[id].add(t.id);
     if (!str(t.name)) bad(w, "name is missing");
+    if (!str(t.code)) bad(w, "code is missing (the specification number)");
+    else if (!t.name.startsWith(t.code + " ")) bad(w, `name must start with the code ("${t.code} ...")`);
+    if (!str(t.unit)) bad(w, "unit is missing (the group it belongs to)");
+    if (!Array.isArray(t.keywords)) bad(w, "keywords must be a list (it can be empty)");
+    if (topicNames[id].has(t.name)) bad(w, "duplicate name");
     topicNames[id].add(t.name);
     if (![12, 13].includes(t.year)) bad(w, "year must be 12 or 13");
     if (!Array.isArray(t.aliases)) bad(w, "aliases must be a list (it can be empty)");

@@ -1,5 +1,6 @@
 /** Loads the per-subject game content (glossary, step sequences) on demand, and small helpers the games share. */
 import type { Subject } from "@/types/mobic";
+import { getTopic, siblingIds } from "@/lib/topics";
 
 export interface Term {
   term: string;
@@ -100,9 +101,28 @@ export const isCloseEnough = (typed: string, term: string) => {
   return b.length >= 7 && distance(a, b) <= 1;
 };
 
-/** The items for one topic if there are at least `min` of them, otherwise all of them. `narrowed` says which happened. */
-export function forTopic<T extends { topic?: string }>(items: T[], topicId: string | undefined, min: number): { items: T[]; narrowed: boolean } {
-  if (!topicId) return { items, narrowed: false };
+export type Scope = "all" | "topic" | "unit" | "course";
+
+/**
+ * Content for one topic if there is at least `min` of it; otherwise the whole unit it belongs to; otherwise the whole course.
+ * `scope` says which happened so the game can tell the student.
+ */
+export function forTopic<T extends { topic?: string }>(items: T[], topicId: string | undefined, min: number, subject?: Subject): { items: T[]; scope: Scope } {
+  if (!topicId) return { items, scope: "all" };
   const mine = items.filter((i) => i.topic === topicId);
-  return mine.length >= min ? { items: mine, narrowed: true } : { items, narrowed: false };
+  if (mine.length >= min) return { items: mine, scope: "topic" };
+  if (subject) {
+    const sib = new Set(siblingIds(subject, topicId));
+    const unit = items.filter((i) => i.topic && sib.has(i.topic));
+    if (unit.length >= min) return { items: unit, scope: "unit" };
+  }
+  return { items, scope: "course" };
+}
+
+export function scopeText(subject: Subject, topicId: string | undefined, scope: Scope, noun: string): string {
+  const t = topicId ? getTopic(subject, topicId) : undefined;
+  if (!t || scope === "all") return "";
+  if (scope === "topic") return `${noun} from ${t.name}.`;
+  if (scope === "unit") return `Not many ${noun.toLowerCase()} on ${t.name} yet, so these are from the whole unit: ${t.unit}.`;
+  return `Not many ${noun.toLowerCase()} on ${t.name} yet, so these are from the whole course.`;
 }

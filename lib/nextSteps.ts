@@ -14,9 +14,12 @@ export interface TopicContent {
   sequences: number;
   questions: number;
   hasNote: boolean;
+  /** the same counts across the whole unit, used when the topic itself has little content */
+  unit: { terms: number; sequences: number; questions: number };
 }
 
-export function stepsFor(s: TopicStrength, c: TopicContent): Step[] {
+export function stepsFor(s: TopicStrength, c0: TopicContent): Step[] {
+  let c = c0;
   const out: Step[] = [];
   const notes: Step = { kind: "notes", label: "Read the notes", detail: "A few minutes, then try the questions." };
   const terms: Step = { kind: "match", label: "Learn the key terms: play Match", detail: `${Math.min(c.terms, 6)} terms against the clock.` };
@@ -26,6 +29,8 @@ export function stepsFor(s: TopicStrength, c: TopicContent): Step[] {
   const practise = (n: number): Step => ({ kind: "practise", label: `Practise ${n} exam questions`, detail: "Mark yourself honestly. It updates this page." });
   const tutor: Step = { kind: "tutor", label: "Ask the tutor to teach it", detail: "Get an explanation, then a question to try." };
 
+  const q = c.questions || c.unit.questions;
+  c = { ...c, terms: c.terms >= 4 ? c.terms : c.unit.terms, sequences: c.sequences || c.unit.sequences, questions: q };
   const canTerms = c.terms >= 4;
   const canMarks = c.questions >= 4;
   if (s.state === "none" || s.state === "thin") {

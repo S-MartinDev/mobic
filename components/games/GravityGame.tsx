@@ -43,7 +43,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
 
   const reset = useCallback(() => {
     if (!terms) return;
-    g.current = { clock: 0, last: performance.now(), items: [], queue: shuffled(forTopic(terms, topicId, 5).items).slice(0, DECK), nextId: 1, lastSpawn: -1e9, level: 1, correct: 0 };
+    g.current = { clock: 0, last: performance.now(), items: [], queue: shuffled(forTopic(terms, topicId, 5, subject).items).slice(0, DECK), nextId: 1, lastSpawn: -1e9, level: 1, correct: 0 };
     setLives(LIVES);
     setScore(0);
     setSolved(0);

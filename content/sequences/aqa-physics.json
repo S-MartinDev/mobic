@@ -9,7 +9,7 @@
    "Any extra energy becomes the electron's kinetic energy",
    "Raising the intensity increases the number of electrons released, not their maximum energy"
   ],
-  "topic": "3-2-particles-and-radiation"
+  "topic": "3-2-2-electromagnetic-radiation-and-quantum-phenomena"
  },
  {
   "id": "aqa-physics-seq-2",
@@ -22,7 +22,7 @@
    "Control rods absorb some neutrons to keep one per fission",
    "The remaining neutron causes the next fission"
   ],
-  "topic": "3-8-nuclear-physics"
+  "topic": "3-8-1-radioactivity"
  },
  {
   "id": "aqa-physics-seq-3",
@@ -34,7 +34,7 @@
    "Plot ln V against time",
    "The gradient of the straight line is minus one over RC"
   ],
-  "topic": "3-7-fields-and-their-consequences"
+  "topic": "3-7-4-capacitance"
  },
  {
   "id": "aqa-physics-seq-4",
@@ -47,7 +47,7 @@
    "Plot current against potential difference",
    "A straight line through the origin shows the wire is ohmic"
   ],
-  "topic": "3-5-electricity"
+  "topic": "3-5-1-current-electricity"
  },
  {
   "id": "aqa-physics-seq-5",
@@ -60,7 +60,7 @@
    "Plot stress against strain",
    "The gradient of the straight section is the Young modulus"
   ],
-  "topic": "3-4-mechanics-and-materials"
+  "topic": "3-4-2-materials"
  },
  {
   "id": "aqa-physics-seq-6",
@@ -73,6 +73,6 @@
    "Record the temperature at regular times",
    "Calculate energy supplied and divide by mass times temperature rise"
   ],
-  "topic": "3-6-further-mechanics-and-thermal-physics"
+  "topic": "3-6-2-thermal-physics"
  }
 ]

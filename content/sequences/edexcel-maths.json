@@ -10,18 +10,7 @@
    "Use the second derivative to check whether it is a maximum or minimum",
    "Substitute back to find the optimum value and answer in context"
   ],
-  "topic": "pure-mathematics"
- },
- {
-  "id": "edexcel-maths-seq-2",
-  "title": "Proof by induction",
-  "steps": [
-   "Show the statement is true for the base case, such as n = 1",
-   "Assume the statement is true for n = k",
-   "Show that the statement is then true for n = k + 1",
-   "Write a conclusion: true for all positive integers n by induction"
-  ],
-  "topic": "pure-mathematics"
+  "topic": "pure-7-3-tangents-normals-and-stationary-points"
  },
  {
   "id": "edexcel-maths-seq-3",
@@ -33,7 +22,7 @@
    "Multiply through by a and add the remaining constant",
    "Read off the turning point and the line of symmetry"
   ],
-  "topic": "pure-mathematics"
+  "topic": "pure-2-3-quadratic-functions"
  },
  {
   "id": "edexcel-maths-seq-4",
@@ -46,7 +35,7 @@
    "Compare it with the significance level",
    "Write a conclusion in the context of the question"
   ],
-  "topic": "statistics"
+  "topic": "stats-5-2-hypothesis-test-for-a-proportion"
  },
  {
   "id": "edexcel-maths-seq-5",
@@ -58,7 +47,7 @@
    "Integrate with respect to u",
    "Substitute back to give the answer in terms of x"
   ],
-  "topic": "pure-mathematics"
+  "topic": "pure-8-5-integration-by-substitution-and-by-parts"
  },
  {
   "id": "edexcel-maths-seq-6",
@@ -71,6 +60,6 @@
    "Add or subtract full cycles to cover the whole range",
    "Check that every answer lies in the given range"
   ],
-  "topic": "pure-mathematics"
+  "topic": "pure-5-7-solving-trigonometric-equations"
  }
 ]

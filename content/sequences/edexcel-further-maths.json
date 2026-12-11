@@ -11,7 +11,7 @@
    "Divide by the integrating factor to get y",
    "Use the initial condition to find the constant"
   ],
-  "topic": "differential-equations"
+  "topic": "core-9-1-first-order-equations-and-integrating-factors"
  },
  {
   "id": "edexcel-further-maths-seq-2",
@@ -24,7 +24,7 @@
    "Solve the equations for the direction of the eigenvector",
    "Repeat for each eigenvalue"
   ],
-  "topic": "matrices-and-transformations"
+  "topic": "fp2-3-further-matrix-algebra"
  },
  {
   "id": "edexcel-further-maths-seq-3",
@@ -36,7 +36,7 @@
    "Add 2 pi over three to the argument for the second root",
    "Add 4 pi over three to the argument for the third root"
   ],
-  "topic": "complex-numbers"
+  "topic": "core-2-10-the-nth-roots-of-a-complex-number"
  },
  {
   "id": "edexcel-further-maths-seq-4",
@@ -48,7 +48,7 @@
    "Simplify to show it matches the formula with n replaced by k + 1",
    "State the conclusion: true for all positive integers n"
   ],
-  "topic": "proof-and-series"
+  "topic": "core-1-1-proof-by-induction"
  },
  {
   "id": "edexcel-further-maths-seq-5",
@@ -62,7 +62,7 @@
    "Add the complementary function and particular integral",
    "Apply the initial conditions to find the constants"
   ],
-  "topic": "differential-equations"
+  "topic": "core-9-5-second-order-non-homogeneous-equations"
  },
  {
   "id": "edexcel-further-maths-seq-6",
@@ -75,6 +75,6 @@
    "Repeat with the new estimate",
    "Stop when successive values agree to the accuracy needed"
   ],
-  "topic": "calculus-and-hyperbolic-functions"
+  "topic": "fp1-6-further-numerical-methods"
  }
 ]

@@ -2297,7 +2297,7 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
       if (chosen !== null && chosen >= run.card.options.length) return;
       const correct = chosen === run.card.correctIndex;
       const course = subjectFromScene(run.scene);
-      if (course) recordEvidence({ subject: course, topic: run.card.question.topic, src: "blitz", got: correct ? 1 : 0, max: 1 });
+      if (course) recordEvidence({ subject: course, topic: run.card.question.topic, text: `${run.card.question.prompt} ${run.card.options.join(" ")}`, src: "blitz", got: correct ? 1 : 0, max: 1 });
       run.attempted += 1;
       if (chosen !== null) {
         run.answerSeconds += run.questionElapsed;

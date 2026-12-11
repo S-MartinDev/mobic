@@ -30,6 +30,34 @@ export function StateText({ s }: { s: TopicStrength }) {
   return <span className={`font-semibold ${tone}`}>{STATE_LABEL[s.state]}</span>;
 }
 
+function TopicRow({ s, onOpen, showUnit = false }: { s: TopicStrength; onOpen: (id: string) => void; showUnit?: boolean }) {
+  return (
+    <li>
+      <button onClick={() => onOpen(s.topic.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left hover:bg-[color:var(--m-surface)]">
+        <span className="font-medium leading-snug text-[color:var(--m-heading)]">
+          {s.topic.name}
+          {showUnit && <span className="block text-xs font-normal text-[color:var(--m-muted)]">{s.unit}</span>}
+        </span>
+        <span className="text-sm">
+          <StateText s={s} />
+          {s.pct !== null && <span className="ml-2 tabular-nums text-[color:var(--m-muted)]">{s.pct}%</span>}
+        </span>
+        <span className="col-span-2 flex items-center gap-3">
+          <span className="w-full max-w-[16rem]">
+            <StrengthBar s={s} />
+          </span>
+          <span className="text-xs text-[color:var(--m-muted)]">
+            {s.n === 0 ? "No results yet" : `${s.n} ${s.n === 1 ? "result" : "results"}`}
+            {s.trend !== null && s.trend !== 0 ? ` · ${s.trend > 0 ? "up" : "down"} ${Math.abs(s.trend)} points lately` : ""}
+            {s.due ? " · due a refresh" : ""}
+            {s.mismatch === "over" ? " · you said confident" : s.mismatch === "under" ? " · you said shaky, but it's going well" : ""}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
 export default function ProgressView({
   courses,
   subject,
@@ -43,14 +71,15 @@ export default function ProgressView({
   onSubject: (s: Subject) => void;
   actions: ProgressActions;
 }) {
-  const { evidence, strengths, ranked, grade, content, refresh } = useProgress(subject, year);
+  const { evidence, strengths, ranked, units, grade, content, refresh } = useProgress(subject, year);
   const [sort, setSort] = useState<"weakest" | "spec">("weakest");
   const [confirmClear, setConfirmClear] = useState(false);
   const rule = "border-[color:var(--m-border)]";
   const total = evidence.length;
   const touched = strengths.filter((s) => s.n > 0).length;
   const focus = ranked.filter((s) => s.state !== "strong" || s.due).slice(0, 3);
-  const list = sort === "weakest" ? ranked : strengths;
+  const practised = ranked.filter((t) => t.n > 0);
+  const untouched = strengths.filter((t) => t.n === 0);
 
   return (
     <div className="mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl">
@@ -158,32 +187,52 @@ export default function ProgressView({
             ))}
           </div>
         </div>
-        <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
-          {list.map((s) => (
-            <li key={s.topic.id}>
-              <button onClick={() => actions.onOpenTopic(s.topic.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left hover:bg-[color:var(--m-surface)]">
-                <span className="font-medium leading-snug text-[color:var(--m-heading)]">{s.topic.name}</span>
-                <span className="text-sm">
-                  <StateText s={s} />
-                  {s.pct !== null && <span className="ml-2 tabular-nums text-[color:var(--m-muted)]">{s.pct}%</span>}
-                </span>
-                <span className="col-span-2 flex items-center gap-3">
-                  <span className="w-full max-w-[16rem]">
-                    <StrengthBar s={s} />
+        {sort === "weakest" ? (
+          <>
+            {practised.length > 0 ? (
+              <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
+                {practised.map((s) => (
+                  <TopicRow key={s.topic.id} s={s} onOpen={actions.onOpenTopic} showUnit />
+                ))}
+              </ul>
+            ) : (
+              <p className={`border-y py-4 text-[15px] text-[color:var(--m-muted)] ${rule}`}>No topics practised yet.</p>
+            )}
+            {untouched.length > 0 && (
+              <details className="mt-3">
+                <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline-offset-4 hover:underline">
+                  Not started yet ({untouched.length} topics)
+                </summary>
+                <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
+                  {untouched.map((s) => (
+                    <TopicRow key={s.topic.id} s={s} onOpen={actions.onOpenTopic} showUnit />
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
+        ) : (
+          <div className="space-y-2">
+            {units.map((u) => (
+              <details key={u.unit} open={u.n > 0 && units.length <= 6} className={`group border-t ${rule}`}>
+                <summary className="flex min-h-12 cursor-pointer flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5">
+                  <span className="flex items-baseline gap-2 font-semibold leading-snug text-[color:var(--m-heading)]"><span aria-hidden className="inline-block text-xs text-[color:var(--m-muted)] transition-transform group-open:rotate-90">▶</span>{u.unit}</span>
+                  <span className="text-sm text-[color:var(--m-muted)]">
+                    <span className={u.state === "needs" ? "font-semibold text-[color:var(--m-bad)]" : u.state === "strong" ? "font-semibold text-[color:var(--m-good)]" : "font-semibold text-[color:var(--m-text)]"}>{STATE_LABEL[u.state]}</span>
+                    {u.pct !== null ? ` ${u.pct}%` : ""} · {u.started} of {u.topics.length} topics started
                   </span>
-                  <span className="text-xs text-[color:var(--m-muted)]">
-                    {s.n === 0 ? "No results yet" : `${s.n} ${s.n === 1 ? "result" : "results"}`}
-                    {s.trend !== null && s.trend !== 0 ? ` · ${s.trend > 0 ? "up" : "down"} ${Math.abs(s.trend)} points lately` : ""}
-                    {s.due ? " · due a refresh" : ""}
-                    {s.mismatch === "over" ? " · you said confident" : s.mismatch === "under" ? " · you said shaky, but it's going well" : ""}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                </summary>
+                <ul className={`divide-y border-t ${rule} divide-[color:var(--m-border)]`}>
+                  {u.topics.map((s) => (
+                    <TopicRow key={s.topic.id} s={s} onOpen={actions.onOpenTopic} />
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+        )}
         <p className="mt-3 text-xs text-[color:var(--m-muted)]">
-          A topic needs 5 results before it gets a label. Papers and tutor marking count most; quick games count less. Everything is stored on this device only.
+          A topic needs 3 results before it gets a label. Papers and tutor marking count most; quick games count less. Everything is stored on this device only.
         </p>
         {total > 0 &&
           (confirmClear ? (

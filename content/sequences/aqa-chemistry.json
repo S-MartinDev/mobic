@@ -9,7 +9,7 @@
    "The chain continues as the new radical repeats the cycle",
    "Termination: two radicals combine and the chain ends"
   ],
-  "topic": "3-3-organic-chemistry"
+  "topic": "3-3-2-alkanes"
  },
  {
   "id": "aqa-chemistry-seq-2",
@@ -23,7 +23,7 @@
    "Record the final reading and calculate the titre",
    "Repeat until two titres agree within 0.10 cm3"
   ],
-  "topic": "3-1-physical-chemistry"
+  "topic": "3-1-2-amount-of-substance"
  },
  {
   "id": "aqa-chemistry-seq-3",
@@ -35,7 +35,7 @@
    "Add distilled water up to the graduation mark, using a dropper for the last drops",
    "Stopper the flask and invert it several times to mix"
   ],
-  "topic": "3-1-physical-chemistry"
+  "topic": "3-1-2-amount-of-substance"
  },
  {
   "id": "aqa-chemistry-seq-4",
@@ -47,7 +47,7 @@
    "The carbon-halogen bond breaks and the halide ion leaves",
    "The substituted product forms"
   ],
-  "topic": "3-3-organic-chemistry"
+  "topic": "3-3-3-halogenoalkanes"
  },
  {
   "id": "aqa-chemistry-seq-5",
@@ -59,7 +59,7 @@
    "Dry the product with an anhydrous salt",
    "Redistil and collect the fraction at the boiling point of the product"
   ],
-  "topic": "3-3-organic-chemistry"
+  "topic": "3-3-5-alcohols"
  },
  {
   "id": "aqa-chemistry-seq-6",
@@ -72,6 +72,6 @@
    "Record the highest temperature and reweigh the burner",
    "Calculate q = mc delta T, then divide by the moles of fuel burned"
   ],
-  "topic": "3-1-physical-chemistry"
+  "topic": "3-1-4-energetics"
  }
 ]
