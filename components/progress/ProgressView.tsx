@@ -7,6 +7,9 @@ import { readTarget, writeTarget } from "@/lib/practice";
 import { stepsFor, type Step } from "@/lib/nextSteps";
 import type { Subject } from "@/types/mobic";
 import { useProgress } from "./useProgress";
+import { useDesignStyle } from "@/lib/designStyle";
+import { SUBJECT_LIST } from "@/lib/subjects";
+import StyledProgressTop from "./StyledProgressTop";
 
 export interface ProgressActions {
   onOpenTopic: (topicId: string) => void;
@@ -107,6 +110,10 @@ export default function ProgressView({
   const practised = ranked.filter((t) => t.n > 0 && keep(t));
   const untouched = filter === "all" || filter === "none" ? strengths.filter((t) => t.n === 0) : [];
   const gradeOrder = grade.ready ? grade.order : [];
+  const style = useDesignStyle();
+  const scored = strengths.filter((s) => s.pct !== null);
+  const avg = scored.length ? Math.round(scored.reduce((a, s) => a + (s.pct as number), 0) / scored.length) : null;
+  const sj = SUBJECT_LIST.find((x) => x.id === subject);
 
   return (
     <div className="mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl">
@@ -120,6 +127,11 @@ export default function ProgressView({
           </button>
         )}
       </header>
+      {style !== "classic" && (
+        <div className="mt-8">
+          <StyledProgressTop variant={style} colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade as never} target={target} results={total} touched={touched} total={strengths.length} pct={avg} />
+        </div>
+      )}
       </div>
 
       <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
@@ -127,7 +139,7 @@ export default function ProgressView({
         <h2 id="pg-summary" className="sr-only">
           Summary
         </h2>
-        {total === 0 ? (
+        {style !== "classic" ? null : total === 0 ? (
           <div>
             <p className="text-lg font-semibold text-[color:var(--m-heading)]">Nothing to show yet</p>
             <p className="mt-1 text-[15px] text-[color:var(--m-text)]">Your results build up as you practise. Do a few exam questions, play a game, or ask the tutor to mark an answer, then come back.</p>

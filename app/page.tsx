@@ -30,6 +30,9 @@ import TopicPage from "@/components/progress/TopicPage";
 import { allTopics as allTopicsOf, getTopic } from "@/lib/topics";
 import { computeStrengths, rank, why as whyTopic } from "@/lib/strengths";
 import { readEvidence, readRatings } from "@/lib/evidence";
+import { useDesignStyle } from "@/lib/designStyle";
+import StyledHome from "@/components/home/StyledHome";
+import { useSummaries } from "@/components/home/useSummaries";
 import { isContentGame, type ContentGameId } from "@/lib/games";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
@@ -595,6 +598,8 @@ function Dashboard({
   onOpenChat: (c: SavedChat) => void;
   onGo: (v: View) => void;
 }) {
+  const style = useDesignStyle();
+  const { summaries, week } = useSummaries(courses, stats);
   const withData = stats.filter((s) => s.n > 0);
   const best = withData.length ? withData.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
   const links: { v: View; label: string; icon: ReactNode }[] = [
@@ -606,6 +611,31 @@ function Dashboard({
     { v: "practicals", label: "Required practicals", icon: <FlaskIcon size={16} /> },
   ];
   const rule = "border-[color:var(--m-border)]";
+  if (style !== "classic")
+    return (
+      <StyledHome
+        variant={style}
+        name={name}
+        greeting={greeting}
+        courses={courses.map((c) => {
+          const card = SUBJECT_CARDS.find((x) => x.id === c.subject)!;
+          const st = stats.find((x) => x.id === c.subject);
+          return { id: c.subject, name: card.name, code: card.code, colour: SUBJECT_THEME[c.subject].ring, yearLabel: yearLabel(c.year), papers: { n: st?.n ?? 0, avg: st?.avg ?? 0, grade: st?.grade ?? "" } };
+        })}
+        summaries={summaries}
+        week={week}
+        streak={streak}
+        papersDone={papersDone}
+        focus={focus}
+        lastChat={lastChat}
+        onAsk={onAsk}
+        onOpenChat={() => lastChat && onOpenChat(lastChat)}
+        onOpenTopic={onOpenTopic}
+        onPractise={onPractise}
+        onManageCourses={onManageCourses}
+        onGo={onGo}
+      />
+    );
   return (
     <div className="space-y-10">
       <header>
