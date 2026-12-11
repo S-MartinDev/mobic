@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Md from "@/components/games/Md";
 import { writeRating, type Rating } from "@/lib/evidence";
-import { NOTE_LABEL } from "@/lib/notes";
+import { NOTE_LABEL, setNoteRead } from "@/lib/notes";
 import { stepsFor } from "@/lib/nextSteps";
 import { why } from "@/lib/strengths";
 import { getTopic } from "@/lib/topics";
@@ -17,8 +17,9 @@ const RATINGS: { id: Rating; label: string }[] = [
   { id: "confident", label: "Confident" },
 ];
 
-export default function TopicPage({ subject, year, topicId, from, onBack, actions }: { subject: Subject; year: 12 | 13; topicId: string; from: "progress" | "notes"; onBack: () => void; actions: ProgressActions }) {
-  const { strengths, content, notes, terms, refresh } = useProgress(subject, year);
+export default function TopicPage({ subject, year, topicId, from, onBack, actions, embedded = false }: { subject: Subject; year: 12 | 13; topicId: string; from: "progress" | "notes"; onBack: () => void; actions: ProgressActions; embedded?: boolean }) {
+  const { strengths, content, notes, terms, refresh, counts } = useProgress(subject, year);
+  const noteRef = useRef<HTMLDivElement>(null);
   const topic = getTopic(subject, topicId);
   const s = strengths.find((x) => x.topic.id === topicId);
   const [saidSaved, setSaid] = useState("");
@@ -36,16 +37,16 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
   };
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl">
-      <div className="xl:col-span-2">
-        <button onClick={onBack} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
+    <div className={embedded ? "grid gap-y-8" : "mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl"}>
+      <div className={embedded ? "" : "xl:col-span-2"}>
+        {!embedded && <button onClick={onBack} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
           &larr; Back to {from === "notes" ? "Notes" : "Progress"}
-        </button>
+        </button>}
         <h1 className="mt-1 text-3xl font-bold leading-tight text-[color:var(--m-heading)]">{topic.name}</h1>
         <p className="mt-1 text-sm text-[color:var(--m-muted)]">{topic.unit} · {topic.year === 12 ? "Year 12 and Year 13" : "Year 13"}</p>
       </div>
 
-      <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
+      <div className={`space-y-8 print:hidden ${embedded ? "" : "xl:col-start-2 xl:row-start-2 xl:self-start"}`}>
       <section aria-labelledby="tp-where" className={`border-y py-5 ${rule}`}>
         <h2 id="tp-where" className="text-sm font-semibold text-[color:var(--m-muted)]">
           Where you are
@@ -116,13 +117,17 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
 
       </div>
 
-      <div className="space-y-8 xl:col-start-1 xl:row-start-2">
+      <div className={`space-y-8 ${embedded ? "" : "xl:col-start-1 xl:row-start-2"}`}>
       <section id="tp-notes" aria-labelledby="tp-notes-h" className="scroll-mt-4">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="tp-notes-h" className="text-xl font-bold text-[color:var(--m-heading)]">
             Revision notes
           </h2>
-          {note && <span className="text-sm text-[color:var(--m-muted)]">{note.status === "reviewed" ? `${NOTE_LABEL.reviewed}: ${note.reviewedBy}` : NOTE_LABEL[note.status]}</span>}
+          {note && note.status !== "blank" && (
+            <span className="text-sm text-[color:var(--m-muted)]">
+              {note.status === "reviewed" ? NOTE_LABEL.reviewed : NOTE_LABEL[note.status]}
+            </span>
+          )}
         </div>
         {!note ? (
           <p role="status" className="border-y py-4 text-[15px] text-[color:var(--m-muted)] border-[color:var(--m-border)]">
@@ -138,14 +143,53 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
           </div>
         ) : (
           <div className={`border-y py-5 text-[16px] ${rule}`}>
+            {(note.writtenBy || note.reviewedBy || note.updated) && (
+              <p className="mb-3 text-sm text-[color:var(--m-muted)]">
+                {note.writtenBy && <>Written by <strong className="font-semibold text-[color:var(--m-text)]">{note.writtenBy}</strong>. </>}
+                {note.reviewedBy && <>Reviewed by <strong className="font-semibold text-[color:var(--m-text)]">{note.reviewedBy}</strong>. </>}
+                {note.updated && <>Updated {note.updated}.</>}
+              </p>
+            )}
             {note.status === "draft" && <p className="mb-3 text-sm font-semibold text-[color:var(--m-muted)]">Draft: not yet checked by a teacher.</p>}
-            <Md>{note.body}</Md>
+            <div ref={noteRef}>
+              <Md>{note.body}</Md>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
+              <button
+                onClick={() => {
+                  const sel = window.getSelection()?.toString().trim();
+                  const inNote = sel && noteRef.current?.contains(window.getSelection()?.anchorNode ?? null);
+                  actions.onAsk(
+                    inNote
+                      ? `I'm revising "${topic.name}". Help me understand this part of my notes, with a simple example:\n\n"${sel!.slice(0, 600)}"`
+                      : `I'm reading my revision notes on "${topic.name}". Help me understand the trickiest parts, then ask me one exam-style question on it.`,
+                  );
+                }}
+                className="btn-chunk !px-4 !py-2 !text-sm"
+              >
+                Help me understand
+              </button>
+              <button
+                onClick={() => {
+                  setNoteRead(subject, topicId, !counts[topicId]?.read);
+                  refresh();
+                }}
+                aria-pressed={!!counts[topicId]?.read}
+                className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary"
+              >
+                {counts[topicId]?.read ? "✓ Read" : "Mark as read"}
+              </button>
+              <button onClick={() => window.print()} className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
+                Download PDF
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-[color:var(--m-muted)] print:hidden">Select a sentence first and "Help me understand" will explain just that part.</p>
           </div>
         )}
       </section>
 
       {topicTerms.length > 0 && (
-        <section aria-labelledby="tp-terms">
+        <section aria-labelledby="tp-terms" className="print:hidden">
           <h2 id="tp-terms" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
             Key terms
           </h2>

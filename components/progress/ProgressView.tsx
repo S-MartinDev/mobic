@@ -10,7 +10,9 @@ import { useProgress } from "./useProgress";
 export interface ProgressActions {
   onOpenTopic: (topicId: string) => void;
   onStep: (kind: Step["kind"], topicId: string) => void;
-  onGo: (view: "exam" | "games" | "chat") => void;
+  onGo: (view: "exam" | "games" | "chat" | "practice") => void;
+  /** Sends a prompt to the tutor in Chat. */
+  onAsk: (prompt: string) => void;
   /** Opens the saved-paper history for this course. */
   onHistory?: () => void;
 }

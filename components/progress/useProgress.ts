@@ -7,7 +7,8 @@ import { computeStrengths, computeUnits, predictGrade, rank, type TopicStrength 
 import { allTopics, topicsFor } from "@/lib/topics";
 import { loadGlossary, loadSequences } from "@/lib/gameContent";
 import { loadQuestions } from "@/lib/content";
-import { loadNote, type Note } from "@/lib/notes";
+import { loadNote, readNotes, type Note } from "@/lib/notes";
+import type { TreeCounts } from "./TopicTree";
 import type { TopicContent } from "@/lib/nextSteps";
 
 /** Everything the Progress, Notes and Topic pages need for one course, read on the client. */
@@ -16,11 +17,13 @@ export function useProgress(subject: Subject, year: 12 | 13) {
   const [ratings, setRatings] = useState<Record<string, Rating>>({});
   const [content, setContent] = useState<Record<string, TopicContent> | null>(null);
   const [notes, setNotes] = useState<Record<string, Note> | null>(null);
+  const [readMap, setReadMap] = useState<Record<string, string>>({});
   const [terms, setTerms] = useState<{ term: string; definition: string; topic?: string }[]>([]);
 
   const refresh = useCallback(() => {
     setEvidence(readEvidence(subject));
     setRatings(readRatings());
+    setReadMap(readNotes());
   }, [subject]);
   useEffect(refresh, [refresh]);
 
@@ -62,5 +65,10 @@ export function useProgress(subject: Subject, year: 12 | 13) {
   const ranked = useMemo(() => rank(strengths), [strengths]);
   const grade = useMemo(() => predictGrade(subject, strengths, evidence), [subject, strengths, evidence]);
   const units = useMemo(() => computeUnits(strengths, evidence), [strengths, evidence]);
-  return { evidence, ratings, strengths, ranked, units, grade, content, notes, terms, refresh, topics: topicsFor(subject, year) };
+  const counts = useMemo(() => {
+    const out: Record<string, TreeCounts> = {};
+    if (content && notes) for (const t of allTopics(subject)) out[t.id] = { questions: content[t.id]?.questions ?? 0, notes: notes[t.id]?.status !== "blank", read: !!readMap[`${subject}:${t.id}`] };
+    return out;
+  }, [content, notes, readMap, subject]);
+  return { evidence, ratings, strengths, ranked, units, counts, grade, content, notes, terms, refresh, topics: topicsFor(subject, year) };
 }

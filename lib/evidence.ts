@@ -5,7 +5,7 @@
 import type { Subject } from "@/types/mobic";
 import { resolveTopic } from "@/lib/topics";
 
-export type Source = "paper" | "markscheme" | "tutor" | "daily" | "blitz" | "chess" | "match" | "gravity" | "hangman" | "order";
+export type Source = "paper" | "practice" | "selfmark" | "markscheme" | "tutor" | "daily" | "blitz" | "chess" | "match" | "gravity" | "hangman" | "order";
 
 export interface Evidence {
   /** time, ms */

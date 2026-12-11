@@ -25,6 +25,7 @@ import GamesHub from "@/components/GamesHub";
 import GameHost from "@/components/games/GameHost";
 import ProgressView from "@/components/progress/ProgressView";
 import NotesView from "@/components/progress/NotesView";
+import PracticeView, { type PracticeLaunch } from "@/components/practice/PracticeView";
 import TopicPage from "@/components/progress/TopicPage";
 import { allTopics as allTopicsOf, getTopic } from "@/lib/topics";
 import { computeStrengths, rank, why as whyTopic } from "@/lib/strengths";
@@ -55,7 +56,7 @@ import {
 
 
 type Year = 12 | 13;
-type View = "home" | "chat" | "exam" | "progress" | "notes" | "topic" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
+type View = "home" | "chat" | "exam" | "practice" | "progress" | "notes" | "topic" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
 type UIMsg = ChatMessage & { images?: string[] };
 type ReplyData = NonNullable<ChatMessage["data"]>;
@@ -1040,6 +1041,12 @@ const ChatIcon = ({ size = 14 }: { size?: number }) => (
 );
 
 /** A chess pawn: round head, collar, tapered body and base. */
+const PracticeIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M9.2 8.5a2.8 2.8 0 1 1 4 2.5c-.8.5-1.2 1-1.2 1.8M12 16.5h.01" />
+  </svg>
+);
 const ProgressIcon = ({ size = 14 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
     <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
@@ -2333,6 +2340,7 @@ export default function Page() {
   const [topicId, setTopicId] = useState<string | null>(null);
   const [topicFrom, setTopicFrom] = useState<"progress" | "notes">("progress");
   const [gameTopic, setGameTopic] = useState<string | null>(null); // set when a game was started from a topic page
+  const [practiceLaunch, setPracticeLaunch] = useState<PracticeLaunch | null>(null); // a topic page asked for a practice test
   const [examStart, setExamStart] = useState<string | null>(null); // topic name to practise when the paper builder opens
   const [focus, setFocus] = useState<{ id: string; name: string; why: string } | null>(null);
   const year: Year = courses.find((c) => c.subject === subject)?.year ?? 13;
@@ -2637,7 +2645,7 @@ export default function Page() {
     setView(v);
     setNav(false);
     setSettingsOpen(false);
-    if (v === "home" || v === "exam" || v === "progress" || v === "notes" || v === "topic" || v === "games" || isContentGame(v) || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
+    if (v === "home" || v === "exam" || v === "practice" || v === "progress" || v === "notes" || v === "topic" || v === "games" || isContentGame(v) || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
       scrollRef.current?.scrollTo({ top: 0 });
   };
 
@@ -2652,8 +2660,8 @@ export default function Page() {
     const t = getTopic(subject, id);
     if (!t) return;
     if (kind === "practise") {
-      setExamStart(t.name);
-      goView("exam");
+      setPracticeLaunch({ topicIds: [id] });
+      goView("practice");
     } else if (kind === "tutor") {
       goView("chat");
       send(`I want to revise "${t.name}". Teach me the key ideas I need, then ask me one exam-style question on it.`);
@@ -2666,7 +2674,11 @@ export default function Page() {
   const progressActions = {
     onOpenTopic: (id: string) => openTopic(id, "progress"),
     onStep: runStep,
-    onGo: (v: "exam" | "games" | "chat") => goView(v),
+    onGo: (v: "exam" | "games" | "chat" | "practice") => goView(v),
+    onAsk: (prompt: string) => {
+      goView("chat");
+      send(prompt);
+    },
     onHistory: () => openHistory(subject),
   };
 
@@ -2903,28 +2915,32 @@ export default function Page() {
         <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={16} />}>
           Home
         </NavItem>
-        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Learn</div>
         <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={16} />}>
           Chat
         </NavItem>
-        <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={16} />} accent>
-          Papers
-        </NavItem>
-        <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={16} />} accent>
-          Progress
-        </NavItem>
+        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Revise</div>
         <NavItem active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={16} />} accent>
           Notes
-        </NavItem>
-        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Practise</div>
-        <NavItem active={view === "games" || view === "blitz" || view === "chess" || isContentGame(view)} onClick={() => goView("games")} icon={<GamesIcon size={16} />} accent>
-          Games
         </NavItem>
         <NavItem active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={16} />} accent>
           Flashcards
         </NavItem>
+        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Practise</div>
+        <NavItem active={view === "practice"} onClick={() => goView("practice")} icon={<PracticeIcon size={16} />} accent>
+          Practice
+        </NavItem>
+        <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={16} />} accent>
+          Papers
+        </NavItem>
+        <NavItem active={view === "games" || view === "blitz" || view === "chess" || isContentGame(view)} onClick={() => goView("games")} icon={<GamesIcon size={16} />} accent>
+          Games
+        </NavItem>
         <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={16} />} accent>
           Required practicals
+        </NavItem>
+        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Diagnose</div>
+        <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={16} />} accent>
+          Progress
         </NavItem>
       </nav>
 
@@ -3037,6 +3053,21 @@ export default function Page() {
               <GamesHub subject={subject} onPlay={(id) => { setGameTopic(null); goView(id as View); }} />
             </div>
           )}
+          {view === "practice" && (
+            <div className="m-fade">
+              <PracticeView
+                subject={subject}
+                year={year}
+                launch={practiceLaunch}
+                onLaunched={() => setPracticeLaunch(null)}
+                onAsk={(p) => {
+                  goView("chat");
+                  send(p);
+                }}
+                onOpenTopic={(id) => openTopic(id, "progress")}
+              />
+            </div>
+          )}
           {view === "progress" && (
             <div className="m-fade">
               <ProgressView subject={subject} year={year} actions={progressActions} />
@@ -3044,7 +3075,7 @@ export default function Page() {
           )}
           {view === "notes" && (
             <div className="m-fade">
-              <NotesView subject={subject} year={year} onOpenTopic={(id) => openTopic(id, "notes")} />
+              <NotesView subject={subject} year={year} onOpenTopic={(id) => openTopic(id, "notes")} actions={progressActions} />
             </div>
           )}
           {view === "topic" && topicId && (
@@ -3269,7 +3300,7 @@ export default function Page() {
         {([
           ["home", "Home", <HomeIcon key="h" size={20} />],
           ["chat", "Chat", <ChatIcon key="c" size={20} />],
-          ["exam", "Papers", <PaperIcon key="p" size={20} />],
+          ["practice", "Practice", <PracticeIcon key="p" size={20} />],
           ["progress", "Progress", <ProgressIcon key="pr" size={20} />],
         ] as [View, string, ReactNode][]).map(([v, label, icon]) => {
           const on = view === v || (v === "progress" && view === "topic" && topicFrom === "progress");

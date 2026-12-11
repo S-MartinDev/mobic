@@ -75,3 +75,25 @@ export interface GradedEntry {
 }
 
 export type GradedHistory = GradedEntry[];
+
+/** One answer to be marked against a mark scheme (POST /api/mark). */
+export interface MarkRequest {
+  subject: Subject;
+  question: string;
+  marks: number;
+  markScheme: string[];
+  modelAnswer?: string;
+  answer: string;
+}
+
+export interface MarkResult {
+  ok: true;
+  /** whole marks awarded, 0 to marks */
+  score: number;
+  max: number;
+  /** one entry per mark scheme point */
+  points: { index: number; awarded: boolean; comment: string }[];
+  feedback: string;
+  improve: string;
+}
+export type MarkResponse = MarkResult | ChatFailure;
