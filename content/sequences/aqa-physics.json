@@ -1,0 +1,48 @@
+[
+ {
+  "id": "aqa-physics-seq-1",
+  "title": "The photoelectric effect",
+  "steps": [
+   "A photon of electromagnetic radiation hits an electron at the metal surface",
+   "The electron absorbs all of the photon's energy in a single interaction",
+   "If the photon energy is at least the work function, the electron can escape",
+   "Any extra energy becomes the electron's kinetic energy",
+   "Raising the intensity increases the number of electrons released, not their maximum energy"
+  ]
+ },
+ {
+  "id": "aqa-physics-seq-2",
+  "title": "A controlled nuclear fission chain reaction",
+  "steps": [
+   "A slow neutron is absorbed by a uranium-235 nucleus",
+   "The nucleus becomes unstable and splits into two smaller nuclei",
+   "Two or three neutrons and a large amount of energy are released",
+   "Moderator material slows the fast neutrons",
+   "Control rods absorb some neutrons to keep one per fission",
+   "The remaining neutron causes the next fission"
+  ]
+ },
+ {
+  "id": "aqa-physics-seq-3",
+  "title": "Investigating capacitor discharge",
+  "steps": [
+   "Charge the capacitor to a known potential difference",
+   "Close the switch so it discharges through a resistor",
+   "Record the potential difference at regular time intervals",
+   "Plot ln V against time",
+   "The gradient of the straight line is minus one over RC"
+  ]
+ },
+ {
+  "id": "aqa-physics-seq-4",
+  "title": "Verifying Ohm's law for a metal wire",
+  "steps": [
+   "Set up a circuit with the wire, an ammeter in series and a voltmeter in parallel",
+   "Keep the wire at a constant temperature",
+   "Change the potential difference using a variable power supply",
+   "Record the current at each potential difference",
+   "Plot current against potential difference",
+   "A straight line through the origin shows the wire is ohmic"
+  ]
+ }
+]

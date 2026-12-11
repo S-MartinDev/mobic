@@ -1,0 +1,50 @@
+[
+ {
+  "id": "edexcel-economics-seq-1",
+  "title": "How a rise in interest rates reduces inflation",
+  "steps": [
+   "The central bank raises the base rate",
+   "Commercial banks raise the rates on loans and savings",
+   "Borrowing becomes more expensive and saving more attractive",
+   "Consumption and investment fall",
+   "Aggregate demand falls",
+   "Demand-pull pressure on the price level eases"
+  ]
+ },
+ {
+  "id": "edexcel-economics-seq-2",
+  "title": "The multiplier process",
+  "steps": [
+   "An injection, such as extra government spending, raises income",
+   "Households spend part of the extra income",
+   "That spending becomes income for other households",
+   "They in turn spend part of it",
+   "Each round is smaller, because some is saved, taxed or spent on imports",
+   "The final increase in national income is larger than the initial injection"
+  ]
+ },
+ {
+  "id": "edexcel-economics-seq-3",
+  "title": "The effect of a subsidy on a market",
+  "steps": [
+   "The government pays producers a subsidy per unit",
+   "Producers' costs fall",
+   "The supply curve shifts to the right",
+   "The market price falls",
+   "The quantity traded rises",
+   "Consumer surplus increases, at a cost to the taxpayer"
+  ]
+ },
+ {
+  "id": "edexcel-economics-seq-4",
+  "title": "Analysing profit maximisation for a monopoly",
+  "steps": [
+   "Find the output where marginal cost equals marginal revenue",
+   "Draw up to the average revenue curve to find the price",
+   "Draw across from that output to the average cost curve",
+   "Compare average revenue with average cost",
+   "If average revenue is higher, the firm makes supernormal profit",
+   "Calculate the profit as the gap multiplied by output"
+  ]
+ }
+]

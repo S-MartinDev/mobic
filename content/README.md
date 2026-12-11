@@ -7,6 +7,8 @@ Everything a teacher or editor might change lives here as plain JSON. No code ed
 | `subjects.json` | One record per subject: names, spec code, colour, exam-paper titles, grade boundaries, how the games name it |
 | `prompts.json` | The "Try asking" starter prompts, per subject |
 | `questions/<subject>.json` | Exam questions with model answers and mark schemes, one file per subject. Loaded only when that subject's papers are opened |
+| `glossary/<subject>.json` | Key terms and definitions (30 per subject) for Match, Gravity, Key Term Hangman and the Daily Challenge. A definition must not contain its own term |
+| `sequences/<subject>.json` | Ordered steps of processes and methods for Order the Steps (4 to 8 steps each) |
 | `games.json` | The games list on the Games page: title, blurb, length, which subjects, available or coming soon |
 
 ## Check your changes
@@ -20,6 +22,7 @@ It lists every problem (missing fields, duplicate ids, marks out of range, unmat
 ## Review status (important)
 
 - **Biology, Chemistry, Maths**: original banks.
+- All glossary terms and step sequences are DRAFT too: have a teacher check them.
 - **Physics (AQA 7408), Further Maths (Edexcel 9FM0), Computer Science (OCR H446), Economics (Edexcel 9EC0)**: DRAFT. Written from the published specifications, not copied from past papers. 24 questions each. A teacher must check every answer, mark scheme and AO split before release.
 - Grade boundaries with `"boundariesProvisional": true` are estimates. Replace them with the published boundaries.
 
@@ -27,7 +30,7 @@ It lists every problem (missing fields, duplicate ids, marks out of range, unmat
 
 1. Add a record to `subjects.json` (copy an existing one).
 2. Add its starter prompts to `prompts.json` (8 or more).
-3. Create `questions/<id>.json` (an empty list `[]` is allowed; the page says "being populated").
+3. Create `questions/<id>.json` (an empty list `[]` is allowed; the page says "being populated"), `glossary/<id>.json` (20+ terms) and `sequences/<id>.json` (3+ processes).
 4. Add the id to the `Subject` type in `types/mobic.ts`, and a chat kind in `app/api/chat/route.ts`.
 5. `npm run validate`.
 

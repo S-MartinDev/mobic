@@ -1,0 +1,122 @@
+[
+ {
+  "term": "Complex number",
+  "definition": "A number of the form a + bi, where i squared equals -1."
+ },
+ {
+  "term": "Argument",
+  "definition": "The angle between the positive real axis and the line joining the origin to a point on an Argand diagram."
+ },
+ {
+  "term": "Argand diagram",
+  "definition": "A diagram that represents complex numbers as points on a plane with a real axis and an imaginary axis."
+ },
+ {
+  "term": "De Moivre's theorem",
+  "definition": "Raising cos x + i sin x to the power n gives cos nx + i sin nx."
+ },
+ {
+  "term": "Complex conjugate",
+  "definition": "The complex number with the same real part and an imaginary part of equal size but opposite sign."
+ },
+ {
+  "term": "Matrix",
+  "definition": "A rectangular array of numbers arranged in rows and columns."
+ },
+ {
+  "term": "Determinant",
+  "definition": "A value from a square matrix whose size gives the area or volume scale factor of the transformation."
+ },
+ {
+  "term": "Inverse matrix",
+  "definition": "The matrix that multiplies with the original matrix to give the identity matrix."
+ },
+ {
+  "term": "Identity matrix",
+  "definition": "A square matrix with ones on the leading diagonal and zeros elsewhere."
+ },
+ {
+  "term": "Eigenvalue",
+  "definition": "A scalar by which a matrix stretches a vector whose direction it leaves unchanged."
+ },
+ {
+  "term": "Eigenvector",
+  "definition": "A non-zero vector whose direction is unchanged by a matrix transformation."
+ },
+ {
+  "term": "Invariant point",
+  "definition": "A point that is mapped to itself by a transformation."
+ },
+ {
+  "term": "Mathematical induction",
+  "definition": "A proof method that shows a statement is true for a base case, then that truth for n = k implies truth for n = k + 1."
+ },
+ {
+  "term": "Maclaurin series",
+  "definition": "A power series expansion of a function about x = 0."
+ },
+ {
+  "term": "Differential equation",
+  "definition": "An equation involving a function and its derivatives."
+ },
+ {
+  "term": "Integrating factor",
+  "definition": "A function multiplied through a first-order linear equation to make the left-hand side integrable."
+ },
+ {
+  "term": "Hyperbolic function",
+  "definition": "Functions such as sinh and cosh, defined using exponentials."
+ },
+ {
+  "term": "Polar coordinates",
+  "definition": "A way of locating a point by its distance from the origin and the angle from the initial line."
+ },
+ {
+  "term": "Method of differences",
+  "definition": "A technique for summing a series by cancelling terms in pairs."
+ },
+ {
+  "term": "Vector product",
+  "definition": "An operation on two vectors that gives a vector perpendicular to both."
+ },
+ {
+  "term": "Scalar product",
+  "definition": "An operation on two vectors that gives a number, equal to the product of their magnitudes and the cosine of the angle between them."
+ },
+ {
+  "term": "Locus",
+  "definition": "The set of points that satisfy a given condition."
+ },
+ {
+  "term": "Even function",
+  "definition": "A function with f(-x) = f(x), which is symmetrical about the y-axis."
+ },
+ {
+  "term": "Oblique asymptote",
+  "definition": "An asymptote that is neither horizontal nor vertical."
+ },
+ {
+  "term": "Recurrence relation",
+  "definition": "A rule that defines each term of a sequence using the previous terms."
+ },
+ {
+  "term": "Shear",
+  "definition": "A transformation that fixes a line and moves points parallel to it by a distance proportional to their distance from that line."
+ },
+ {
+  "term": "Roots of unity",
+  "definition": "The n complex solutions of z^n = 1, equally spaced around a circle."
+ },
+ {
+  "term": "Newton-Raphson method",
+  "definition": "An iterative method of finding roots by using the tangent at each estimate."
+ },
+ {
+  "term": "Mean value of a function",
+  "definition": "The integral of the function over an interval divided by the length of the interval."
+ },
+ {
+  "term": "Scalar triple product",
+  "definition": "The product a . (b x c), which gives the volume of the parallelepiped formed by three vectors."
+ }
+]

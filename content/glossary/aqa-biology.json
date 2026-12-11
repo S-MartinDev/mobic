@@ -1,0 +1,122 @@
+[
+ {
+  "term": "Osmosis",
+  "definition": "The net movement of water from a region of higher water potential to a region of lower water potential across a partially permeable membrane."
+ },
+ {
+  "term": "Enzyme",
+  "definition": "A biological catalyst, usually a globular protein, that lowers the activation energy of a reaction."
+ },
+ {
+  "term": "Active site",
+  "definition": "The region of an enzyme where the substrate binds and the reaction takes place."
+ },
+ {
+  "term": "Condensation reaction",
+  "definition": "A reaction that joins two molecules together with the removal of a molecule of water."
+ },
+ {
+  "term": "Hydrolysis",
+  "definition": "A reaction that breaks a bond by adding a molecule of water."
+ },
+ {
+  "term": "Mitosis",
+  "definition": "Nuclear division that produces two genetically identical daughter nuclei."
+ },
+ {
+  "term": "Meiosis",
+  "definition": "Nuclear division in two stages that produces four genetically different haploid cells."
+ },
+ {
+  "term": "Allele",
+  "definition": "A different version of the same gene."
+ },
+ {
+  "term": "Genotype",
+  "definition": "The combination of alleles an organism has for a particular gene."
+ },
+ {
+  "term": "Phenotype",
+  "definition": "The observable characteristics of an organism, resulting from its genes and the environment."
+ },
+ {
+  "term": "Antigen",
+  "definition": "A molecule, usually a protein, on the surface of a cell or pathogen that triggers an immune response."
+ },
+ {
+  "term": "Antibody",
+  "definition": "A protein made by plasma cells that binds to a specific antigen."
+ },
+ {
+  "term": "Transcription",
+  "definition": "The making of messenger RNA from a DNA template in the nucleus."
+ },
+ {
+  "term": "Translation",
+  "definition": "The assembly of a polypeptide at a ribosome using the codons on messenger RNA."
+ },
+ {
+  "term": "Photosynthesis",
+  "definition": "The process in which plants use light energy to make glucose from carbon dioxide and water."
+ },
+ {
+  "term": "Glycolysis",
+  "definition": "The first stage of respiration, in which glucose is split into two pyruvate molecules in the cytoplasm."
+ },
+ {
+  "term": "Ecosystem",
+  "definition": "All the living organisms and non-living factors in a particular area, and their interactions."
+ },
+ {
+  "term": "Biodiversity",
+  "definition": "The variety of living organisms in a habitat, including species and genetic diversity."
+ },
+ {
+  "term": "Natural selection",
+  "definition": "The process in which individuals with advantageous alleles survive, reproduce and pass those alleles on."
+ },
+ {
+  "term": "Homeostasis",
+  "definition": "The maintenance of a stable internal environment within tolerable limits."
+ },
+ {
+  "term": "Negative feedback",
+  "definition": "A control mechanism in which a change is detected and a response reverses it, restoring the optimum level."
+ },
+ {
+  "term": "Stem cell",
+  "definition": "An undifferentiated cell that can divide and develop into specialised cell types."
+ },
+ {
+  "term": "Differentiation",
+  "definition": "The process by which an unspecialised cell becomes specialised for a particular function."
+ },
+ {
+  "term": "Diffusion",
+  "definition": "The net movement of particles from a region of higher concentration to a region of lower concentration, down a concentration gradient."
+ },
+ {
+  "term": "Active transport",
+  "definition": "The movement of substances across a membrane against a concentration gradient, using ATP and carrier proteins."
+ },
+ {
+  "term": "Water potential",
+  "definition": "The pressure created by water molecules; pure water has the highest value, zero, and solutions have negative values."
+ },
+ {
+  "term": "Gene mutation",
+  "definition": "A change in the sequence of bases in DNA."
+ },
+ {
+  "term": "Codon",
+  "definition": "A sequence of three bases on messenger RNA that codes for one amino acid."
+ },
+ {
+  "term": "Population",
+  "definition": "All the organisms of one species living in the same place at the same time."
+ },
+ {
+  "term": "Succession",
+  "definition": "The gradual change in the community of an ecosystem over time, from pioneer species to a climax community."
+ }
+]

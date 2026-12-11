@@ -1,0 +1,122 @@
+[
+ {
+  "term": "Mole",
+  "definition": "The amount of substance that contains 6.02 x 10^23 particles."
+ },
+ {
+  "term": "Enthalpy change",
+  "definition": "The heat energy change measured at constant pressure."
+ },
+ {
+  "term": "Activation energy",
+  "definition": "The minimum energy that colliding particles need for a reaction to occur."
+ },
+ {
+  "term": "Catalyst",
+  "definition": "A substance that speeds up a reaction by providing an alternative route with a lower activation energy, without being used up."
+ },
+ {
+  "term": "Le Chatelier's principle",
+  "definition": "If a system at equilibrium is disturbed, the position of equilibrium shifts to oppose the change."
+ },
+ {
+  "term": "Dynamic equilibrium",
+  "definition": "The state in which the forward and reverse reactions occur at the same rate, so concentrations stay constant."
+ },
+ {
+  "term": "Oxidation",
+  "definition": "Loss of electrons from an atom, ion or molecule."
+ },
+ {
+  "term": "Reduction",
+  "definition": "Gain of electrons, or a decrease in oxidation state."
+ },
+ {
+  "term": "Electronegativity",
+  "definition": "The ability of an atom to attract the bonding pair of electrons in a covalent bond."
+ },
+ {
+  "term": "Isotopes",
+  "definition": "Atoms of the same element with the same number of protons but different numbers of neutrons."
+ },
+ {
+  "term": "Relative atomic mass",
+  "definition": "The weighted mean mass of an atom of an element compared with one twelfth of the mass of a carbon-12 atom."
+ },
+ {
+  "term": "Ionic bonding",
+  "definition": "The electrostatic attraction between oppositely charged ions."
+ },
+ {
+  "term": "Covalent bond",
+  "definition": "A shared pair of electrons between two atoms."
+ },
+ {
+  "term": "Hess's law",
+  "definition": "The enthalpy change of a reaction is independent of the route taken, provided the starting and ending conditions are the same."
+ },
+ {
+  "term": "Standard enthalpy of formation",
+  "definition": "The enthalpy change when one mole of a compound is formed from its elements in their standard states."
+ },
+ {
+  "term": "Bond enthalpy",
+  "definition": "The energy needed to break one mole of a covalent bond in gaseous molecules."
+ },
+ {
+  "term": "Homologous series",
+  "definition": "A family of organic compounds with the same functional group and general formula, each differing by a CH2 unit."
+ },
+ {
+  "term": "Functional group",
+  "definition": "The atom or group of atoms in a molecule that determines its characteristic reactions."
+ },
+ {
+  "term": "Structural isomers",
+  "definition": "Compounds with the same molecular formula but different structural formulae."
+ },
+ {
+  "term": "Nucleophile",
+  "definition": "An electron pair donor."
+ },
+ {
+  "term": "Electrophile",
+  "definition": "An electron pair acceptor."
+ },
+ {
+  "term": "Free radical",
+  "definition": "A species with an unpaired electron."
+ },
+ {
+  "term": "Addition polymerisation",
+  "definition": "Many unsaturated monomers joining together to form a long chain with no other product."
+ },
+ {
+  "term": "Chiral centre",
+  "definition": "A carbon atom bonded to four different atoms or groups."
+ },
+ {
+  "term": "Bronsted-Lowry acid",
+  "definition": "A proton donor."
+ },
+ {
+  "term": "Buffer solution",
+  "definition": "A solution that resists changes in pH when small amounts of acid or alkali are added."
+ },
+ {
+  "term": "Rate-determining step",
+  "definition": "The slowest step in a reaction mechanism, which determines the overall rate."
+ },
+ {
+  "term": "Order of reaction",
+  "definition": "The power to which the concentration of a reactant is raised in the rate equation."
+ },
+ {
+  "term": "Ligand",
+  "definition": "A molecule or ion that donates a lone pair of electrons to a central metal ion to form a co-ordinate bond."
+ },
+ {
+  "term": "Transition metal",
+  "definition": "A d-block element that forms at least one ion with a partially filled d sub-shell."
+ }
+]

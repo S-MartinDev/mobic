@@ -1,0 +1,50 @@
+[
+ {
+  "id": "ocr-computer-science-seq-1",
+  "title": "The fetch-decode-execute cycle",
+  "steps": [
+   "The address in the program counter is copied to the memory address register",
+   "The instruction at that address is fetched into the memory data register",
+   "The instruction is copied to the current instruction register",
+   "The program counter is incremented",
+   "The control unit decodes the instruction",
+   "The instruction is executed",
+   "The cycle repeats"
+  ]
+ },
+ {
+  "id": "ocr-computer-science-seq-2",
+  "title": "Performing a binary search",
+  "steps": [
+   "Check the list is sorted",
+   "Find the middle item",
+   "Compare the middle item with the target",
+   "If it matches, stop: the item is found",
+   "If the target is smaller, discard the upper half; otherwise discard the lower half",
+   "Repeat on the remaining half until found or the list is empty"
+  ]
+ },
+ {
+  "id": "ocr-computer-science-seq-3",
+  "title": "Stages of compilation",
+  "steps": [
+   "Lexical analysis breaks the source code into tokens",
+   "Syntax analysis checks the tokens against the grammar and builds a tree",
+   "Semantic analysis checks meaning, such as types",
+   "Code generation produces machine code",
+   "Optimisation improves the speed or size of the code"
+  ]
+ },
+ {
+  "id": "ocr-computer-science-seq-4",
+  "title": "Sending data across a network using packets",
+  "steps": [
+   "The data is split into packets",
+   "Each packet is given a header with source, destination and sequence number",
+   "Routers send each packet along the best available route",
+   "Packets may arrive out of order",
+   "The destination uses the sequence numbers to reassemble the data",
+   "Any missing packets are requested again"
+  ]
+ }
+]

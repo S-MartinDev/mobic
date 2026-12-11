@@ -1,0 +1,122 @@
+[
+ {
+  "term": "Discriminant",
+  "definition": "The expression b^2 - 4ac, which shows how many real roots a quadratic equation has."
+ },
+ {
+  "term": "Asymptote",
+  "definition": "A line that a curve approaches but never reaches."
+ },
+ {
+  "term": "Gradient",
+  "definition": "The rate of change of y with respect to x; the steepness of a line or curve."
+ },
+ {
+  "term": "Derivative",
+  "definition": "The rate of change of a function, also called the gradient function."
+ },
+ {
+  "term": "Integration",
+  "definition": "The reverse of differentiation, used to find areas under curves."
+ },
+ {
+  "term": "Stationary point",
+  "definition": "A point on a curve where the gradient is zero."
+ },
+ {
+  "term": "Point of inflection",
+  "definition": "A point where a curve changes between convex and concave."
+ },
+ {
+  "term": "Arithmetic sequence",
+  "definition": "A sequence with a constant difference between consecutive terms."
+ },
+ {
+  "term": "Geometric sequence",
+  "definition": "A sequence in which each term is found by multiplying the previous term by a constant ratio."
+ },
+ {
+  "term": "Convergent series",
+  "definition": "A series whose sum approaches a finite limit as the number of terms increases."
+ },
+ {
+  "term": "Logarithm",
+  "definition": "The power to which a base must be raised to give a number."
+ },
+ {
+  "term": "Radian",
+  "definition": "The angle at the centre of a circle subtended by an arc equal in length to the radius."
+ },
+ {
+  "term": "Modulus",
+  "definition": "The magnitude of a number or function, ignoring its sign."
+ },
+ {
+  "term": "Binomial expansion",
+  "definition": "The expansion of (a + b) raised to a power, written as a sum of terms using binomial coefficients."
+ },
+ {
+  "term": "Vector",
+  "definition": "A quantity with both magnitude and direction."
+ },
+ {
+  "term": "Parametric equations",
+  "definition": "Equations that give x and y separately in terms of a third variable."
+ },
+ {
+  "term": "Perpendicular bisector",
+  "definition": "The line that cuts a line segment in half at right angles."
+ },
+ {
+  "term": "Tangent",
+  "definition": "A straight line that touches a curve at a point and has the same gradient as the curve there."
+ },
+ {
+  "term": "Domain",
+  "definition": "The set of input values for which a function is defined."
+ },
+ {
+  "term": "Range",
+  "definition": "The set of output values a function can produce."
+ },
+ {
+  "term": "Inverse function",
+  "definition": "A function that reverses another function, mapping outputs back to inputs."
+ },
+ {
+  "term": "Composite function",
+  "definition": "A function formed by applying one function to the result of another."
+ },
+ {
+  "term": "Proof by contradiction",
+  "definition": "A proof that assumes the opposite of the statement and shows that this leads to an impossibility."
+ },
+ {
+  "term": "Normal distribution",
+  "definition": "A symmetrical, bell-shaped continuous distribution described by its mean and variance."
+ },
+ {
+  "term": "Binomial distribution",
+  "definition": "The distribution of the number of successes in a fixed number of independent trials with a constant probability of success."
+ },
+ {
+  "term": "Hypothesis test",
+  "definition": "A procedure that uses sample data to decide between a null and an alternative hypothesis."
+ },
+ {
+  "term": "Conditional probability",
+  "definition": "The probability of an event occurring given that another event has already occurred."
+ },
+ {
+  "term": "Correlation",
+  "definition": "A measure of the strength and direction of the linear relationship between two variables."
+ },
+ {
+  "term": "Resultant force",
+  "definition": "The single force that has the same effect as all the forces acting on an object."
+ },
+ {
+  "term": "Projectile",
+  "definition": "An object moving through the air under the influence of gravity alone."
+ }
+]

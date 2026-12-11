@@ -1,0 +1,49 @@
+[
+ {
+  "id": "edexcel-further-maths-seq-1",
+  "title": "Solving a first-order differential equation with an integrating factor",
+  "steps": [
+   "Write the equation in the form dy/dx + P y = Q",
+   "Find the integrating factor e to the power of the integral of P",
+   "Multiply every term by the integrating factor",
+   "Recognise the left-hand side as the derivative of (integrating factor times y)",
+   "Integrate both sides, remembering the constant",
+   "Divide by the integrating factor to get y",
+   "Use the initial condition to find the constant"
+  ]
+ },
+ {
+  "id": "edexcel-further-maths-seq-2",
+  "title": "Finding eigenvalues and eigenvectors of a matrix",
+  "steps": [
+   "Write the characteristic equation: determinant of (A minus lambda I) equals zero",
+   "Expand the determinant to form a polynomial in lambda",
+   "Solve to find the eigenvalues",
+   "Substitute one eigenvalue into (A minus lambda I) times the vector equals zero",
+   "Solve the equations for the direction of the eigenvector",
+   "Repeat for each eigenvalue"
+  ]
+ },
+ {
+  "id": "edexcel-further-maths-seq-3",
+  "title": "Finding the cube roots of a complex number",
+  "steps": [
+   "Write the number in modulus-argument form",
+   "Take the cube root of the modulus",
+   "Divide the argument by three for the first root",
+   "Add 2 pi over three to the argument for the second root",
+   "Add 4 pi over three to the argument for the third root"
+  ]
+ },
+ {
+  "id": "edexcel-further-maths-seq-4",
+  "title": "Proof by induction for a summation formula",
+  "steps": [
+   "Check the formula holds for n = 1",
+   "Assume it is true for n = k",
+   "Add the next term, the (k + 1)th, to both sides",
+   "Simplify to show it matches the formula with n replaced by k + 1",
+   "State the conclusion: true for all positive integers n"
+  ]
+ }
+]

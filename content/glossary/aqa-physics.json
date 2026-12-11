@@ -1,0 +1,122 @@
+[
+ {
+  "term": "Scalar",
+  "definition": "A quantity with magnitude only."
+ },
+ {
+  "term": "Vector",
+  "definition": "A quantity with both magnitude and direction."
+ },
+ {
+  "term": "Displacement",
+  "definition": "The distance moved in a particular direction from a starting point."
+ },
+ {
+  "term": "Acceleration",
+  "definition": "The rate of change of velocity."
+ },
+ {
+  "term": "Newton's second law",
+  "definition": "The resultant force on an object is equal to the rate of change of its momentum."
+ },
+ {
+  "term": "Momentum",
+  "definition": "The product of an object's mass and its velocity."
+ },
+ {
+  "term": "Impulse",
+  "definition": "The change in momentum of an object, equal to the force multiplied by the time it acts."
+ },
+ {
+  "term": "Work done",
+  "definition": "The energy transferred when a force moves an object in the direction of the force."
+ },
+ {
+  "term": "Power",
+  "definition": "The rate of doing work, or the rate of transferring energy."
+ },
+ {
+  "term": "Efficiency",
+  "definition": "The useful output energy as a fraction of the total input energy."
+ },
+ {
+  "term": "Young modulus",
+  "definition": "The ratio of tensile stress to tensile strain, for a material within its limit of proportionality."
+ },
+ {
+  "term": "Hooke's law",
+  "definition": "The extension of a spring is proportional to the force applied, up to the limit of proportionality."
+ },
+ {
+  "term": "Potential difference",
+  "definition": "The energy transferred per unit charge between two points in a circuit."
+ },
+ {
+  "term": "Electromotive force",
+  "definition": "The energy transferred to each unit of charge by a source of electrical energy."
+ },
+ {
+  "term": "Resistance",
+  "definition": "The ratio of the potential difference across a component to the current through it."
+ },
+ {
+  "term": "Internal resistance",
+  "definition": "The resistance of the power source itself, which causes lost volts when a current flows."
+ },
+ {
+  "term": "Superposition",
+  "definition": "When waves meet, the resultant displacement is the sum of the displacements of the individual waves."
+ },
+ {
+  "term": "Diffraction",
+  "definition": "The spreading of waves as they pass through a gap or around an obstacle."
+ },
+ {
+  "term": "Coherent sources",
+  "definition": "Sources that emit waves of the same frequency with a constant phase difference."
+ },
+ {
+  "term": "Stationary wave",
+  "definition": "A wave pattern formed when two waves of equal frequency travel in opposite directions, with nodes and antinodes."
+ },
+ {
+  "term": "Photoelectric effect",
+  "definition": "The emission of electrons from a metal surface when electromagnetic radiation of high enough frequency shines on it."
+ },
+ {
+  "term": "Work function",
+  "definition": "The minimum energy needed to remove an electron from the surface of a metal."
+ },
+ {
+  "term": "Isotope",
+  "definition": "Atoms with the same number of protons but different numbers of neutrons."
+ },
+ {
+  "term": "Half-life",
+  "definition": "The time taken for half of the unstable nuclei in a sample to decay."
+ },
+ {
+  "term": "Binding energy",
+  "definition": "The energy needed to separate a nucleus into its individual protons and neutrons."
+ },
+ {
+  "term": "Simple harmonic motion",
+  "definition": "Oscillation in which the acceleration is proportional to the displacement from equilibrium and directed towards it."
+ },
+ {
+  "term": "Resonance",
+  "definition": "A large increase in amplitude when a system is driven at its natural frequency."
+ },
+ {
+  "term": "Gravitational field strength",
+  "definition": "The force per unit mass experienced by a mass placed in a gravitational field."
+ },
+ {
+  "term": "Capacitance",
+  "definition": "The charge stored per unit potential difference across a capacitor."
+ },
+ {
+  "term": "Magnetic flux density",
+  "definition": "The force per unit current per unit length on a conductor placed perpendicular to a magnetic field."
+ }
+]

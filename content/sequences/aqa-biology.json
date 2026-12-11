@@ -1,0 +1,52 @@
+[
+ {
+  "id": "aqa-biology-seq-1",
+  "title": "Protein synthesis, from gene to polypeptide",
+  "steps": [
+   "The DNA double helix unwinds at the gene and the strands separate",
+   "RNA polymerase builds a pre-mRNA strand using complementary bases",
+   "Introns are removed by splicing to leave mature mRNA",
+   "The mRNA leaves the nucleus through a nuclear pore",
+   "The mRNA attaches to a ribosome",
+   "tRNA molecules bring amino acids that match each codon",
+   "Peptide bonds form between amino acids to build the polypeptide"
+  ]
+ },
+ {
+  "id": "aqa-biology-seq-2",
+  "title": "Stages of mitosis",
+  "steps": [
+   "Interphase: DNA replicates",
+   "Prophase: chromosomes condense and the nuclear envelope breaks down",
+   "Metaphase: chromosomes line up at the equator of the cell",
+   "Anaphase: centromeres divide and sister chromatids are pulled to opposite poles",
+   "Telophase: nuclear envelopes reform around each set of chromosomes",
+   "Cytokinesis: the cytoplasm divides to form two daughter cells"
+  ]
+ },
+ {
+  "id": "aqa-biology-seq-3",
+  "title": "The specific immune response",
+  "steps": [
+   "A phagocyte engulfs a pathogen and presents its antigens",
+   "A helper T cell with a complementary receptor binds to the antigen",
+   "The helper T cell stimulates a B cell with a matching antibody",
+   "The B cell divides by mitosis to form a clone",
+   "Plasma cells secrete large amounts of antibody",
+   "Memory cells remain to give a faster response to a second infection"
+  ]
+ },
+ {
+  "id": "aqa-biology-seq-4",
+  "title": "A nerve impulse (action potential)",
+  "steps": [
+   "The neurone is at its resting potential, with the inside negative",
+   "A stimulus opens some sodium ion channels",
+   "Sodium ions diffuse in and the membrane depolarises",
+   "The threshold is reached and many more sodium channels open",
+   "Sodium channels close and potassium channels open",
+   "Potassium ions leave and the membrane repolarises",
+   "The sodium-potassium pump restores the resting potential"
+  ]
+ }
+]

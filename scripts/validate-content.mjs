@@ -85,13 +85,60 @@ for (const id of ids) {
   });
 }
 
+// ---- glossary (Match, Gravity, Hangman, Daily Challenge)
+const gcounts = {};
+for (const id of ids) {
+  const file = `content/glossary/${id}.json`;
+  if (!fs.existsSync(path.join(root, file))) {
+    bad(file, "missing (the term games need at least 20 terms per subject)");
+    continue;
+  }
+  const list = read(file);
+  gcounts[id] = list.length;
+  if (!Array.isArray(list) || list.length < 20) bad(file, "needs at least 20 terms");
+  const terms = new Set();
+  (Array.isArray(list) ? list : []).forEach((t, i) => {
+    const w = `${file}[${i}${t?.term ? ` ${t.term}` : ""}]`;
+    if (!str(t.term) || !str(t.definition)) return bad(w, "needs a term and a definition");
+    if (terms.has(t.term.toLowerCase())) bad(w, "duplicate term");
+    terms.add(t.term.toLowerCase());
+    if (!/[A-Za-z]/.test(t.term)) bad(w, "term must contain letters (Hangman)");
+    if (t.term.length > 30) bad(w, "term is over 30 characters (too long for Hangman)");
+    // the definition must not give the answer away
+    const bare = t.term.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (bare.length > 3 && t.definition.toLowerCase().replace(/[^a-z0-9]+/g, " ").includes(bare)) bad(w, "definition contains the term itself");
+    if (t.definition.length > 260) bad(w, "definition is over 260 characters");
+  });
+}
+
+// ---- sequences (Order the Steps)
+for (const id of ids) {
+  const file = `content/sequences/${id}.json`;
+  if (!fs.existsSync(path.join(root, file))) {
+    bad(file, "missing (Order the Steps needs at least 3 sequences per subject)");
+    continue;
+  }
+  const list = read(file);
+  if (!Array.isArray(list) || list.length < 3) bad(file, "needs at least 3 sequences");
+  const sids = new Set();
+  (Array.isArray(list) ? list : []).forEach((q, i) => {
+    const w = `${file}[${i}${q?.title ? ` ${q.title}` : ""}]`;
+    if (!str(q.id) || sids.has(q.id)) bad(w, "needs a unique id");
+    sids.add(q.id);
+    if (!str(q.title)) bad(w, "title is missing");
+    if (!Array.isArray(q.steps) || q.steps.length < 4 || q.steps.length > 8) bad(w, "needs 4 to 8 steps");
+    else if (q.steps.some((x) => !str(x)) || new Set(q.steps).size !== q.steps.length) bad(w, "steps must be non-empty and different from each other");
+  });
+}
+
 // ---- games
 const games = read("content/games.json");
 const gids = games.map((g) => g.id);
 if (new Set(gids).size !== gids.length) bad("games.json", "duplicate ids");
 for (const g of games) {
   const w = `games.json[${g.id}]`;
-  for (const k of ["id", "title", "blurb", "minutes", "mode"]) if (!str(g[k])) bad(w, `"${k}" is missing`);
+  for (const k of ["id", "title", "blurb", "minutes", "mode", "group"]) if (!str(g[k])) bad(w, `"${k}" is missing`);
+  if (!["builtin", "content"].includes(g.kind)) bad(w, `kind must be "builtin" or "content"`);
   if (!["available", "soon"].includes(g.status)) bad(w, `status must be "available" or "soon"`);
   if (g.subjects !== "all" && !(Array.isArray(g.subjects) && g.subjects.every((x) => ids.includes(x)))) bad(w, `subjects must be "all" or a list of subject ids`);
 }
@@ -102,4 +149,4 @@ if (errors.length) {
   if (errors.length > 60) console.error(`  ...and ${errors.length - 60} more`);
   process.exit(1);
 }
-console.log(`Content OK: ${ids.length} subjects, ${Object.values(counts).reduce((a, b) => a + b, 0)} questions (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(", ")}), ${games.length} games.`);
+console.log(`Content OK: ${ids.length} subjects, ${Object.values(counts).reduce((a, b) => a + b, 0)} questions (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(", ")}), ${games.length} games, ${Object.values(gcounts).reduce((a, b) => a + b, 0)} glossary terms.`);
