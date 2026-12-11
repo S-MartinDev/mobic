@@ -81,7 +81,7 @@ export default function StyledHome({
     <div className={ed ? "space-y-12" : "space-y-8"}>
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">
-          {!ed && <p className="mb-1 text-sm font-semibold text-[color:var(--m-muted)]">{streak > 0 ? `${streak} day streak` : "Ready when you are"}</p>}
+          {!ed && <p className="mb-1 text-sm text-[color:var(--m-muted)]">{streak > 0 ? `${streak} day streak${papersDone ? ` · ${papersDone} ${papersDone === 1 ? "paper" : "papers"} done` : ""}` : "Ready when you are"}</p>}
           <h1 className={ed ? "text-5xl font-extrabold leading-[1.02] tracking-tight text-[color:var(--m-heading)] sm:text-7xl" : "text-4xl font-bold leading-tight text-[color:var(--m-heading)]"}>
             {greeting}{name ? `, ${name}` : ""}
           </h1>
@@ -125,60 +125,45 @@ export default function StyledHome({
       </section>
 
       <section aria-labelledby="subj-h">
-        <div className="mb-4 flex items-baseline justify-between gap-3">
+        <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 id="subj-h" className={ed ? "text-sm font-bold uppercase tracking-widest text-[color:var(--m-heading)]" : "text-xl font-bold text-[color:var(--m-heading)]"}>Your subjects</h2>
           <button onClick={onManageCourses} className="min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">Add or change</button>
         </div>
-        <ul className={`grid gap-4 ${ed ? "sm:grid-cols-2" : "sm:grid-cols-2"}`}>
+        <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
           {courses.map((c) => {
             const s = summaries.find((x) => x.subject === c.id);
-            const ink = inkOn(c.colour);
             const coverage = Math.round((s?.coverage ?? 0) * 100);
             const big = s?.grade ? s.grade.replace(" to ", "–") : c.papers.n ? c.papers.grade : null;
+            const go = () => (s?.next ? onOpenTopic(s.next.id) : onPractise(c.id));
             return (
               <li key={c.id}>
-                  <div className="flex h-full flex-col gap-5 rounded-[2rem] p-6" style={{ background: tint(c.colour, ed ? 15 : 11) }}>
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <h3 className="text-xl font-bold leading-tight text-[color:var(--m-heading)]">{c.name}</h3>
-                        <p className="text-xs text-[color:var(--m-muted)]">{c.code} · {c.yearLabel}</p>
-                      </div>
-                      <Ring pct={coverage} colour={c.colour} size={64} stroke={8} />
-                    </div>
-                    <div>
-                      <p className={`text-5xl font-bold leading-none tabular-nums text-[color:var(--m-heading)] ${ed ? "sm:text-7xl" : ""}`}>{big ?? "–"}</p>
-                      <p className="mt-1.5 text-xs text-[color:var(--m-muted)]">{big ? `${s?.grade ? "grade estimate" : "from papers"}${s?.target ? ` · target ${s.target}` : ""}` : "no estimate yet"} · {s?.started ?? 0}/{s?.total ?? 0} topics started</p>
-                    </div>
-                    <button
-                      onClick={() => (s?.next ? onOpenTopic(s.next.id) : onPractise(c.id))}
-                      className="mt-auto flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-4 text-left text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
-                      style={{ background: tint(c.colour, 24) }}
-                    >
-                      <span className="min-w-0 truncate">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
-                      <span aria-hidden>→</span>
-                    </button>
-                  </div>
+                <button onClick={go} className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl px-2 py-4 text-left hover:bg-[color:var(--m-surface)] sm:grid-cols-[auto_minmax(0,1fr)_7rem_minmax(0,1.2fr)_auto] sm:gap-x-6">
+                  <Ring pct={coverage} colour={c.colour} size={56} stroke={7} />
+                  <span className="min-w-0">
+                    <span className="block text-lg font-bold leading-tight text-[color:var(--m-heading)]">{c.name}</span>
+                    <span className="block text-xs text-[color:var(--m-muted)]">{c.code} · {c.yearLabel}</span>
+                  </span>
+                  <span className="text-right sm:text-left">
+                    <span className="block text-3xl font-bold leading-none tabular-nums text-[color:var(--m-heading)]">{big ?? "–"}</span>
+                    <span className="mt-1 block text-[11px] text-[color:var(--m-muted)]">{big ? (s?.target ? `target ${s.target}` : s?.grade ? "estimate" : "from papers") : "no estimate"}</span>
+                  </span>
+                  <span className="col-span-3 min-w-0 truncate text-sm font-semibold text-[color:var(--m-accent-text)] sm:col-span-1">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
+                  <span aria-hidden className="hidden text-[color:var(--m-muted)] transition group-hover:translate-x-0.5 sm:block">→</span>
+                </button>
               </li>
             );
           })}
         </ul>
       </section>
 
-      <section aria-label="More to do">
-        <ul className="flex flex-wrap gap-2">
+      <section aria-label="More to do" className="md:hidden">
+        <ul className="flex flex-wrap gap-x-6">
           {quick.map((q) => (
             <li key={q.v}>
-              <button
-                onClick={() => onGo(q.v)}
-                className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
-                style={{ background: "var(--m-track)" }}
-              >
-                {q.label}
-              </button>
+              <button onClick={() => onGo(q.v)} className="min-h-12 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">{q.label}</button>
             </li>
           ))}
         </ul>
-        {papersDone > 0 && <p className="mt-3 text-sm text-[color:var(--m-muted)]">{papersDone} {papersDone === 1 ? "paper" : "papers"} done</p>}
       </section>
     </div>
   );
