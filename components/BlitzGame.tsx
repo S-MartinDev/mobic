@@ -21,8 +21,12 @@ import {
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { BLITZ_BANK, type BlitzQuestion, type BlitzSubject } from "@/data/blitzbank";
+import { getSubject } from "@/lib/subjects";
+import type { Subject as CourseSubject } from "@/types/mobic";
 
 export interface BlitzGameProps {
+  /** The course picked on the Games page; the lobby starts on it (the student can still change it). */
+  initialSubject?: CourseSubject;
   onAskAI?: (prompt: string) => void;
   onClose?: () => void;
 }
@@ -2132,12 +2136,12 @@ const GAME_CSS = `
 
 /* ---------- Main component ---------- */
 
-export default function BlitzGame({ onAskAI, onClose }: BlitzGameProps) {
+export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGameProps) {
   const audio = useBlitzAudio();
   const { unlock, playCorrect, playWrong, playTick, playCountdown, playVictory } = audio;
 
   const [screen, setScreen] = useState<Screen>("lobby");
-  const [selectedSubject, setSelectedSubject] = useState<SceneKey>("biology");
+  const [selectedSubject, setSelectedSubject] = useState<SceneKey>(() => (initialSubject ? (getSubject(initialSubject).game.scene as SceneKey) : "biology"));
   const [mode, setMode] = useState<Mode>("sprint");
   const [countStep, setCountStep] = useState(0);
   const [view, setView] = useState<ArenaView | null>(null);

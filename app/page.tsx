@@ -15,14 +15,11 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/contrib/mhchem";
 import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
-import { BIOLOGY_BANK, type ExamQuestion } from "../data/biologybank";
-import { CHEMISTRY_BANK } from "../data/chemistrybank";
-import { MATHS_BANK } from "../data/mathsbank";
-import { PHYSICS_BANK } from "../data/physicsbank";
-import { FURTHER_MATHS_BANK } from "../data/furthermathsbank";
-import { COMPUTER_SCIENCE_BANK } from "../data/computersciencebank";
-import { ECONOMICS_BANK } from "../data/economicsbank";
+import type { ExamQuestion } from "@/types/exam";
+import { loadQuestions, type PaperQuestion } from "@/lib/content";
+import { SUBJECT_LIST, examTitle, gradeFor, starterPrompts } from "@/lib/subjects";
 import BlitzGame from "@/components/BlitzGame";
+import GamesHub from "@/components/GamesHub";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
 import FlashcardsGame from "@/components/FlashcardsGame";
@@ -48,7 +45,7 @@ import {
 
 
 type Year = 12 | 13;
-type View = "chat" | "exam" | "blitz" | "chess" | "flashcards" | "practicals";
+type View = "chat" | "exam" | "games" | "blitz" | "chess" | "flashcards" | "practicals";
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
 type UIMsg = ChatMessage & { images?: string[] };
 type ReplyData = NonNullable<ChatMessage["data"]>;
@@ -73,58 +70,8 @@ type PaperRecord = {
   dateISO: string;
 };
 
-const SUBJECTS: { id: Subject; label: string }[] = [
-  { id: "aqa-biology", label: "Biology" },
-  { id: "aqa-chemistry", label: "Chemistry" },
-  { id: "edexcel-maths", label: "Maths" },
-  { id: "aqa-physics", label: "Physics" },
-  { id: "edexcel-further-maths", label: "Further Maths" },
-  { id: "ocr-computer-science", label: "Computer Science" },
-  { id: "edexcel-economics", label: "Economics" },
-];
-const SPEC: Record<Subject, string> = {
-  "aqa-biology": "AQA Specification",
-  "aqa-chemistry": "AQA Specification",
-  "edexcel-maths": "Edexcel Specification",
-  "aqa-physics": "AQA Specification",
-  "edexcel-further-maths": "Edexcel Specification",
-  "ocr-computer-science": "OCR Specification",
-  "edexcel-economics": "Edexcel Specification",
-};
-const BANKS: Record<Subject, readonly ExamQuestion[]> = {
-  "aqa-biology": BIOLOGY_BANK,
-  "aqa-chemistry": CHEMISTRY_BANK,
-  "edexcel-maths": MATHS_BANK,
-  "aqa-physics": PHYSICS_BANK,
-  "edexcel-further-maths": FURTHER_MATHS_BANK,
-  "ocr-computer-science": COMPUTER_SCIENCE_BANK,
-  "edexcel-economics": ECONOMICS_BANK,
-};
 /** The three written papers of AQA A-Level Chemistry (7405). */
 const CHEM_PAPERS: ChemPaper[] = ["Paper 1", "Paper 2", "Paper 3"];
-/** Title printed at the top of the exam sheet. */
-const EXAM_TITLE: Record<Subject, Record<Year, string>> = {
-  "aqa-biology": { 12: "AQA AS BIOLOGY (7401)", 13: "AQA A-LEVEL BIOLOGY (7402)" },
-  "aqa-chemistry": { 12: "AQA AS CHEMISTRY (7404)", 13: "AQA A-LEVEL CHEMISTRY (7405)" },
-  "edexcel-maths": { 12: "EDEXCEL AS MATHEMATICS (8MA0)", 13: "EDEXCEL A-LEVEL MATHEMATICS (9MA0)" },
-  "aqa-physics": { 12: "AQA AS PHYSICS (7407)", 13: "AQA A-LEVEL PHYSICS (7408)" },
-  "edexcel-further-maths": { 12: "EDEXCEL AS FURTHER MATHEMATICS (8FM0)", 13: "EDEXCEL A-LEVEL FURTHER MATHEMATICS (9FM0)" },
-  "ocr-computer-science": { 12: "OCR AS COMPUTER SCIENCE (H046)", 13: "OCR A-LEVEL COMPUTER SCIENCE (H446)" },
-  "edexcel-economics": { 12: "EDEXCEL AS ECONOMICS A (8EC0)", 13: "EDEXCEL A-LEVEL ECONOMICS A (9EC0)" },
-};
-/** June 2026 qualification boundaries (minimum % for each grade, highest first). */
-const BOUNDARIES: Record<Subject, [string, number][]> = {
-  "aqa-biology": [["A*", 76.5], ["A", 66.9], ["B", 56.2], ["C", 45.4], ["D", 34.6], ["E", 24.2]],
-  "aqa-chemistry": [["A*", 78.0], ["A", 66.3], ["B", 54.0], ["C", 42.0], ["D", 30.3], ["E", 18.7]],
-  "edexcel-maths": [["A*", 84.3], ["A", 69.3], ["B", 56.3], ["C", 43.3], ["D", 30.7], ["E", 18.0]],
-  // ESTIMATES: placeholders for the four newer subjects. Replace with the official boundaries before relying on the predictor.
-  "aqa-physics": [["A*", 76.0], ["A", 63.0], ["B", 52.0], ["C", 41.0], ["D", 30.0], ["E", 20.0]],
-  "edexcel-further-maths": [["A*", 78.0], ["A", 63.0], ["B", 50.0], ["C", 38.0], ["D", 27.0], ["E", 17.0]],
-  "ocr-computer-science": [["A*", 72.0], ["A", 61.0], ["B", 51.0], ["C", 41.0], ["D", 31.0], ["E", 21.0]],
-  "edexcel-economics": [["A*", 77.0], ["A", 64.0], ["B", 52.0], ["C", 40.0], ["D", 29.0], ["E", 18.0]],
-};
-const gradeFor = (subject: Subject, pct: number) =>
-  BOUNDARIES[subject].find(([, min]) => pct >= min)?.[0] ?? "U";
 
 /** Colour of each grade pill (used in the sidebar, the history modal and the save bar). */
 const GRADE_STYLE: Record<string, string> = {
@@ -137,176 +84,6 @@ const GRADE_STYLE: Record<string, string> = {
   U: "bg-red-950/90 text-red-300 border-red-800/80",
 };
 
-const MORE_PROMPTS: Record<"aqa-physics" | "edexcel-further-maths" | "ocr-computer-science" | "edexcel-economics", string[]> = {
-  "aqa-physics": [
-    "Explain why a geostationary satellite stays above the same point on Earth",
-    "Explain the photoelectric effect and why intensity does not change the maximum kinetic energy",
-    "Give me a 6 mark question on stationary waves",
-    "Why does a capacitor discharge exponentially? Explain the time constant",
-    "Explain nuclear fission and fusion using binding energy per nucleon",
-    "How do I calculate percentage uncertainty and use a graph's gradient in a practical?",
-    "Explain Kirchhoff's laws using conservation of energy and charge",
-    "Teach me circular motion and centripetal force with a worked example",
-    "Test me on the graphs of displacement, velocity and acceleration in SHM",
-    "Explain the Young modulus and what a stress-strain graph shows",
-    "Explain resonance and damping with a real-world example",
-    "Explain how the Hubble constant gives an estimate of the age of the universe",
-    "Help me with the internal resistance practical and how to plot the graph",
-    "Compare transverse and longitudinal waves and how polarisation shows the difference",
-    "Explain the first law of thermodynamics and the ideal gas equation",
-  ],
-  "edexcel-further-maths": [
-    "Teach me proof by induction with a divisibility example",
-    "Explain De Moivre's theorem and how to find the nth roots of a complex number",
-    "How do I find the inverse of a 3x3 matrix?",
-    "Explain how to find a volume of revolution about the y-axis",
-    "Teach me integrating factors for first-order differential equations",
-    "Give me a 9 mark question on second-order differential equations",
-    "Explain hyperbolic functions and their logarithmic forms",
-    "How do I find the area enclosed by a polar curve?",
-    "Explain the method of differences with a worked example",
-    "Teach me the vector and Cartesian equations of a plane",
-    "Explain Maclaurin series and how to find the first three terms",
-    "When is a Poisson distribution a good model, and how do I use it?",
-    "Walk me through a chi-squared goodness of fit test step by step",
-    "Explain Dijkstra's algorithm with a worked example",
-    "Give me a 6 mark question on collisions and the coefficient of restitution",
-  ],
-  "ocr-computer-science": [
-    "Explain the fetch-decode-execute cycle and the role of each register",
-    "Explain the difference between a compiler, an interpreter and an assembler",
-    "Teach me how to trace a recursive function",
-    "Explain Big O notation with examples of O(n), O(log n) and O(n squared)",
-    "How does a hash table work and what is a collision?",
-    "Explain Dijkstra's algorithm step by step",
-    "Teach me object-oriented programming: classes, inheritance and polymorphism",
-    "Explain two's complement and how to convert between binary, denary and hex",
-    "Explain how TCP/IP and packet switching work",
-    "Write SQL to join two tables and explain primary and foreign keys",
-    "Explain how a binary tree stores and searches data",
-    "Give me a 9 mark question on the ethical impact of artificial intelligence",
-    "Explain the difference between a stack and a queue with real examples",
-    "How does public-key (asymmetric) encryption work?",
-    "Help me plan my programming project for H446",
-  ],
-  "edexcel-economics": [
-    "Explain price elasticity of demand and why it matters to firms",
-    "Explain how a negative externality of production leads to market failure",
-    "Teach me the circular flow of income and the multiplier",
-    "Evaluate the effectiveness of monetary policy in reducing inflation",
-    "Give me a 12 mark question on fiscal policy",
-    "Explain the difference between demand-pull and cost-push inflation",
-    "How do I structure a 25 mark evaluation essay?",
-    "Explain how a monopoly differs from perfect competition",
-    "Explain comparative advantage with a numerical example",
-    "What are the arguments for and against a national minimum wage?",
-    "Explain the causes and consequences of a current account deficit",
-    "Explain how changes in the exchange rate affect the economy",
-    "Explain how supply-side policies can improve long-run economic growth",
-    "Help me analyse a data response extract on inflation",
-    "Explain how competition policy protects consumers",
-  ],
-};
-/** 30 starter prompts per subject (Year 12 and Year 13); four are sampled at a time. */
-const PROMPT_BANK: Record<Subject, string[]> = {
-  ...MORE_PROMPTS,
-  "aqa-biology": [
-    "Explain how the structure of a mitochondrion relates to ATP production",
-    "Compare competitive and non-competitive inhibition",
-    "Describe the induced-fit model of enzyme action [4 marks]",
-    "Why do phospholipids form bilayers but triglycerides do not?",
-    "Describe how a protein's primary structure determines its tertiary structure [5 marks]",
-    "Teach me semi-conservative replication and the evidence from Meselson and Stahl",
-    "Explain what happens to plant and animal cells in solutions of different water potential",
-    "Describe how glucose is absorbed by co-transport in the ileum [5 marks]",
-    "Catalase released 12 cm³ of oxygen in the first 30 s and 18 cm³ in total by 60 s. Calculate the mean rate for each 30 s interval and explain the change",
-    "A root tip sample has 18 cells in mitosis out of 120. Calculate the mitotic index and explain why root tips are used",
-    "Explain the roles of T cells and B cells in the immune response [6 marks]",
-    "How do monoclonal antibodies work in a pregnancy test?",
-    "Explain how the structure of the alveoli increases the rate of gas exchange",
-    "Teach me the oxyhaemoglobin dissociation curve and the Bohr effect",
-    "Explain the cohesion-tension theory of water transport in the xylem [5 marks]",
-    "Why might a base substitution mutation leave a protein unchanged?",
-    "Explain how PCR amplifies DNA and why each temperature is used",
-    "Explain how antibiotic resistance spreads through natural selection [4 marks]",
-    "A habitat has three species with 10, 20 and 30 individuals. Calculate the index of diversity and explain what it shows",
-    "Give me a 6 mark question on the light-dependent reaction",
-    "Explain how the Calvin cycle uses ATP and reduced NADP",
-    "Compare oxidative phosphorylation and substrate-level phosphorylation",
-    "Why is net primary production lower than gross primary production?",
-    "Describe transmission across a cholinergic synapse [6 marks]",
-    "Explain how an action potential travels along a myelinated axon",
-    "Teach me the sliding filament theory of muscle contraction",
-    "Explain how insulin, glucagon and adrenaline control blood glucose concentration",
-    "Explain the role of ADH in osmoregulation [5 marks]",
-    "In a population, 16% show a recessive phenotype. Use Hardy-Weinberg to find the frequency of heterozygotes",
-    "Explain how transcription factors and epigenetics control gene expression",
-  ],
-  "aqa-chemistry": [
-    "Explain the mechanism for nucleophilic substitution of bromoethane with hydroxide ions",
-    "Give me a 6 mark question on Le Chatelier's principle",
-    "How would I convert propan-1-ol into propylamine?",
-    "Explain the trend in first ionisation energy across Period 3, including the exceptions",
-    "Magnesium is 79% ²⁴Mg, 10% ²⁵Mg and 11% ²⁶Mg. Calculate its relative atomic mass and explain how TOF mass spectrometry measures abundance",
-    "Predict and explain the shapes and bond angles of NH₃, BF₃ and SF₆",
-    "Explain why water has a higher boiling point than hydrogen sulfide [3 marks]",
-    "25.0 cm³ of NaOH is neutralised by 21.40 cm³ of 0.100 mol dm⁻³ HCl. Calculate the NaOH concentration",
-    "Teach me Hess's law using an enthalpy cycle",
-    "Burning 0.40 g of ethanol raised the temperature of 100 g of water by 21.0 °C. Calculate the enthalpy of combustion and explain why it differs from the data book value",
-    "Explain how a catalyst increases reaction rate using a Maxwell-Boltzmann distribution [4 marks]",
-    "Explain the trend in reducing power of halide ions with concentrated sulfuric acid",
-    "How do I test for sulfate, halide and ammonium ions?",
-    "Explain the free-radical substitution of methane with chlorine",
-    "Explain why 2-bromopropane is the major product when HBr reacts with propene [5 marks]",
-    "How can I distinguish primary, secondary and tertiary alcohols in the lab?",
-    "Teach me E/Z isomerism using but-2-ene",
-    "Compare substitution and elimination when halogenoalkanes react with potassium hydroxide",
-    "Explain how a Born-Haber cycle is used to find lattice enthalpy",
-    "Why does Gibbs free energy decide whether a reaction is feasible?",
-    "Doubling [A] doubles the rate and doubling [B] quadruples it. Deduce the rate equation and the units of k",
-    "Explain how to find activation energy from an Arrhenius plot",
-    "Give me a 5 mark Kp calculation",
-    "Calculate the pH of 0.100 mol dm⁻³ ethanoic acid (Ka = 1.74 × 10⁻⁵ mol dm⁻³) and state your assumptions",
-    "Explain how a buffer solution resists changes in pH [4 marks]",
-    "How do standard electrode potentials predict whether a redox reaction is feasible?",
-    "Why are transition metal complexes coloured?",
-    "Plan a synthesis of phenylamine from benzene, giving reagents and conditions",
-    "Explain why KCN and dilute acid react with ethanal to give a racemic product [5 marks]",
-    "An ester C₄H₈O₂ has ¹H NMR peaks at δ 1.3 (triplet, 3H), δ 2.0 (singlet, 3H) and δ 4.1 (quartet, 2H). Identify it and explain why",
-  ],
-  "edexcel-maths": [
-    "Find the stationary point of y = x² ln x and determine its nature",
-    "Prove by contradiction that √2 is irrational",
-    "Solve 2x² − 5x − 3 > 0, giving your answer in set notation",
-    "Find the values of k for which x² + kx + 9 = 0 has two distinct real roots [3 marks]",
-    "Teach me how to complete the square and use it to sketch a quadratic",
-    "Use the factor theorem to fully factorise x³ − 4x² + x + 6",
-    "Find the tangent to the circle x² + y² = 25 at the point (3, 4) [4 marks]",
-    "Expand (2 + 3x)⁵ in ascending powers of x up to the x³ term",
-    "Solve 2sin²x + cos x − 1 = 0 for 0° ≤ x < 360°",
-    "Solve 3²ˣ − 10(3ˣ) + 9 = 0",
-    "Differentiate x³ − 2x from first principles [4 marks]",
-    "Find the area enclosed between the curve y = 4x − x² and the x-axis",
-    "How do logarithms turn y = abˣ into a straight-line graph?",
-    "Given a = 3i − 4j and b = i + 5j, find the magnitude and direction of a + 2b",
-    "A ball is thrown vertically upwards at 14.7 m s⁻¹. Find its maximum height and the time taken to return",
-    "Masses of 3 kg and 5 kg hang over a smooth pulley. Find the acceleration and the tension [5 marks]",
-    "Given X ~ B(20, 0.3), find P(X ≤ 4) and explain the method",
-    "Teach me how to carry out a binomial hypothesis test with an example",
-    "Heights are modelled by N(170, 8²) in cm. Find P(X > 182) and explain how to standardise",
-    "Give me a 5 mark integration by parts question",
-    "Use the substitution u = 1 + x² to find ∫ x√(1 + x²) dx",
-    "Write (5x + 1) / ((x − 1)(x + 2)) in partial fractions and integrate it",
-    "Solve dy/dx = xy given that y = 2 when x = 0 [5 marks]",
-    "A curve has parametric equations x = t², y = 2t. Find the equation of the normal at t = 2",
-    "Find dy/dx for x² + xy + y² = 7 at the point (1, 2)",
-    "Explain the Newton-Raphson method and when it can fail",
-    "Write 3 sin θ + 4 cos θ in the form R sin(θ + α) and state its maximum value [4 marks]",
-    "A geometric series has first term 12 and common ratio 2/3. Find the sum to infinity and explain why it converges",
-    "Use the first three terms of the expansion of √(1 + 4x) to estimate √1.04",
-    "P(A) = 0.4, P(B) = 0.5 and P(A ∪ B) = 0.7. Find P(A | B) and test whether A and B are independent",
-  ],
-};
 const PROMPTS_SHOWN = 4;
 /** Random sample (Fisher-Yates), avoiding the prompts currently on screen. Client-side only. */
 const samplePrompts = (bank: string[], avoid: string[]): string[] => {
@@ -323,19 +100,16 @@ const SETTINGS_KEY = "mobic.settings.v1";
 const PAPERS_KEY = "mobic_paper_history_v1";
 const MAX_CHATS = 50;
 const MAX_PAPERS = 500;
+/** Everything per-subject comes from content/subjects.json via lib/subjects.ts. */
+const SUBJECTS: { id: Subject; label: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, label: s.name }));
+const SPEC = Object.fromEntries(SUBJECT_LIST.map((s) => [s.id, s.specLabel])) as Record<Subject, string>;
+const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, name: s.name, code: s.code }));
+const SUBJECT_THEME = Object.fromEntries(SUBJECT_LIST.map((s) => [s.id, { ring: s.colour }])) as Record<Subject, { ring: string }>;
+
 const MAX_IMAGES = 4;
 const MAX_IMAGE_SIDE = 1280;
 const JPEG_QUALITY = 0.8;
 
-const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = [
-  { id: "aqa-biology", name: "Biology", code: "AQA 7402" },
-  { id: "aqa-chemistry", name: "Chemistry", code: "AQA 7405" },
-  { id: "edexcel-maths", name: "Maths", code: "Edexcel 9MA0" },
-  { id: "aqa-physics", name: "Physics", code: "AQA 7408" },
-  { id: "edexcel-further-maths", name: "Further Maths", code: "Edexcel 9FM0" },
-  { id: "ocr-computer-science", name: "Computer Science", code: "OCR H446" },
-  { id: "edexcel-economics", name: "Economics", code: "Edexcel 9EC0" },
-];
 
 type Contact = { label: string; value: string; href: string; external?: boolean };
 
@@ -893,16 +667,6 @@ const tutorText = (d: ReplyData): string => {
 
 /* ---------- Home dashboard ---------- */
 
-/** Each subject's identity colour: used only for a small dot and the selected-row marker. */
-const SUBJECT_THEME: Record<Subject, { ring: string }> = {
-  "aqa-biology": { ring: "#10B981" },
-  "aqa-chemistry": { ring: "#F59E0B" },
-  "edexcel-maths": { ring: "#0EA5E9" },
-  "aqa-physics": { ring: "#C026D3" },
-  "edexcel-further-maths": { ring: "#2563EB" },
-  "ocr-computer-science": { ring: "#14B8A6" },
-  "edexcel-economics": { ring: "#F43F5E" },
-};
 
 const FlameIcon = ({ size = 20 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -932,9 +696,8 @@ function Dashboard({
   const best = withData.length ? withData.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
   const links: { v: View; label: string; icon: ReactNode }[] = [
     { v: "exam", label: "Practice papers", icon: <PaperIcon size={16} /> },
-    { v: "blitz", label: "Speed Blitz", icon: <span className="text-[15px] leading-none">⚡</span> },
+    { v: "games", label: "Games", icon: <GamesIcon size={16} /> },
     { v: "flashcards", label: "Flashcards", icon: <CardsIcon size={16} /> },
-    { v: "chess", label: "Revision Chess", icon: <ChessIcon size={16} /> },
     { v: "practicals", label: "Required practicals", icon: <FlaskIcon size={16} /> },
   ];
   const rule = "border-[color:var(--m-border)]";
@@ -1349,6 +1112,12 @@ const ChatIcon = ({ size = 14 }: { size?: number }) => (
 );
 
 /** A chess pawn: round head, collar, tapered body and base. */
+const GamesIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <rect x="3" y="7" width="18" height="11" rx="4" />
+    <path d="M8 10v5M5.5 12.5h5M15.5 11.5h.01M18 13.5h.01" />
+  </svg>
+);
 const ChessIcon = ({ size = 14 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
     <circle cx="12" cy="6.5" r="3" />
@@ -1876,7 +1645,15 @@ function ExamView({
   onSavePaper: (r: PaperRecord) => void;
 }) {
   const settings = useAppearance();
-  const bank = BANKS[subject];
+  const [bank, setBank] = useState<PaperQuestion[] | null>(null); // loaded on demand, one file per subject
+  const [bankFailed, setBankFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    loadQuestions(subject).then((b) => live && setBank(b)).catch(() => live && setBankFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [subject]);
   const subjectName = SUBJECTS.find((s) => s.id === subject)?.label ?? "";
   const [allTopics, setAllTopics] = useState(true);
   const [sel, setSel] = useState<string[]>([]);
@@ -1893,7 +1670,7 @@ function ExamView({
   const isChem = subject === "aqa-chemistry";
   const activePaper: ChemPaper | null = isChem ? chemPaper : null;
 
-  const pool = useMemo(() => bank.map(toNQ).filter((q) => inYear(subject, year, q)), [bank, subject, year]);
+  const pool = useMemo(() => (bank ?? []).map(toNQ).filter((q) => inYear(subject, year, q)), [bank, subject, year]);
   const topics = useMemo(
     () =>
       Array.from(new Set(pool.map((q) => q.topic).filter(Boolean))).sort((a, b) =>
@@ -1907,6 +1684,24 @@ function ExamView({
     : allTopics
       ? pool
       : pool.filter((q) => sel.includes(q.topic));
+
+  /** Topics where the student has marked questions, weakest first. Only topics under 70% are suggested. */
+  const weak = useMemo(() => {
+    if (!paper) return [];
+    const by = new Map<string, { got: number; of: number }>();
+    for (const q of paper) {
+      const v = scores[q.key];
+      if (v === undefined || v === "" || !q.topic) continue;
+      const t = by.get(q.topic) ?? { got: 0, of: 0 };
+      t.got += Number(v) || 0;
+      t.of += q.marks;
+      by.set(q.topic, t);
+    }
+    return Array.from(by, ([topic, t]) => ({ topic, ...t, pct: t.of ? (t.got / t.of) * 100 : 0 }))
+      .filter((t) => t.pct < 70)
+      .sort((a, b) => a.pct - b.pct)
+      .slice(0, 3);
+  }, [paper, scores]);
 
   const patchTutor = (id: string, fn: (t: Tutor) => Tutor) =>
     setTutor((s) => ({ ...s, [id]: fn(s[id] ?? EMPTY_TUTOR) }));
@@ -1964,6 +1759,22 @@ function ExamView({
     patchTutor(q.id, (x) => ({ ...x, draft: "" }));
   };
 
+  if (!bank) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <h1 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Exam Papers</h1>
+        {bankFailed ? (
+          <p role="alert" className="mt-3 text-[15px] text-[color:var(--m-error-text)]">
+            Couldn&apos;t load the {subjectName} questions. Check your connection and reload the page.
+          </p>
+        ) : (
+          <p role="status" className="mt-3 text-[15px] text-[color:var(--m-muted)]">
+            Loading {subjectName} questions...
+          </p>
+        )}
+      </div>
+    );
+  }
   if (bank.length === 0) {
     return (
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center">
@@ -1976,7 +1787,7 @@ function ExamView({
             onClick={onSwitchToBiology}
             className="mt-5 cursor-pointer rounded-lg border border-primary bg-primary px-4 py-2 text-sm font-medium text-white transition hover:brightness-90"
           >
-            Switch to Biology ({BIOLOGY_BANK.length} questions ready)
+            Switch to Biology
           </button>
         </div>
       </div>
@@ -2035,24 +1846,6 @@ function ExamView({
   const earned = paper ? paper.reduce((n, q) => n + (Number(scores[q.key]) || 0), 0) : 0;
   const pct = total > 0 ? (earned / total) * 100 : 0;
   const grade = meta ? gradeFor(meta.subject, pct) : "U";
-
-  /** Topics where the student has marked questions, weakest first. Only topics under 70% are suggested. */
-  const weak = useMemo(() => {
-    if (!paper) return [];
-    const by = new Map<string, { got: number; of: number }>();
-    for (const q of paper) {
-      const v = scores[q.key];
-      if (v === undefined || v === "" || !q.topic) continue;
-      const t = by.get(q.topic) ?? { got: 0, of: 0 };
-      t.got += Number(v) || 0;
-      t.of += q.marks;
-      by.set(q.topic, t);
-    }
-    return Array.from(by, ([topic, t]) => ({ topic, ...t, pct: t.of ? (t.got / t.of) * 100 : 0 }))
-      .filter((t) => t.pct < 70)
-      .sort((a, b) => a.pct - b.pct)
-      .slice(0, 3);
-  }, [paper, scores]);
 
   const practiseTopic = (t: string) => {
     setSel([t]);
@@ -2177,7 +1970,7 @@ function ExamView({
         <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 font-sans text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
           <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-black pb-3 font-sans">
             <div className="min-w-0">
-              <h2 className="text-[17px] font-bold uppercase leading-snug text-neutral-950">{EXAM_TITLE[meta.subject][meta.year]}</h2>
+              <h2 className="text-[17px] font-bold uppercase leading-snug text-neutral-950">{examTitle(meta.subject, meta.year)}</h2>
               <p className="mt-0.5 text-[13px] text-neutral-700">
                 Custom Practice Paper ·{" "}
                 {meta.paper
@@ -2607,7 +2400,7 @@ export default function Page() {
   }, []);
   // Sampled after mount only, so server and client render the same HTML (no hydration mismatch).
   useEffect(() => {
-    if (ready) setStarters((prev) => samplePrompts(PROMPT_BANK[subject], prev));
+    if (ready) setStarters((prev) => samplePrompts(starterPrompts(subject), prev));
   }, [subject, shuffle, ready]);
   // Escape closes the mobile menu.
   useEffect(() => {
@@ -2716,7 +2509,7 @@ export default function Page() {
     setView(v);
     setNav(false);
     setSettingsOpen(false);
-    if (v === "exam" || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
+    if (v === "exam" || v === "games" || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
       scrollRef.current?.scrollTo({ top: 0 });
   };
 
@@ -2924,11 +2717,8 @@ export default function Page() {
           Exam Papers
         </NavItem>
         <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Practise</div>
-        <NavItem active={view === "blitz"} onClick={() => goView("blitz")} icon={<span className="text-xs font-bold">⚡</span>} accent>
-          Speed Blitz
-        </NavItem>
-        <NavItem active={view === "chess"} onClick={() => goView("chess")} icon={<ChessIcon size={16} />} accent>
-          Revision Chess
+        <NavItem active={view === "games" || view === "blitz" || view === "chess"} onClick={() => goView("games")} icon={<GamesIcon size={16} />} accent>
+          Games
         </NavItem>
         <NavItem active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={16} />} accent>
           Flashcards
@@ -3112,6 +2902,11 @@ export default function Page() {
               }}
             />
           </div>
+          {view === "games" && (
+            <div className="m-fade">
+              <GamesHub courses={courses} subject={subject} onSubject={pick} onPlay={(id) => goView(id as View)} />
+            </div>
+          )}
           <div className={`mx-auto flex-col gap-7 max-w-3xl ${view === "chat" ? "m-fade flex" : "hidden"}`}>
             {msgs.length === 0 && (
               <div className="space-y-8">
@@ -3289,7 +3084,7 @@ export default function Page() {
         {([
           ["chat", "Home", <ChatIcon key="c" size={20} />],
           ["exam", "Papers", <PaperIcon key="p" size={20} />],
-          ["blitz", "Blitz", <span key="b" className="text-[17px] leading-5">⚡</span>],
+          ["games", "Games", <GamesIcon key="g" size={20} />],
           ["flashcards", "Cards", <CardsIcon key="f" size={20} />],
         ] as [View, string, ReactNode][]).map(([v, label, icon]) => (
           <button key={v} onClick={() => (v === "chat" ? newChat() : goView(v))} aria-current={view === v ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition ${view === v ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-faint)]"}`}>
@@ -3305,16 +3100,18 @@ export default function Page() {
       {view === "blitz" && (
         <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
           <BlitzGame
+            initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}
-            onClose={() => goView("chat")}
+            onClose={() => goView("games")}
           />
         </div>
       )}
       {view === "chess" && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
           <ChessRevisionGame
+            initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}
-            onClose={() => goView("chat")}
+            onClose={() => goView("games")}
           />
         </div>
       )}

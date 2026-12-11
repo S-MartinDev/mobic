@@ -1,0 +1,20 @@
+[
+ {
+  "id": "blitz",
+  "title": "Speed Blitz",
+  "blurb": "Race the clock through quick-fire questions. Build streaks, beat your best score.",
+  "minutes": "3 to 5 min",
+  "mode": "Solo or head to head",
+  "subjects": "all",
+  "status": "available"
+ },
+ {
+  "id": "chess",
+  "title": "Revision Chess",
+  "blurb": "Play chess against the computer or a friend. Answer a question from your course to earn each move.",
+  "minutes": "10 to 20 min",
+  "mode": "Solo or with a friend",
+  "subjects": "all",
+  "status": "available"
+ }
+]

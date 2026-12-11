@@ -1,3 +1,5 @@
+import subjectsJson from "@/content/subjects.json";
+
 export type Subject =
   | "aqa-biology"
   | "aqa-chemistry"
@@ -10,15 +12,8 @@ export type Mode = "tutor" | "grader";
 export type Role = "user" | "assistant";
 export type ModelId = "gemini-3.5-flash-lite" | "gemini-3.8-flash";
 
-export const SUBJECT_LABEL: Record<Subject, string> = {
-  "aqa-biology": "AQA A-Level Biology (7402)",
-  "aqa-chemistry": "AQA A-Level Chemistry (7405)",
-  "edexcel-maths": "Edexcel A-Level Mathematics (9MA0)",
-  "aqa-physics": "AQA A-Level Physics (7408)",
-  "edexcel-further-maths": "Edexcel A-Level Further Mathematics (9FM0)",
-  "ocr-computer-science": "OCR A-Level Computer Science (H446)",
-  "edexcel-economics": "Edexcel A-Level Economics A (9EC0)",
-};
+/** Full names come from content/subjects.json. */
+export const SUBJECT_LABEL = Object.fromEntries(subjectsJson.map((x) => [x.id, x.fullName])) as Record<Subject, string>;
 
 export interface ExaminerResponse {
   specTag: string;

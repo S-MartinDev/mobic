@@ -22,9 +22,13 @@ import type { Color, Move, PieceSymbol, Square } from "chess.js";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { BLITZ_BANK } from "@/data/blitzbank";
+import { getSubject } from "@/lib/subjects";
+import type { Subject as CourseSubject } from "@/types/mobic";
 import type { BlitzQuestion, BlitzSubject } from "@/data/blitzbank";
 
 export interface ChessRevisionGameProps {
+  /** The course picked on the Games page; both players start on it (changeable in the lobby). */
+  initialSubject?: CourseSubject;
   onClose?: () => void;
   onAskAI?: (prompt: string) => void;
 }
@@ -2648,10 +2652,11 @@ const EMPTY_STATS: Record<Color, PlayerStats> = {
 };
 const NO_CAPTURES: Record<Color, PieceSymbol[]> = { w: [], b: [] };
 
-export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGameProps) {
+export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: ChessRevisionGameProps) {
+  const startWord = (initialSubject ? getSubject(initialSubject).game.word : "Biology") as BlitzSubject;
   const [screen, setScreen] = useState<Screen>("lobby");
   const [mode, setMode] = useState<GameMode>("bot");
-  const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: "Biology", b: "Biology" });
+  const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: startWord, b: startWord });
   const [elo, setElo] = useState(1000);
   const [boardTheme, setBoardTheme] = useState<BoardThemeName>("green");
   const [autoFlip, setAutoFlip] = useState(true);
@@ -2684,7 +2689,7 @@ export default function ChessRevisionGame({ onClose, onAskAI }: ChessRevisionGam
   const [blackName, setBlackName] = useState("Black");
   const [nameModal, setNameModal] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
-  const [modalSubject, setModalSubject] = useState<BlitzSubject>("Biology");
+  const [modalSubject, setModalSubject] = useState<BlitzSubject>(startWord);
   const [joinInvite, setJoinInvite] = useState<JoinInvite | null>(null);
 
   const gameRef = useRef<Chess>(new Chess());
