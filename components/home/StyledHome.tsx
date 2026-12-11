@@ -38,7 +38,7 @@ export function WeekStrip({ week, variant }: { week: number[]; variant: DesignSt
       {week.map((n, i) => (
         <span key={i} className="flex flex-col items-center gap-1">
           <span
-            className={`block w-3.5 ${variant === "tonal" ? "rounded-full" : "rounded-none"}`}
+            className={`block w-3.5 ${variant === "tonal" ? "rounded-full" : "rounded-full"}`}
             style={{ height: 6 + (n / max) * 26, background: n ? "var(--m-heading)" : "var(--m-track)" }}
           />
           <span className="text-[10px] font-semibold text-[color:var(--m-muted)]">{DAYS[(today - 6 + i + 14) % 7]}</span>
@@ -100,27 +100,23 @@ export default function StyledHome({
       {/* One thing to do now */}
       <section
         aria-labelledby="today-h"
-        className={ed ? "px-6 py-8 sm:px-10 sm:py-12" : "rounded-3xl px-6 py-7 sm:px-9 sm:py-9"}
-        style={ed ? { background: "var(--m-heading)", color: "var(--m-canvas)" } : { background: tint(lead?.colour ?? "#6366F1", 13) }}
+        className={ed ? "rounded-[2rem] px-6 py-8 sm:px-10 sm:py-12" : "rounded-3xl px-6 py-7 sm:px-9 sm:py-9"}
+        style={{ background: tint(lead?.colour ?? "#6366F1", ed ? 16 : 13) }}
       >
-        <p id="today-h" className={`text-sm font-bold ${ed ? "uppercase tracking-widest" : ""}`} style={ed ? { color: "var(--m-canvas)" } : { color: "var(--m-muted)" }}>
+        <p id="today-h" className={`text-sm font-bold ${ed ? "uppercase tracking-widest" : ""}`} style={{ color: "var(--m-muted)" }}>
           {first.eyebrow}{focus && lead ? ` · ${lead.name}` : ""}
         </p>
-        <p className={ed ? "mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl" : "mt-2 max-w-2xl text-3xl font-bold leading-tight text-[color:var(--m-heading)] sm:text-4xl"} style={ed ? { color: "var(--m-canvas)" } : undefined}>
+        <p className={ed ? "mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight text-[color:var(--m-heading)] sm:text-6xl" : "mt-2 max-w-2xl text-3xl font-bold leading-tight text-[color:var(--m-heading)] sm:text-4xl"}>
           {first.title}
         </p>
-        {first.body && <p className={`mt-3 max-w-xl text-base ${ed ? "" : "text-[color:var(--m-text)]"}`} style={ed ? { color: "var(--m-canvas)" } : undefined}>{first.body}</p>}
+        {first.body && <p className="mt-3 max-w-xl text-base text-[color:var(--m-text)]">{first.body}</p>}
         <div className="mt-6 flex flex-wrap gap-3">
-          {ed ? (
-            <button onClick={first.run} className="min-h-12 px-7 text-base font-bold" style={{ background: "var(--m-canvas)", color: "var(--m-heading)" }}>{first.cta} →</button>
-          ) : (
-            <button onClick={first.run} className="btn-chunk">{first.cta}</button>
-          )}
+          <button onClick={first.run} className="btn-chunk">{first.cta}</button>
           {focus && (
             <button
               onClick={() => lead && onPractise(lead.id)}
-              className={ed ? "min-h-12 px-5 text-base font-bold underline underline-offset-4" : "inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"}
-              style={ed ? { color: "var(--m-canvas)" } : { background: tint(lead?.colour ?? "#6366F1", 22) }}
+              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
+              style={{ background: tint(lead?.colour ?? "#6366F1", 26) }}
             >
               Practise this subject
             </button>
@@ -141,27 +137,7 @@ export default function StyledHome({
             const big = s?.grade ? s.grade.replace(" to ", "–") : c.papers.n ? c.papers.grade : null;
             return (
               <li key={c.id}>
-                {ed ? (
-                  <div className="flex h-full flex-col justify-between gap-8 p-6" style={{ background: c.colour, color: ink }}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-2xl font-extrabold leading-tight">{c.name}</h3>
-                        <p className="text-sm font-semibold">{c.code} · {c.yearLabel}</p>
-                      </div>
-                      <Ring pct={coverage} colour={ink} ink={ink} size={64} stroke={7} />
-                    </div>
-                    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-                      <div>
-                        <p className="text-7xl font-extrabold leading-none tracking-tight tabular-nums">{big ?? "–"}</p>
-                        <p className="mt-1 text-sm font-semibold">{big ? (s?.grade ? "grade estimate" : "from papers") : "no estimate yet"}{s?.target ? ` · target ${s.target}` : ""}</p>
-                      </div>
-                      <button onClick={() => (s?.next ? onOpenTopic(s.next.id) : onPractise(c.id))} className="min-h-11 px-4 text-sm font-bold underline underline-offset-4" style={{ color: ink }}>
-                        {s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`} →
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex h-full flex-col gap-5 rounded-3xl p-5" style={{ background: tint(c.colour, 11) }}>
+                  <div className="flex h-full flex-col gap-5 rounded-[2rem] p-6" style={{ background: tint(c.colour, ed ? 15 : 11) }}>
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
                         <h3 className="text-xl font-bold leading-tight text-[color:var(--m-heading)]">{c.name}</h3>
@@ -170,19 +146,18 @@ export default function StyledHome({
                       <Ring pct={coverage} colour={c.colour} size={64} stroke={8} />
                     </div>
                     <div>
-                      <p className="text-5xl font-bold leading-none tabular-nums text-[color:var(--m-heading)]">{big ?? "–"}</p>
+                      <p className={`text-5xl font-bold leading-none tabular-nums text-[color:var(--m-heading)] ${ed ? "sm:text-7xl" : ""}`}>{big ?? "–"}</p>
                       <p className="mt-1.5 text-xs text-[color:var(--m-muted)]">{big ? `${s?.grade ? "grade estimate" : "from papers"}${s?.target ? ` · target ${s.target}` : ""}` : "no estimate yet"} · {s?.started ?? 0}/{s?.total ?? 0} topics started</p>
                     </div>
                     <button
                       onClick={() => (s?.next ? onOpenTopic(s.next.id) : onPractise(c.id))}
                       className="mt-auto flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-4 text-left text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
-                      style={{ background: tint(c.colour, 20) }}
+                      style={{ background: tint(c.colour, 24) }}
                     >
                       <span className="min-w-0 truncate">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
                       <span aria-hidden>→</span>
                     </button>
                   </div>
-                )}
               </li>
             );
           })}
@@ -195,8 +170,8 @@ export default function StyledHome({
             <li key={q.v}>
               <button
                 onClick={() => onGo(q.v)}
-                className={ed ? "min-h-12 px-5 text-base font-bold text-[color:var(--m-heading)] underline underline-offset-8 decoration-2 hover:no-underline" : "inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"}
-                style={ed ? undefined : { background: "var(--m-track)" }}
+                className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
+                style={{ background: "var(--m-track)" }}
               >
                 {q.label}
               </button>

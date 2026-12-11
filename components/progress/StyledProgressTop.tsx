@@ -18,7 +18,7 @@ function Ladder({ order, lo, hi, target, fill, onFill, label, variant }: { order
         return (
           <li key={g} className="flex flex-col items-center gap-1">
             {target === g && <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: label }}>Target</span>}
-            <span className={`grid w-9 place-items-end pb-1.5 text-sm font-bold sm:w-14 ${variant === "tonal" ? "rounded-t-xl" : ""}`} style={{ height: h, background: lit ? fill : variant === "editorial" ? "rgba(0,0,0,0.14)" : "var(--m-track)", color: lit ? onFill : variant === "editorial" ? label : "var(--m-text)", outline: target === g ? `3px solid ${label}` : undefined, outlineOffset: 2 }}>
+            <span className={`grid w-9 place-items-end pb-1.5 text-sm font-bold sm:w-14 ${"rounded-t-xl"}`} style={{ height: h, background: lit ? fill : "var(--m-track)", color: lit ? onFill : "var(--m-text)", outline: target === g ? `3px solid ${label}` : undefined, outlineOffset: 2 }}>
               <span className="w-full text-center">{g}</span>
             </span>
           </li>
@@ -48,30 +48,30 @@ export default function StyledProgressTop({
   return (
     <section
       aria-label="Your grade"
-      className={ed ? "px-6 py-8 sm:px-10 sm:py-10" : "rounded-3xl px-6 py-7 sm:px-9"}
-      style={ed ? { background: colour, color: ink } : { background: tint(colour, 12) }}
+      className={ed ? "rounded-[2rem] px-6 py-8 sm:px-10 sm:py-10" : "rounded-3xl px-6 py-7 sm:px-9"}
+      style={{ background: tint(colour, ed ? 15 : 12) }}
     >
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div>
-          <p className={`text-sm font-bold ${ed ? "uppercase tracking-widest" : "text-[color:var(--m-muted)]"}`}>{courseName} · {grade.ready ? "grade estimate" : "grade estimate (not enough yet)"}</p>
-          <p className={ed ? "mt-1 text-8xl font-extrabold leading-none tracking-tight sm:text-9xl" : "mt-1 text-7xl font-bold leading-none tracking-tight text-[color:var(--m-heading)]"}>
+          <p className="text-sm font-bold text-[color:var(--m-muted)]">{courseName} · {grade.ready ? "grade estimate" : "grade estimate (not enough yet)"}</p>
+          <p className={ed ? "mt-1 text-8xl font-extrabold leading-none tracking-tight text-[color:var(--m-heading)] sm:text-9xl" : "mt-1 text-7xl font-bold leading-none tracking-tight text-[color:var(--m-heading)]"}>
             {grade.ready ? grade.range.replace(" to ", "–") : "–"}
           </p>
-          <p className={`mt-3 max-w-sm text-sm ${ed ? "" : "text-[color:var(--m-text)]"}`}>
+          <p className="mt-3 max-w-sm text-sm text-[color:var(--m-text)]">
             {"need" in grade ? `About ${grade.need} marked exam questions across a few topics unlock this. You have ${grade.have}.` : `From ${grade.n} exam-style results. A rough guide, not a prediction.`}
           </p>
         </div>
-        <Ladder order={order} lo={grade.ready ? grade.lo : null} hi={grade.ready ? grade.hi : null} target={target} fill={ed ? ink : colour} onFill={ed ? colour : inkOn(colour)} label={ed ? ink : "var(--m-heading)"} variant={variant} />
+        <Ladder order={order} lo={grade.ready ? grade.lo : null} hi={grade.ready ? grade.hi : null} target={target} fill={colour} onFill={inkOn(colour)} label="var(--m-heading)" variant={variant} />
       </div>
-      <dl className={`mt-8 grid grid-cols-3 gap-3 sm:gap-6 border-t pt-5 ${ed ? "" : "border-[color:var(--m-border)]"}`} style={ed ? { borderColor: ink } : undefined}>
+      <dl className={`mt-8 grid grid-cols-3 gap-3 sm:gap-6 border-t pt-5 border-[color:var(--m-border)]`}>
         {[
           ["Topics", `${touched}/${total}`],
           ["Results", String(results)],
           ["Average", pct === null ? "–" : `${pct}%`],
         ].map(([k, v]) => (
           <div key={k}>
-            <dt className={`text-xs font-bold ${ed ? "uppercase tracking-widest" : "text-[color:var(--m-muted)]"}`}>{k}</dt>
-            <dd className={`mt-1 font-bold tabular-nums leading-none ${ed ? "text-3xl sm:text-5xl" : "text-2xl sm:text-3xl text-[color:var(--m-heading)]"}`}>{v}</dd>
+            <dt className="text-xs font-bold text-[color:var(--m-muted)]">{k}</dt>
+            <dd className={`mt-1 font-bold tabular-nums leading-none text-[color:var(--m-heading)] ${ed ? "text-3xl sm:text-5xl" : "text-2xl sm:text-3xl"}`}>{v}</dd>
           </div>
         ))}
       </dl>
