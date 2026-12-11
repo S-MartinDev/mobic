@@ -2906,10 +2906,17 @@ export default function Page() {
     wasCovered.current = covered;
   }, [covered]);
 
-  /** Consecutive days (ending today or yesterday) with a saved paper or chat. */
+  /** Consecutive days (ending today or yesterday) with a saved paper, chat, or any marked practice or game result. */
+  const [evDays, setEvDays] = useState<string[]>([]);
+  useEffect(() => {
+    if (!ready) return;
+    const out = new Set<string>();
+    for (const c of courses) for (const e of readEvidence(c.subject)) out.add(new Date(e.t).toDateString());
+    setEvDays([...out]);
+  }, [ready, courses, view, papers, chats]);
   const streak = useMemo(() => {
     const day = (t: number) => new Date(t).toDateString();
-    const days = new Set<string>([...papers.map((r) => day(new Date(r.dateISO).getTime())), ...chats.map((c) => day(c.updatedAt))]);
+    const days = new Set<string>([...evDays, ...papers.map((r) => day(new Date(r.dateISO).getTime())), ...chats.map((c) => day(c.updatedAt))]);
     const d = new Date();
     if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
     let n = 0;
@@ -2918,7 +2925,7 @@ export default function Page() {
       d.setDate(d.getDate() - 1);
     }
     return n;
-  }, [papers, chats]);
+  }, [papers, chats, evDays]);
 
   // the one topic worth the student's time today, for the dashboard (read from this device after load)
   useEffect(() => {

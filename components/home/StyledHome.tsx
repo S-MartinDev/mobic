@@ -27,6 +27,20 @@ export function Ring({ pct, colour, size = 76, stroke = 9, label, ink }: { pct: 
   );
 }
 
+/** A flame and the day count. It glows while a streak is alive and sits dim at zero. */
+export function Streak({ n }: { n: number }) {
+  const on = n > 0;
+  return (
+    <p className="flex shrink-0 items-center gap-1.5" aria-label={on ? `${n} day streak` : "No streak yet"} title={on ? `${n} day streak` : "Practise today to start a streak"}>
+      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden className={on ? "m-flame" : ""} style={{ color: on ? "#F97316" : "var(--m-faint)" }}>
+        <path fill="currentColor" d="M12.5 2.5c.4 3-1.2 4.5-2.7 6.2C8.4 10.3 7.5 11.8 7.5 13.8c0 2.7 2.1 5 4.8 5s4.9-2.1 4.9-5c0-2.2-1.1-3.6-2.1-4.9-.3 1-.9 1.6-1.7 1.9.6-2.6.1-5.7-.9-8.3z" />
+        {on && <path fill="#FDE68A" d="M12.2 18.8c-1.6 0-2.8-1.2-2.8-2.8 0-1.4.9-2.2 1.7-3 .4 1 1 1.5 1.7 1.7 0-.6.2-1.2.5-1.7.8.8 1.7 1.7 1.7 3 0 1.6-1.2 2.8-2.8 2.8z" />}
+      </svg>
+      <span className="text-2xl font-bold tabular-nums leading-none text-[color:var(--m-heading)]">{n}</span>
+    </p>
+  );
+}
+
 const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 export function WeekStrip({ week, variant }: { week: number[]; variant: DesignStyle }) {
@@ -80,17 +94,11 @@ export default function StyledHome({
 
   return (
     <div className="space-y-7">
-      <header className="space-y-4">
-        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)] md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-4xl">
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="min-w-0 text-3xl font-bold leading-tight text-[color:var(--m-heading)] md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-4xl">
           {greeting}{name ? `, ${name}` : ""}
         </h1>
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-          <WeekStrip week={week} variant={variant} />
-          <p className="text-sm text-[color:var(--m-muted)]">
-            <strong className="text-2xl font-bold tabular-nums text-[color:var(--m-heading)]">{streak}</strong> day streak
-            {papersDone > 0 && <span> · {papersDone} {papersDone === 1 ? "paper" : "papers"} done</span>}
-          </p>
-        </div>
+        <Streak n={streak} />
       </header>
 
       {askSlot}

@@ -10,6 +10,7 @@ import { useProgress } from "./useProgress";
 import { useDesignStyle } from "@/lib/designStyle";
 import { SUBJECT_LIST } from "@/lib/subjects";
 import StyledProgressTop from "./StyledProgressTop";
+import { WeekStrip } from "@/components/home/StyledHome";
 
 export interface ProgressActions {
   onOpenTopic: (topicId: string) => void;
@@ -114,6 +115,15 @@ export default function ProgressView({
   const scored = strengths.filter((s) => s.pct !== null);
   const avg = scored.length ? Math.round(scored.reduce((a, s) => a + (s.pct as number), 0) / scored.length) : null;
   const sj = SUBJECT_LIST.find((x) => x.id === subject);
+  const week = (() => {
+    const days = [0, 0, 0, 0, 0, 0, 0];
+    const t0 = new Date().setHours(0, 0, 0, 0);
+    for (const e of evidence) {
+      const d = Math.round((t0 - new Date(e.t).setHours(0, 0, 0, 0)) / 86400000);
+      if (d >= 0 && d < 7) days[6 - d]++;
+    }
+    return days;
+  })();
 
   return (
     <div className="mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl">
@@ -130,6 +140,12 @@ export default function ProgressView({
       {style !== "classic" && (
         <div className="mt-8">
           <StyledProgressTop variant={style} colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade as never} target={target} results={total} touched={touched} total={strengths.length} pct={avg} />
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <WeekStrip week={week} variant={style} />
+            <p className="text-sm text-[color:var(--m-muted)]">
+              <strong className="text-lg tabular-nums text-[color:var(--m-heading)]">{week.reduce((a, b) => a + b, 0)}</strong> answered in the last 7 days
+            </p>
+          </div>
         </div>
       )}
       </div>

@@ -85,3 +85,9 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 
 /* Mimics the "below 380px" breakpoint when text zoom makes the layout that narrow */
 [data-narrow="true"] .hide-narrow { display: none; }
+
+/* streak flame: a warm glow while a streak is alive; still when motion is reduced */
+.m-flame { filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.75)); animation: m-glow 2.4s ease-in-out infinite; }
+@keyframes m-glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(249, 115, 22, 0.6)); } 50% { filter: drop-shadow(0 0 9px rgba(249, 115, 22, 0.95)); } }
+html[data-motion=reduce] .m-flame { animation: none; }
+@media (prefers-reduced-motion: reduce) { .m-flame { animation: none; } }
