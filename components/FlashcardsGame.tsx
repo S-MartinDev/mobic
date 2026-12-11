@@ -14,6 +14,8 @@ export interface FlashcardsGameProps {
   onClose?: () => void;
   /** Inside the app shell: no brand, no back button, no full-height page. */
   embedded?: boolean;
+  /** Embedded: the course chosen in the app header decides which decks show. */
+  course?: Subject;
 }
 
 type Subject = "Biology" | "Chemistry" | "Mathematics" | "Physics" | "Further Maths" | "Computer Science" | "Economics";
@@ -1311,10 +1313,10 @@ function PileStack({ count, color, label, icon }: { count: number; color: string
    Main component
 ──────────────────────────────────────────────────────────────────────────── */
 
-export function FlashcardsGame({ onClose, embedded = false }: FlashcardsGameProps) {
+export function FlashcardsGame({ onClose, embedded = false, course }: FlashcardsGameProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [hydrated, setHydrated] = useState(false);
-  const [subject, setSubject] = useState<Subject>("Biology");
+  const [subject, setSubject] = useState<Subject>(course ?? "Biology");
   const [view, setView] = useState<ViewId>("decks");
   const [storageWarning, setStorageWarning] = useState("");
 
@@ -1330,6 +1332,14 @@ export function FlashcardsGame({ onClose, embedded = false }: FlashcardsGameProp
 
   // study
   const [study, setStudy] = useState<StudyState | null>(null);
+  // changing course in the app header switches the decks, and leaves any study session or editor
+  useEffect(() => {
+    if (!course) return;
+    setSubject(course);
+    setView("decks");
+    setStudy(null);
+    setEditor(null);
+  }, [course]);
   const [flipped, setFlipped] = useState(false);
   const [typed, setTyped] = useState("");
   const [exiting, setExiting] = useState<"mastered" | "review" | null>(null);
@@ -1679,7 +1689,7 @@ export function FlashcardsGame({ onClose, embedded = false }: FlashcardsGameProp
         <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-.01em" }}>Mobic Flashcards</div>
       </div>}
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
+      <div style={{ display: embedded && course ? "none" : "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
         {SUBJECTS.map((s) => {
           const active = s === subject && view === "decks";
           return (

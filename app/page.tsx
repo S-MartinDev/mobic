@@ -131,6 +131,10 @@ const MAX_CHATS = 50;
 const MAX_PAPERS = 500;
 /** Everything per-subject comes from content/subjects.json via lib/subjects.ts. */
 const SUBJECTS: { id: Subject; label: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, label: s.name }));
+/** The names Flashcards uses for each course. */
+const FLASHCARD_SUBJECT: Record<Subject, "Biology" | "Chemistry" | "Mathematics" | "Physics" | "Further Maths" | "Computer Science" | "Economics"> = {
+  "aqa-biology": "Biology", "aqa-chemistry": "Chemistry", "edexcel-maths": "Mathematics", "aqa-physics": "Physics", "edexcel-further-maths": "Further Maths", "ocr-computer-science": "Computer Science", "edexcel-economics": "Economics",
+};
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, name: s.name, code: s.code }));
 const SUBJECT_THEME = Object.fromEntries(SUBJECT_LIST.map((s) => [s.id, { ring: s.colour }])) as Record<Subject, { ring: string }>;
 
@@ -2973,7 +2977,7 @@ export default function Page() {
                   {view === "flashcards" ? "Revise with decks of cards, and make your own." : "Every required practical: method, results, maths and exam questions."}
                 </p>
               </header>
-              {view === "flashcards" ? <FlashcardsGame embedded onClose={() => goView("home")} /> : <RequiredPracticals embedded onClose={() => goView("home")} />}
+              {view === "flashcards" ? <FlashcardsGame embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} /> : <RequiredPracticals embedded onClose={() => goView("home")} />}
             </div>
           )}
           {view === "games" && (
