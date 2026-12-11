@@ -941,8 +941,7 @@ function Dashboard({
   return (
     <div className="space-y-10">
       <header>
-        <p className="text-sm font-medium text-[color:var(--m-muted)]">{year === 12 ? "Year 12 · AS" : "Year 13 · A-Level"}</p>
-        <h1 className="mt-1 text-4xl font-bold leading-tight text-[color:var(--m-heading)]">
+        <h1 className="text-4xl font-bold leading-tight text-[color:var(--m-heading)]">
           {greeting}
           {name ? `, ${name}` : ""}
         </h1>
@@ -999,7 +998,7 @@ function Dashboard({
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: th.ring }} />
                   <span className="min-w-0">
                     <span className="block font-semibold leading-snug text-[color:var(--m-heading)]">{card.name}</span>
-                    <span className="block truncate text-xs text-[color:var(--m-muted)]">{card.code} · {yearLabel(courses.find((c) => c.subject === st.id)?.year ?? 13)}</span>
+                    <span className="block text-xs text-[color:var(--m-muted)]">{card.code} · {yearLabel(courses.find((c) => c.subject === st.id)?.year ?? 13)}</span>
                   </span>
                 </button>
                 <div className="hidden w-32 shrink-0 sm:block" aria-hidden>
@@ -1007,7 +1006,7 @@ function Dashboard({
                     <div className="h-full rounded-full bg-primary" style={{ width: `${st.n ? st.avg : 0}%` }} />
                   </div>
                 </div>
-                <span className="w-24 shrink-0 text-right text-sm tabular-nums text-[color:var(--m-muted)]">
+                <span className={`shrink-0 text-right text-sm tabular-nums text-[color:var(--m-muted)] sm:w-24 ${st.n ? "" : "max-sm:hidden"}`}>
                   {st.n ? (
                     <>
                       <span className="font-semibold text-[color:var(--m-text)]">{Math.round(st.avg)}%</span> · {st.grade}
@@ -1032,7 +1031,7 @@ function Dashboard({
         </button>
       </section>
 
-      <section aria-labelledby="prac-h">
+      <section aria-labelledby="prac-h" className="md:hidden">
         <h2 id="prac-h" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
           Practise
         </h2>
@@ -1844,7 +1843,7 @@ function TutorDrawer({
         <button
           onClick={onAsk}
           disabled={t.loading || !t.draft.trim()}
-          className="rounded border border-primary bg-primary px-3 py-1.5 font-sans text-[13px] font-medium text-white transition hover:bg-primary-light disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded border border-primary bg-primary px-3 py-1.5 font-sans text-[13px] font-medium text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Ask
         </button>
@@ -1963,7 +1962,7 @@ function ExamView({
           </p>
           <button
             onClick={onSwitchToBiology}
-            className="mt-5 cursor-pointer rounded-lg border border-primary bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-light"
+            className="mt-5 cursor-pointer rounded-lg border border-primary bg-primary px-4 py-2 text-sm font-medium text-white transition hover:brightness-90"
           >
             Switch to Biology ({BIOLOGY_BANK.length} questions ready)
           </button>
@@ -2117,17 +2116,18 @@ function ExamView({
           <button
             onClick={generate}
             disabled={filtered.length === 0}
-            className="cursor-pointer rounded-lg border border-primary bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:border-primary-light hover:bg-primary-light disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
+            className="cursor-pointer rounded-lg border border-primary bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
           >
             {paper ? "New paper" : "Generate paper"}
           </button>
-          <button
-            onClick={() => window.print()}
-            disabled={!paper}
-            className="cursor-pointer rounded-lg border border-[color:var(--m-border)] px-4 py-2 text-sm text-[color:var(--m-text)] transition hover:border-[color:var(--m-border-strong)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Print / Save PDF
-          </button>
+          {paper && (
+            <button
+              onClick={() => window.print()}
+              className="cursor-pointer rounded-lg border border-[color:var(--m-border)] px-4 py-2 text-sm text-[color:var(--m-text)] transition hover:border-[color:var(--m-border-strong)]"
+            >
+              Print / Save PDF
+            </button>
+          )}
         </div>
       </div>
 
@@ -2327,7 +2327,7 @@ function ExamView({
                   className={`ml-auto cursor-pointer rounded-lg border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed ${
                     saved
                       ? "border-emerald-400/70 bg-emerald-500/25 text-emerald-300"
-                      : "border-primary bg-primary text-white hover:border-primary-light hover:bg-primary-light disabled:border-white/10 disabled:bg-white/10 disabled:text-neutral-500"
+                      : "border-primary bg-primary text-white hover:brightness-90 disabled:border-white/10 disabled:bg-white/10 disabled:text-neutral-500"
                   }`}
                 >
                   {saved ? "Saved!" : "Save Score to Tracker"}
@@ -2872,23 +2872,18 @@ export default function Page() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>
-            <button
-              onClick={newChat}
-              className="min-h-6 px-1 text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
-            >
-              New chat
-            </button>
           </div>
           {chats.length === 0 ? (
             <div className="text-xs text-[color:var(--m-faint)]">Your conversations will appear here.</div>
           ) : (
-            <ul className="max-h-64 space-y-1.5 overflow-y-auto">
+            <ul className="max-h-64 overflow-y-auto">
               {chats.map((c) => (
                 <li key={c.id} className="group relative">
                   <button
                     onClick={() => openChat(c)}
-                    className={`w-full rounded-lg border px-3 py-2 pr-8 text-left transition ${
-                      c.id === activeId ? "border-primary-light/50 bg-primary/15" : "border-[color:var(--m-border)] hover:border-[color:var(--m-border-strong)]"
+                    aria-current={c.id === activeId ? "true" : undefined}
+                    className={`w-full border-l-[3px] py-2 pl-3 pr-8 text-left transition ${
+                      c.id === activeId ? "border-primary bg-primary/10" : "border-transparent hover:bg-[color:var(--m-surface)]"
                     }`}
                   >
                     <div className="truncate text-[13px] text-[color:var(--m-text)]">{c.title}</div>
@@ -2922,12 +2917,12 @@ export default function Page() {
               View History
             </button>
           </div>
-          <div className="space-y-1 rounded-xl border border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] p-1.5">
+          <div className="divide-y divide-[color:var(--m-divider)] border-y border-[color:var(--m-divider)]">
             {courseStats.map((s) => (
               <button
                 key={s.id}
                 onClick={() => openHistory(s.id)}
-                className="w-full cursor-pointer space-y-1.5 rounded-lg px-2 py-2 text-left transition hover:bg-[color:var(--m-surface)]"
+                className="w-full cursor-pointer space-y-1.5 px-1 py-2.5 text-left transition hover:bg-[color:var(--m-surface)]"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="text-[color:var(--m-text)]">{s.label}</span>
@@ -2976,7 +2971,7 @@ export default function Page() {
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <div role="group" aria-label="View" className="flex shrink-0 items-center gap-1 rounded-xl bg-[color:var(--m-box)] p-1">
+          <div role="group" aria-label="View" className="flex shrink-0 items-center gap-1 rounded-xl md:hidden bg-[color:var(--m-box)] p-1">
             {(["chat", "exam"] as View[]).map((v) => (
               <button
                 key={v}
@@ -2993,8 +2988,8 @@ export default function Page() {
               </button>
             ))}
           </div>
-          <div className="hidden min-w-0 truncate text-sm lg:block">{SUBJECT_LABEL[subject]}</div>
-          <span className="hidden text-xs text-[color:var(--m-faint)] xl:inline">
+          <div className="hidden min-w-0 truncate text-sm font-medium text-[color:var(--m-heading)] md:block">{SUBJECT_LABEL[subject]}</div>
+          <span className="hidden whitespace-nowrap text-xs text-[color:var(--m-muted)] lg:inline">
             {year === 12 ? "Year 12 (AS)" : "Year 13 (Full A-Level)"}
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -3014,7 +3009,7 @@ export default function Page() {
         </header>
 
         <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 max-md:pb-24">
-          <div className={view === "exam" ? "" : "hidden"}>
+          <div className={view === "exam" ? "m-fade" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
               subject={subject}
@@ -3023,7 +3018,7 @@ export default function Page() {
               onSavePaper={(r) => setPapers((p) => [r, ...p])}
             />
           </div>
-          <div className={`mx-auto flex-col gap-7 max-w-3xl ${view === "chat" ? "flex" : "hidden"}`}>
+          <div className={`mx-auto flex-col gap-7 max-w-3xl ${view === "chat" ? "m-fade flex" : "hidden"}`}>
             {msgs.length === 0 && (
               <div className="space-y-8">
                 <Dashboard
@@ -3176,7 +3171,7 @@ export default function Page() {
                   disabled={loading || pending > 0 || !hasContent}
                   className={`rounded-xl border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
                     hasContent
-                      ? "border-primary bg-primary text-white hover:border-primary-light hover:bg-primary-light"
+                      ? "border-primary bg-primary text-white hover:brightness-90"
                       : "border-[color:var(--m-border)] bg-[color:var(--m-btn)] text-[color:var(--m-btn-text)]"
                   }`}
                 >

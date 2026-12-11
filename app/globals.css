@@ -46,7 +46,11 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
   padding: 11px 22px; border-radius: 10px; transition: background-color .15s, filter .15s;
 }
 .btn-chunk:hover { filter: brightness(1.1); }
-.btn-chunk:active { filter: brightness(0.95); }
+.btn-chunk:active { filter: brightness(0.95); transform: translateY(1px); }
+
+/* view change: a short fade so the swap reads as one continuous surface (switched off by the motion settings above) */
+@keyframes m-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.m-fade { animation: m-fade .18s ease-out; }
 
 /* ---------- Appearance settings (set on <html> by lib/appearance.ts) ---------- */
 

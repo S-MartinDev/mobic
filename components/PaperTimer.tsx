@@ -120,7 +120,7 @@ export default function PaperTimer({
               type="button"
               onClick={start}
               disabled={over}
-              className={`${btn} border-primary bg-primary text-white hover:bg-primary-light disabled:cursor-not-allowed disabled:opacity-50`}
+              className={`${btn} border-primary bg-primary text-white hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {remaining === total ? "Start timer" : "Resume"}
             </button>
