@@ -8,7 +8,7 @@ export const useBackLabel = () => useContext(BackLabelContext);
 
 /** Secondary button used across the games. */
 export const btn2 =
-  "inline-flex min-h-11 items-center justify-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold text-[color:var(--m-text)] transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold text-[color:var(--m-text)] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40";
 
 /** Follows the in-app "Animation" setting and the device's reduce-motion preference. */
 export function useReducedMotion() {

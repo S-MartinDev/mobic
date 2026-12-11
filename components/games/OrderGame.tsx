@@ -143,7 +143,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
                           onClick={() => move(k, -1)}
                           disabled={k === 0}
                           aria-label={`Move up: ${r.text}`}
-                          className="flex h-11 w-11 items-center justify-center rounded-lg border border-[color:var(--m-field)] text-[color:var(--m-text)] hover:border-primary disabled:opacity-30"
+                          className="flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--m-track)] text-[color:var(--m-text)] hover:brightness-95 disabled:opacity-30"
                         >
                           <span aria-hidden>▲</span>
                         </button>
@@ -152,7 +152,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
                           onClick={() => move(k, 1)}
                           disabled={k === rows.length - 1}
                           aria-label={`Move down: ${r.text}`}
-                          className="flex h-11 w-11 items-center justify-center rounded-lg border border-[color:var(--m-field)] text-[color:var(--m-text)] hover:border-primary disabled:opacity-30"
+                          className="flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--m-track)] text-[color:var(--m-text)] hover:brightness-95 disabled:opacity-30"
                         >
                           <span aria-hidden>▼</span>
                         </button>

@@ -1870,11 +1870,11 @@ function ExamView({
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8 2xl:max-w-6xl">
       <div className="space-y-5 print:hidden">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">Papers</h1>
-          <p className="mt-1 text-sm text-[color:var(--m-muted)]">
+          <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Papers</h1>
+          <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
             {SUBJECT_LABEL[subject]} · {yearLabel(year)}
           </p>
         </div>
@@ -2742,7 +2742,7 @@ export default function Page() {
   const sendFailed = !!error && !loading && msgs.length > 0 && msgs[msgs.length - 1].role === "user";
   const canRetry = sendFailed && retryable;
   /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
-  const gameOpen = view === "blitz" || view === "chess" || view === "flashcards" || view === "practicals" || isContentGame(view);
+  const gameOpen = view === "blitz" || view === "chess" || isContentGame(view);
   const covered = gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome || tourOpen;
 
   /** Remember what had focus before a modal opened, and give it back when the modal closes (WCAG 2.4.3). */
@@ -2965,6 +2965,17 @@ export default function Page() {
               }}
             />
           </div>
+          {(view === "flashcards" || view === "practicals") && (
+            <div className="m-fade mx-auto max-w-5xl space-y-5 2xl:max-w-6xl">
+              <header>
+                <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">{view === "flashcards" ? "Flashcards" : "Required practicals"}</h1>
+                <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
+                  {view === "flashcards" ? "Revise with decks of cards, and make your own." : "Every required practical: method, results, maths and exam questions."}
+                </p>
+              </header>
+              {view === "flashcards" ? <FlashcardsGame embedded onClose={() => goView("home")} /> : <RequiredPracticals embedded onClose={() => goView("home")} />}
+            </div>
+          )}
           {view === "games" && (
             <div className="m-fade">
               <GamesHub subject={subject} onPlay={(id) => { setGameTopic(null); goView(id as View); }} />
@@ -3248,16 +3259,6 @@ export default function Page() {
             send(p);
           }}
         />
-      )}
-      {view === "flashcards" && (
-        <div role="region" aria-label="Flashcards" className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
-          <FlashcardsGame onClose={() => goView("home")} />
-        </div>
-      )}
-      {view === "practicals" && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
-          <RequiredPracticals onClose={() => goView("home")} />
-        </div>
       )}
       {settingsOpen && (
         <SettingsModal

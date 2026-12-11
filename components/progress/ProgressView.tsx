@@ -205,7 +205,7 @@ export default function ProgressView({
                         Start
                       </button>
                     )}
-                    <button onClick={() => actions.onOpenTopic(s.topic.id)} aria-label={`See steps for ${s.topic.name}`} className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
+                    <button onClick={() => actions.onOpenTopic(s.topic.id)} aria-label={`See steps for ${s.topic.name}`} className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
                       See steps
                     </button>
                   </div>
@@ -238,7 +238,7 @@ export default function ProgressView({
         </div>
         <div role="group" aria-label="Show topics" className="mb-2 flex flex-wrap gap-1.5">
           {([["all", "All"], ["needs", "Needs work"], ["getting", "Getting there"], ["strong", "Strong"], ["due", "Worth a refresh"], ["none", "Not started"]] as [typeof filter, string][]).map(([k, label]) => (
-            <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filter === k ? "border-primary bg-primary/10 text-[color:var(--m-heading)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-primary"}`}>
+            <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filter === k ? "border-primary bg-primary/10 text-[color:var(--m-heading)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:brightness-95"}`}>
               {label}
             </button>
           ))}

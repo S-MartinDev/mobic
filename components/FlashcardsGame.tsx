@@ -12,6 +12,8 @@ import "katex/dist/katex.min.css"; // bundled with the app: no third-party CDN r
 
 export interface FlashcardsGameProps {
   onClose?: () => void;
+  /** Inside the app shell: no brand, no back button, no full-height page. */
+  embedded?: boolean;
 }
 
 type Subject = "Biology" | "Chemistry" | "Mathematics" | "Physics" | "Further Maths" | "Computer Science" | "Economics";
@@ -1309,7 +1311,7 @@ function PileStack({ count, color, label, icon }: { count: number; color: string
    Main component
 ──────────────────────────────────────────────────────────────────────────── */
 
-export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
+export function FlashcardsGame({ onClose, embedded = false }: FlashcardsGameProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [subject, setSubject] = useState<Subject>("Biology");
@@ -1647,16 +1649,16 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
   const header = (
     <div
       style={{
-        background: C.panel,
-        borderBottom: "1px solid " + C.line,
-        padding: "12px 20px",
+        background: embedded ? "transparent" : C.panel,
+        borderBottom: embedded ? "none" : "1px solid " + C.line,
+        padding: embedded ? "0 0 8px" : "12px 20px",
         display: "flex",
         alignItems: "center",
         gap: 14,
         flexWrap: "wrap",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginRight: 6 }}>
+      {!embedded && <div style={{ display: "flex", alignItems: "center", gap: 10, marginRight: 6 }}>
         <div
           style={{
             width: 28,
@@ -1675,7 +1677,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
           M
         </div>
         <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-.01em" }}>Mobic Flashcards</div>
-      </div>
+      </div>}
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: 1 }}>
         {SUBJECTS.map((s) => {
@@ -1713,10 +1715,12 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
           <Icon name="plus" size={14} />
           New Deck
         </button>
-        <button type="button" className="mfc-btn" style={btn("ghost")} onClick={() => onClose?.()}>
-          <Icon name="arrowLeft" size={14} />
-          Back to Mobic AI
-        </button>
+        {!embedded && (
+          <button type="button" className="mfc-btn" style={btn("ghost")} onClick={() => onClose?.()}>
+            <Icon name="arrowLeft" size={14} />
+            Back to Mobic AI
+          </button>
+        )}
       </div>
     </div>
   );
@@ -1726,7 +1730,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
   ──────────────────────────────────────────────────────────────────────── */
 
   const decksView = (
-    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 20px 60px" }}>
+    <div style={{ maxWidth: 1080, margin: "0 auto", padding: embedded ? "20px 0 60px" : "28px 20px 60px" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em", color: C.text }}>{subject}</h2>
         <span style={{ color: C.dim, fontSize: 13.5 }}>
@@ -1797,7 +1801,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
   ──────────────────────────────────────────────────────────────────────── */
 
   const editorView = editor ? (
-    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 20px 70px" }}>
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: embedded ? "20px 0 70px" : "28px 20px 70px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em" }}>{editor.deckId ? "Edit Deck" : "New Deck"}</h2>
         <span style={{ color: C.dim, fontSize: 13.5 }}>Deck Studio</span>
@@ -2111,7 +2115,7 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
     const card = done ? null : study.queue[study.index];
 
     studyView = (
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: "24px 20px 70px" }}>
+      <div style={{ maxWidth: 980, margin: "0 auto", padding: embedded ? "20px 0 70px" : "24px 20px 70px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
           <button type="button" className="mfc-btn" style={btn("ghost", { padding: "7px 12px" })} onClick={backToDecks}>
             <Icon name="arrowLeft" size={14} />
@@ -2377,8 +2381,8 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
   return (
     <div
       style={{
-        minHeight: "100vh",
-        background: C.bg,
+        minHeight: embedded ? 0 : "100vh",
+        background: embedded ? "transparent" : C.bg,
         color: C.text,
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
         WebkitFontSmoothing: "antialiased",

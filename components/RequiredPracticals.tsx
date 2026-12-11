@@ -9,6 +9,8 @@ import { PRACTICALS_BANK, RequiredPractical, Subject } from "../data/practicalsb
 
 export interface RequiredPracticalsProps {
   onClose?: () => void;
+  /** Inside the app shell: no back button, no full-height page. */
+  embedded?: boolean;
 }
 
 // All app colours come from the theme variables, so this screen follows light, dark, high contrast and warm.
@@ -367,7 +369,7 @@ function PracticalView({ practical }: { practical: RequiredPractical }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        style={{ ...button, position: "fixed", right: 20, bottom: 20, zIndex: 30, display: "flex", alignItems: "center", gap: 10, background: C.panel, borderColor: accent, borderRadius: 14, padding: "10px 16px", boxShadow: "0 8px 24px rgba(0,0,0,.45)" }}
+        className="mrp-fab" style={{ ...button, position: "fixed", right: 20, bottom: 20, zIndex: 30, display: "flex", alignItems: "center", gap: 10, background: C.panel, borderColor: accent, borderRadius: 14, padding: "10px 16px", boxShadow: "0 8px 24px rgba(0,0,0,.45)" }}
       >
         <NotebookIcon accent={accent} />
         Lab Notebook
@@ -377,7 +379,7 @@ function PracticalView({ practical }: { practical: RequiredPractical }) {
   );
 }
 
-export default function RequiredPracticals({ onClose }: RequiredPracticalsProps) {
+export default function RequiredPracticals({ onClose, embedded = false }: RequiredPracticalsProps) {
   const [subject, setSubject] = useState<Subject>("Biology");
   const [number, setNumber] = useState(1);
   const root = useRef<HTMLDivElement>(null);
@@ -389,15 +391,16 @@ export default function RequiredPracticals({ onClose }: RequiredPracticalsProps)
   }, [practical.id]);
 
   return (
-    <div ref={root} className="mrp-root" style={{ height: "100%", overflowY: "auto", background: C.bg, color: C.text, fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif", fontSize: 14, lineHeight: 1.65 }}>
+    <div ref={root} className="mrp-root" style={{ height: embedded ? "auto" : "100%", overflowY: embedded ? "visible" : "auto", background: embedded ? "transparent" : C.bg, color: C.text, fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif", fontSize: 14, lineHeight: 1.65 }}>
       <style>{`
         .mrp-root *{box-sizing:border-box}
         .mrp-root button:focus-visible,.mrp-root a:focus-visible,.mrp-root textarea:focus-visible{outline:2px solid ${ACCENT[subject]};outline-offset:2px}
         .mrp-root .katex-display{overflow-x:auto;overflow-y:hidden}
+        @media (max-width: 767px){ .mrp-fab{ bottom: 88px !important } }
       `}</style>
-      <nav style={{ position: "sticky", top: 0, zIndex: 20, background: C.bg, borderBottom: `1px solid ${C.line}`, padding: "12px 16px" }}>
+      <nav style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: `1px solid ${C.line}`, padding: "12px 16px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <button type="button" style={button} onClick={() => onClose?.()}>← Back to Chat</button>
+          {embedded ? <span /> : <button type="button" style={button} onClick={() => onClose?.()}>← Back to Chat</button>}
           <div style={{ display: "flex", gap: 6 }}>
             {(["Biology", "Chemistry"] as Subject[]).map((s) => (
               <button key={s} type="button" aria-pressed={s === subject} onClick={() => { setSubject(s); setNumber(1); }} style={{ ...button, borderColor: s === subject ? ACCENT[s] : C.line, color: s === subject ? ACCENT[s] : C.mute }}>

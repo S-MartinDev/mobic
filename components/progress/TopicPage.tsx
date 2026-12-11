@@ -47,7 +47,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
       </div>
 
       <div className={`space-y-8 print:hidden ${embedded ? "" : "xl:col-start-2 xl:row-start-2 xl:self-start"}`}>
-      <section aria-labelledby="tp-where" className={`border-y py-5 ${rule}`}>
+      <section aria-labelledby="tp-where" className="rounded-3xl bg-[color:var(--m-surface)] px-5 py-5">
         <h2 id="tp-where" className="text-sm font-semibold text-[color:var(--m-muted)]">
           Where you are
         </h2>
@@ -69,7 +69,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
                 key={r.id}
                 onClick={() => rate(r.id)}
                 aria-pressed={s.rating === r.id}
-                className={`min-h-11 rounded-full border px-4 text-sm font-medium ${s.rating === r.id ? "border-primary bg-primary/10 text-[color:var(--m-heading)]" : "border-[color:var(--m-field)] text-[color:var(--m-muted)] hover:border-primary"}`}
+                className={`min-h-11 rounded-full px-4 text-sm font-medium ${s.rating === r.id ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}
               >
                 {r.label}
               </button>
@@ -101,7 +101,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
                   <p className="text-sm text-[color:var(--m-muted)]">{st.detail}</p>
                 </div>
                 {st.kind === "notes" ? (
-                  <a href="#tp-notes" className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
+                  <a href="#tp-notes" className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
                     Jump to notes
                   </a>
                 ) : (
@@ -137,7 +137,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
           <div className={`border-y py-5 ${rule}`}>
             <p className="font-semibold text-[color:var(--m-heading)]">Notes for this topic are on the way.</p>
             <p className="mt-1 text-[15px] text-[color:var(--m-text)]">In the meantime, the key terms and next steps on this page cover the essentials. You can also ask the tutor to teach it.</p>
-            <button onClick={() => actions.onStep("tutor", topicId)} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
+            <button onClick={() => actions.onStep("tutor", topicId)} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
               Ask the tutor to teach this topic
             </button>
           </div>
@@ -176,11 +176,11 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
                   onChange?.();
                 }}
                 aria-pressed={!!counts[topicId]?.read}
-                className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary"
+                className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95"
               >
                 {counts[topicId]?.read ? "✓ Read" : "Mark as read"}
               </button>
-              <button onClick={() => window.print()} className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
+              <button onClick={() => window.print()} className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
                 Download PDF
               </button>
             </div>

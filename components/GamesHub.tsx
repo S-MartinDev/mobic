@@ -51,13 +51,17 @@ export default function GamesHub({
           <h2 id={`games-h-${gi}`} className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
             {group}
           </h2>
-          <ul className={`border-t ${GAMES.filter((g) => g.group === group).length > 1 ? "xl:grid xl:grid-cols-2 xl:gap-x-12" : ""} ${rule}`}>
+          <ul className={`${group === GAME_GROUPS[0] ? "" : "border-t"} ${GAMES.filter((g) => g.group === group).length > 1 ? "xl:grid xl:grid-cols-2 xl:gap-x-12" : ""} ${rule}`}>
             {GAMES.filter((g) => g.group === group).map((g) => {
               const supported = gameSupports(g, subject);
               const playable = g.status === "available" && supported;
               const stat = statFor(g, subject, tick);
               return (
-                <li key={g.id} className={`flex flex-wrap items-center gap-x-6 gap-y-3 border-b py-5 ${rule}`}>
+                <li
+                  key={g.id}
+                  className={g.id === "daily" ? "flex flex-wrap items-center gap-x-6 gap-y-3 rounded-3xl px-5 py-5 sm:px-6" : `flex flex-wrap items-center gap-x-6 gap-y-3 border-b py-5 ${rule}`}
+                  style={g.id === "daily" ? { background: `color-mix(in srgb, ${info.colour} 13%, var(--m-canvas))` } : undefined}
+                >
                   <div className="min-w-0 flex-1 basis-64">
                     <h3 className="text-lg font-semibold text-[color:var(--m-heading)]">{g.title}</h3>
                     <p className="mt-0.5 text-[15px] leading-relaxed text-[color:var(--m-text)]">{g.blurb}</p>
@@ -67,7 +71,7 @@ export default function GamesHub({
                     </p>
                   </div>
                   {playable ? (
-                    <button onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-lg border border-[color:var(--m-field)] px-5 text-[15px] font-semibold text-[color:var(--m-text)] transition hover:border-primary hover:text-[color:var(--m-accent-text)]"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
+                    <button onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-full bg-[color:var(--m-track)] px-5 text-[15px] font-semibold text-[color:var(--m-heading)] transition hover:brightness-95"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
                       {g.id === "daily" && getDaily(subject) ? "View" : "Play"}
                     </button>
                   ) : (
