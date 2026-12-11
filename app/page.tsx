@@ -35,6 +35,7 @@ import { useSummaries } from "@/components/home/useSummaries";
 import { isContentGame, type ContentGameId } from "@/lib/games";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
+import Onboarding, { MAX_NAME_LENGTH, NAME_KEY, type OnboardingOption } from "@/components/Onboarding";
 import FlashcardsGame from "@/components/FlashcardsGame";
 import RequiredPracticals from "@/components/RequiredPracticals";
 import AppearanceSettings from "@/components/AppearanceSettings";
@@ -1163,6 +1164,58 @@ function CourseSwitcher({
   );
 }
 
+/** Change the name the app greets the student with. */
+function NameSetting({ name, onName }: { name: string; onName: (name: string) => void }) {
+  const [value, setValue] = useState(name);
+  const [saved, setSaved] = useState(false);
+  const cleaned = value.trim().replace(/\s+/g, " ");
+  const changed = cleaned !== name;
+  return (
+    <section aria-labelledby="set-name">
+      <h3 id="set-name" className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">
+        Your name
+      </h3>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onName(cleaned);
+          setValue(cleaned);
+          setSaved(true);
+        }}
+      >
+        <label htmlFor="set-name-input" className="sr-only">
+          Your first name
+        </label>
+        <input
+          id="set-name-input"
+          type="text"
+          value={value}
+          maxLength={MAX_NAME_LENGTH}
+          autoComplete="given-name"
+          spellCheck={false}
+          placeholder="Your first name"
+          onChange={(e) => {
+            setValue(e.target.value);
+            setSaved(false);
+          }}
+          className="min-h-11 min-w-0 flex-1 rounded-xl border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-3 text-[color:var(--m-heading)] outline-none placeholder:text-[color:var(--m-faint)] focus:border-primary"
+        />
+        <button
+          type="submit"
+          disabled={!changed}
+          className="min-h-11 cursor-pointer rounded-full bg-[color:var(--m-track)] px-5 text-sm font-semibold text-[color:var(--m-heading)] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Save name
+        </button>
+      </form>
+      <p role="status" className={saved ? "mt-1.5 text-sm text-[color:var(--m-text)]" : "sr-only"}>
+        {saved ? (cleaned ? `Saved. We'll call you ${cleaned}.` : "Saved. We won't use a name.") : ""}
+      </p>
+    </section>
+  );
+}
+
 function SettingsModal({
   appearance,
   resolved,
@@ -1171,7 +1224,11 @@ function SettingsModal({
   onManageCourses,
   onTour,
   onClose,
+  name,
+  onName,
 }: {
+  name: string;
+  onName: (name: string) => void;
   courses: Course[];
   onManageCourses: () => void;
   onTour: () => void;
@@ -1225,6 +1282,8 @@ function SettingsModal({
         </div>
 
         <div className="space-y-6 overflow-y-auto px-5 py-5">
+          <NameSetting name={name} onName={onName} />
+
           <section aria-labelledby="set-courses">
             <h3 id="set-courses" className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">
               Your courses
@@ -3271,6 +3330,13 @@ export default function Page() {
       )}
       {settingsOpen && (
         <SettingsModal
+          name={studentName}
+          onName={(n) => {
+            setStudentName(n);
+            try {
+              localStorage.setItem(NAME_KEY, n);
+            } catch {}
+          }}
           appearance={appearance}
           resolved={resolved}
           onChange={changeAppearance}
@@ -3304,7 +3370,20 @@ export default function Page() {
           onClose={() => setHistoryOpen(null)}
         />
       )}
-      {showWelcome && <NameWelcomeModal onSave={() => setShowWelcome(false)} />}
+      {showWelcome && (
+        <Onboarding
+          options={SUBJECT_CARDS.map((c) => ({ id: c.id, name: c.name, code: c.code, colour: SUBJECT_THEME[c.id].ring }) as OnboardingOption)}
+          onDone={({ name, courses: chosen }) => {
+            try {
+              localStorage.setItem(NAME_KEY, name);
+            } catch {}
+            setStudentName(name);
+            writeCourses(chosen);
+            changeCourses(chosen);
+            setShowWelcome(false);
+          }}
+        />
+      )}
       {tourOpen && <NameWelcomeModal mode="tour" onSave={() => setTourOpen(false)} />}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-16 z-[60] flex justify-center px-4 print:hidden">
         {deleted && (
