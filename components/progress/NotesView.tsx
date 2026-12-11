@@ -13,7 +13,7 @@ import { useProgress } from "./useProgress";
  * On smaller screens: the tree is the page, and a topic opens on its own page.
  */
 export default function NotesView({ subject, year, onOpenTopic, actions }: { subject: Subject; year: 12 | 13; onOpenTopic: (id: string) => void; actions: ProgressActions }) {
-  const { strengths, units, notes, counts } = useProgress(subject, year);
+  const { strengths, units, notes, counts, refresh } = useProgress(subject, year);
   const wide = useMinWidth(1280);
   const [picked, setPicked] = useState<string | null>(null);
   const written = notes ? strengths.filter((s) => notes[s.topic.id]?.status !== "blank").length : 0;
@@ -46,7 +46,7 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
         <div className="grid grid-cols-[21rem_minmax(0,1fr)] gap-x-10">
           <div className="max-h-[calc(100dvh-14rem)] self-start overflow-y-auto pr-2">{tree}</div>
           <div>
-            <TopicPage key={`${subject}-${current}`} embedded subject={subject} year={year} topicId={current} from="notes" onBack={() => {}} actions={actions} />
+            <TopicPage key={`${subject}-${current}`} embedded subject={subject} year={year} topicId={current} from="notes" onBack={() => {}} actions={actions} onChange={refresh} />
           </div>
         </div>
       ) : (

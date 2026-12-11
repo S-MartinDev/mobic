@@ -17,7 +17,7 @@ const RATINGS: { id: Rating; label: string }[] = [
   { id: "confident", label: "Confident" },
 ];
 
-export default function TopicPage({ subject, year, topicId, from, onBack, actions, embedded = false }: { subject: Subject; year: 12 | 13; topicId: string; from: "progress" | "notes"; onBack: () => void; actions: ProgressActions; embedded?: boolean }) {
+export default function TopicPage({ subject, year, topicId, from, onBack, actions, embedded = false, onChange }: { subject: Subject; year: 12 | 13; topicId: string; from: "progress" | "notes"; onBack: () => void; actions: ProgressActions; embedded?: boolean; onChange?: () => void }) {
   const { strengths, content, notes, terms, refresh, counts } = useProgress(subject, year);
   const noteRef = useRef<HTMLDivElement>(null);
   const topic = getTopic(subject, topicId);
@@ -173,6 +173,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
                 onClick={() => {
                   setNoteRead(subject, topicId, !counts[topicId]?.read);
                   refresh();
+                  onChange?.();
                 }}
                 aria-pressed={!!counts[topicId]?.read}
                 className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary"

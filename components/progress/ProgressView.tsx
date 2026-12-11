@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { clearEvidence } from "@/lib/evidence";
-import { STATE_LABEL, why, type TopicStrength } from "@/lib/strengths";
+import { advice, STATE_LABEL, targetGap, why, type State, type TopicStrength } from "@/lib/strengths";
+import { readTarget, writeTarget } from "@/lib/practice";
 import { stepsFor, type Step } from "@/lib/nextSteps";
 import type { Subject } from "@/types/mobic";
 import { useProgress } from "./useProgress";
@@ -32,7 +33,9 @@ export function StateText({ s }: { s: TopicStrength }) {
   return <span className={`font-semibold ${tone}`}>{STATE_LABEL[s.state]}</span>;
 }
 
-function TopicRow({ s, onOpen, showUnit = false }: { s: TopicStrength; onOpen: (id: string) => void; showUnit?: boolean }) {
+function TopicRow({ s, actions, showUnit = false }: { s: TopicStrength; actions: ProgressActions; showUnit?: boolean }) {
+  const onOpen = actions.onOpenTopic;
+  const help = s.state === "needs" || s.state === "thin" || s.due || s.mismatch === "over";
   // Nothing recorded yet: the name alone. An empty bar plus "Not started" plus "No results yet" says the same thing three times.
   if (s.n === 0)
     return (
@@ -61,11 +64,22 @@ function TopicRow({ s, onOpen, showUnit = false }: { s: TopicStrength; onOpen: (
           <span className="text-xs text-[color:var(--m-muted)]">
             {s.n === 0 ? "No results yet" : `${s.n} ${s.n === 1 ? "result" : "results"}`}
             {s.trend !== null && s.trend !== 0 ? ` · ${s.trend > 0 ? "up" : "down"} ${Math.abs(s.trend)} points lately` : ""}
-            {s.due ? " · due a refresh" : ""}
+            {s.due ? " · worth a refresh" : ""}
             {s.mismatch === "over" ? " · you said confident" : s.mismatch === "under" ? " · you said shaky, but it's going well" : ""}
           </span>
         </span>
       </button>
+      <p className="pb-1 text-sm text-[color:var(--m-muted)]">{advice(s)}</p>
+      {help && (
+        <div className="flex flex-wrap gap-x-4 pb-2">
+          <button onClick={() => actions.onStep("practise", s.topic.id)} aria-label={`Answer questions on ${s.topic.name}`} className="min-h-11 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
+            Answer questions
+          </button>
+          <button onClick={() => onOpen(s.topic.id)} aria-label={`Read the notes on ${s.topic.name}`} className="min-h-11 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
+            Read the notes
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -86,8 +100,13 @@ export default function ProgressView({
   const total = evidence.length;
   const touched = strengths.filter((s) => s.n > 0).length;
   const focus = ranked.filter((s) => s.state !== "strong" || s.due).slice(0, 3);
-  const practised = ranked.filter((t) => t.n > 0);
-  const untouched = strengths.filter((t) => t.n === 0);
+  const [filter, setFilter] = useState<"all" | State | "due">("all");
+  const [target, setTarget] = useState<string | null>(null);
+  useEffect(() => setTarget(readTarget(subject)), [subject]);
+  const keep = (t: TopicStrength) => filter === "all" || (filter === "due" ? t.due : t.state === filter);
+  const practised = ranked.filter((t) => t.n > 0 && keep(t));
+  const untouched = filter === "all" || filter === "none" ? strengths.filter((t) => t.n === 0) : [];
+  const gradeOrder = grade.ready ? grade.order : [];
 
   return (
     <div className="mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl">
@@ -144,6 +163,29 @@ export default function ProgressView({
             </p>
           </div>
         )}
+        <div className="mt-4 border-t border-[color:var(--m-border)] pt-3">
+          <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[color:var(--m-muted)]">
+            Target grade
+            <select
+              value={target ?? ""}
+              onChange={(e) => {
+                const v = e.target.value || null;
+                setTarget(v);
+                writeTarget(subject, v);
+              }}
+              className="min-h-11 rounded-lg border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-2 text-[color:var(--m-text)]"
+            >
+              <option value="">Not set</option>
+              {(grade.ready ? grade.order.filter((g) => g !== "U") : ["A*", "A", "B", "C", "D", "E"]).map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </label>
+          {target && grade.ready && <p className="mt-1 text-sm text-[color:var(--m-text)]">{targetGap(gradeOrder, grade.hi, target)}</p>}
+          {target && !grade.ready && <p className="mt-1 text-xs text-[color:var(--m-muted)]">We&apos;ll compare your estimate with {target} once there are enough marked questions.</p>}
+        </div>
       </section>
 
       {focus.length > 0 && total > 0 && (
@@ -198,16 +240,23 @@ export default function ProgressView({
             ))}
           </div>
         </div>
+        <div role="group" aria-label="Show topics" className="mb-2 flex flex-wrap gap-1.5">
+          {([["all", "All"], ["needs", "Needs work"], ["getting", "Getting there"], ["strong", "Strong"], ["due", "Worth a refresh"], ["none", "Not started"]] as [typeof filter, string][]).map(([k, label]) => (
+            <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filter === k ? "border-primary bg-primary/10 text-[color:var(--m-heading)]" : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-primary"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
         {sort === "weakest" ? (
           <>
             {practised.length > 0 ? (
               <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
                 {practised.map((s) => (
-                  <TopicRow key={s.topic.id} s={s} onOpen={actions.onOpenTopic} showUnit />
+                  <TopicRow key={s.topic.id} s={s} actions={actions} showUnit />
                 ))}
               </ul>
             ) : (
-              <p className={`border-y py-4 text-[15px] text-[color:var(--m-muted)] ${rule}`}>No topics practised yet.</p>
+              <p className={`border-y py-4 text-[15px] text-[color:var(--m-muted)] ${rule}`}>{filter === "all" ? "No topics practised yet." : "No topics match this filter."}</p>
             )}
             {untouched.length > 0 && (
               <details className="mt-3">
@@ -216,7 +265,7 @@ export default function ProgressView({
                 </summary>
                 <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
                   {untouched.map((s) => (
-                    <TopicRow key={s.topic.id} s={s} onOpen={actions.onOpenTopic} showUnit />
+                    <TopicRow key={s.topic.id} s={s} actions={actions} showUnit />
                   ))}
                 </ul>
               </details>
@@ -224,7 +273,7 @@ export default function ProgressView({
           </>
         ) : (
           <div className="space-y-2">
-            {units.map((u) => (
+            {units.filter((u) => u.topics.some(keep)).map((u) => (
               <details key={u.unit} open={u.n > 0 && units.length <= 6} className={`group border-t ${rule}`}>
                 <summary className="flex min-h-12 cursor-pointer flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5">
                   <span className="flex items-baseline gap-2 font-semibold leading-snug text-[color:var(--m-heading)]"><span aria-hidden className="inline-block text-xs text-[color:var(--m-muted)] transition-transform group-open:rotate-90">▶</span>{u.unit}</span>
@@ -234,8 +283,8 @@ export default function ProgressView({
                   </span>
                 </summary>
                 <ul className={`divide-y border-t ${rule} divide-[color:var(--m-border)]`}>
-                  {u.topics.map((s) => (
-                    <TopicRow key={s.topic.id} s={s} onOpen={actions.onOpenTopic} />
+                  {u.topics.filter(keep).map((s) => (
+                    <TopicRow key={s.topic.id} s={s} actions={actions} />
                   ))}
                 </ul>
               </details>

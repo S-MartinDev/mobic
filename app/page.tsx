@@ -2944,7 +2944,7 @@ export default function Page() {
         </NavItem>
       </nav>
 
-      <div className="flex-1 space-y-6 overflow-y-auto border-t border-[color:var(--m-divider)] px-5 py-5">
+      <div tabIndex={0} role="region" aria-label="Recent chats" className="flex-1 space-y-6 overflow-y-auto border-t border-[color:var(--m-divider)] px-5 py-5">
         <div>
           <div className="mb-2 flex items-center justify-between">
             <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>

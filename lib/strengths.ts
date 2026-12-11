@@ -106,7 +106,7 @@ export function predictGrade(subject: Subject, strengths: TopicStrength[], evide
   const at = (p: number) => grades.find(([, min]) => p >= min)?.[0] ?? "U";
   const lo = at(pct - 7);
   const hi = at(pct + 7);
-  return { ready: true as const, pct: Math.round(pct), range: lo === hi ? lo : `${lo} to ${hi}`, provisional: getSubject(subject).boundariesProvisional, n: exam.length };
+  return { ready: true as const, pct: Math.round(pct), lo, hi, order: [...grades.map(([g]) => g), "U"], range: lo === hi ? lo : `${lo} to ${hi}`, provisional: getSubject(subject).boundariesProvisional, n: exam.length };
 }
 
 export interface UnitStrength {
@@ -137,4 +137,25 @@ export function computeUnits(strengths: TopicStrength[], evidence: Evidence[], n
     u.state = u.n === 0 ? "none" : u.pct === null ? "thin" : u.pct < 50 ? "needs" : u.pct < 75 ? "getting" : "strong";
   }
   return out;
+}
+
+/** One short, kind sentence about the distance from the estimate to the student's target grade. */
+export function targetGap(order: string[], hi: string, target: string): string {
+  const a = order.indexOf(hi);
+  const b = order.indexOf(target);
+  if (a < 0 || b < 0) return "";
+  if (a <= b) return `Your estimate already reaches your target of ${target}. Keep it there.`;
+  const n = a - b;
+  return `About ${n} ${n === 1 ? "grade" : "grades"} to go to reach ${target}. The topics below are the quickest way there.`;
+}
+
+/** One line of advice for a topic, in the order a student should try things. */
+export function advice(s: TopicStrength): string {
+  if (s.mismatch === "over") return "You said you feel confident, but your results say otherwise. Read the notes, then try some short questions.";
+  if (s.state === "none") return "Not started. Read the notes, or try a few short questions.";
+  if (s.state === "thin") return "A few more answers will give you a score for this topic.";
+  if (s.state === "needs") return "Read the notes, then try some short questions to build up your score.";
+  if (s.due) return "Worth a refresh: it's been a while since you practised this.";
+  if (s.state === "getting") return "Mix in medium and extended questions to push this up.";
+  return "Looking strong. Keep it fresh with the occasional question.";
 }
