@@ -341,7 +341,6 @@ function PracticalView({ practical }: { practical: RequiredPractical }) {
   const accent = ACCENT[practical.subject];
   const [open, setOpen] = useState(false);
   const close = React.useCallback(() => setOpen(false), []);
-  const grid: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 16 };
   const { variables: v } = practical;
 
   return (
@@ -355,11 +354,27 @@ function PracticalView({ practical }: { practical: RequiredPractical }) {
         <h2 style={{ ...heading, color: accent }}>Summary</h2>
         <p style={{ margin: 0 }}><Rich text={practical.summary} /></p>
       </section>
-      <div style={grid}>
-        <Section title="Independent variable" accent={accent} items={v.independent} />
-        <Section title="Dependent variable" accent={accent} items={v.dependent} />
-        <Section title="Control variables" accent={accent} items={v.control} />
-      </div>
+      <section style={card} aria-labelledby="mrp-vars">
+        <h2 id="mrp-vars" style={{ ...heading, color: accent }}>Variables</h2>
+        <dl style={{ margin: 0 }}>
+          {([["Independent variable", v.independent], ["Dependent variable", v.dependent], ["Control variables", v.control]] as [string, string[]][])
+            .filter(([, items]) => items.length)
+            .map(([label, items], i) => (
+              <div key={label} style={{ display: "grid", gridTemplateColumns: "minmax(0, 11rem) minmax(0, 1fr)", gap: "4px 24px", padding: "14px 0", borderTop: i ? "1px solid var(--m-border)" : "none" }} className="mrp-var">
+                <dt style={{ fontWeight: 700, color: "var(--m-heading)" }}>{label}</dt>
+                <dd style={{ margin: 0 }}>
+                  <ul style={{ ...list, gap: 4 }}>
+                    {items.map((item, j) => (
+                      <li key={j} style={{ overflowWrap: "anywhere" }}>
+                        <Rich text={item} />
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            ))}
+        </dl>
+      </section>
       <Section title="Key reagents" accent={accent} items={practical.reagents} />
       <Section title="Key observations" accent={accent} items={practical.observations} />
       <Section title="Apparatus" accent={accent} items={practical.apparatus} />
@@ -410,6 +425,7 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
         .mrp-root button:focus-visible,.mrp-root a:focus-visible,.mrp-root textarea:focus-visible{outline:2px solid ${ACCENT[subject]};outline-offset:2px}
         .mrp-root .katex-display{overflow-x:auto;overflow-y:hidden}
         @media (max-width: 767px){ .mrp-fab{ bottom: 88px !important } }
+        @media (max-width: 640px){ .mrp-var{ grid-template-columns: minmax(0, 1fr) !important } }
       `}</style>
       <nav style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: "none", padding: "8px 0 4px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
