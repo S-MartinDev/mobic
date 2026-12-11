@@ -46,5 +46,29 @@
    "The destination uses the sequence numbers to reassemble the data",
    "Any missing packets are requested again"
   ]
+ },
+ {
+  "id": "ocr-computer-science-seq-5",
+  "title": "Dijkstra's shortest path algorithm",
+  "steps": [
+   "Set the start node's distance to 0 and every other node's to infinity",
+   "Mark all nodes as unvisited",
+   "Choose the unvisited node with the smallest distance",
+   "Update the distance to each neighbour if the route through this node is shorter",
+   "Mark the current node as visited",
+   "Repeat until every node is visited or the target is reached"
+  ]
+ },
+ {
+  "id": "ocr-computer-science-seq-6",
+  "title": "Merge sort",
+  "steps": [
+   "If the list has one item, it is already sorted",
+   "Split the list into two halves",
+   "Sort each half by applying the same method",
+   "Compare the first items of the two sorted halves",
+   "Move the smaller item to the new list",
+   "Repeat until both halves are empty"
+  ]
  }
 ]

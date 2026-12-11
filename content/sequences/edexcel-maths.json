@@ -43,5 +43,28 @@
    "Compare it with the significance level",
    "Write a conclusion in the context of the question"
   ]
+ },
+ {
+  "id": "edexcel-maths-seq-5",
+  "title": "Integration by substitution",
+  "steps": [
+   "Choose a substitution u = g(x)",
+   "Differentiate to find du in terms of dx",
+   "Rewrite the whole integral in terms of u",
+   "Integrate with respect to u",
+   "Substitute back to give the answer in terms of x"
+  ]
+ },
+ {
+  "id": "edexcel-maths-seq-6",
+  "title": "Solving a trigonometric equation in a given range",
+  "steps": [
+   "Use an identity to get one trigonometric function if needed",
+   "Rearrange to make the function the subject",
+   "Use the inverse function to find the principal value",
+   "Use the symmetry of the graph to find other solutions in one cycle",
+   "Add or subtract full cycles to cover the whole range",
+   "Check that every answer lies in the given range"
+  ]
  }
 ]

@@ -118,5 +118,85 @@
  {
   "term": "Polymorphism",
   "definition": "The ability of objects of different classes to respond to the same method call in different ways."
+ },
+ {
+  "term": "Variable",
+  "definition": "A named memory location whose value can change while a program runs."
+ },
+ {
+  "term": "Constant",
+  "definition": "A named value that cannot change while the program runs."
+ },
+ {
+  "term": "Iteration",
+  "definition": "Repeating a set of instructions, using a loop."
+ },
+ {
+  "term": "Selection",
+  "definition": "Choosing which instructions to run based on a condition."
+ },
+ {
+  "term": "Array",
+  "definition": "A fixed-size data structure holding items of the same type, accessed by an index."
+ },
+ {
+  "term": "Tree",
+  "definition": "A hierarchical data structure of nodes connected by edges, with one root."
+ },
+ {
+  "term": "Graph",
+  "definition": "A data structure of nodes joined by edges."
+ },
+ {
+  "term": "Hash table",
+  "definition": "A data structure that stores items at positions found by applying a hash function to the key."
+ },
+ {
+  "term": "Merge sort",
+  "definition": "A divide and conquer sort that splits a list into halves, sorts each half and merges them."
+ },
+ {
+  "term": "Dijkstra's algorithm",
+  "definition": "An algorithm that finds the shortest path from one node to every other node in a weighted graph."
+ },
+ {
+  "term": "Pipelining",
+  "definition": "Starting the next instruction before the previous one has finished by overlapping the fetch, decode and execute stages."
+ },
+ {
+  "term": "Von Neumann architecture",
+  "definition": "A design in which instructions and data share the same memory and bus."
+ },
+ {
+  "term": "Virtual memory",
+  "definition": "Using part of secondary storage as an extension of RAM."
+ },
+ {
+  "term": "Two's complement",
+  "definition": "A way of representing negative binary numbers by inverting the bits and adding one."
+ },
+ {
+  "term": "Floating point",
+  "definition": "A way of storing real numbers using a mantissa and an exponent."
+ },
+ {
+  "term": "Unicode",
+  "definition": "A character set that gives a code to characters from nearly all the world's writing systems."
+ },
+ {
+  "term": "Lossy compression",
+  "definition": "Reducing file size by permanently removing some of the data."
+ },
+ {
+  "term": "Lossless compression",
+  "definition": "Reducing file size without losing any of the original data."
+ },
+ {
+  "term": "Domain name system",
+  "definition": "A service that translates website names into IP addresses."
+ },
+ {
+  "term": "Phishing",
+  "definition": "Fake messages designed to trick people into revealing personal information."
  }
 ]

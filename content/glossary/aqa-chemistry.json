@@ -118,5 +118,85 @@
  {
   "term": "Transition metal",
   "definition": "A d-block element that forms at least one ion with a partially filled d sub-shell."
+ },
+ {
+  "term": "Avogadro constant",
+  "definition": "The number of particles in one mole, 6.02 x 10^23 per mole."
+ },
+ {
+  "term": "Empirical formula",
+  "definition": "The simplest whole-number ratio of atoms of each element in a compound."
+ },
+ {
+  "term": "Molecular formula",
+  "definition": "The actual number of atoms of each element in one molecule."
+ },
+ {
+  "term": "Percentage yield",
+  "definition": "The actual amount of product as a percentage of the theoretical maximum amount."
+ },
+ {
+  "term": "Atom economy",
+  "definition": "The relative formula mass of the desired product as a percentage of the total relative formula mass of all products."
+ },
+ {
+  "term": "Ionisation energy",
+  "definition": "The energy needed to remove one electron from each atom in one mole of gaseous atoms."
+ },
+ {
+  "term": "Metallic bonding",
+  "definition": "The attraction between positive metal ions and delocalised electrons."
+ },
+ {
+  "term": "Van der Waals forces",
+  "definition": "Weak forces between molecules caused by temporary and induced dipoles."
+ },
+ {
+  "term": "Hydrogen bonding",
+  "definition": "A strong intermolecular force between a hydrogen atom bonded to nitrogen, oxygen or fluorine and a lone pair on another such atom."
+ },
+ {
+  "term": "Lone pair",
+  "definition": "A pair of electrons in the outer shell that is not involved in bonding."
+ },
+ {
+  "term": "Co-ordinate bond",
+  "definition": "A covalent bond in which both shared electrons come from the same atom."
+ },
+ {
+  "term": "Entropy",
+  "definition": "A measure of the disorder of a system, or the number of ways energy can be distributed."
+ },
+ {
+  "term": "Equilibrium constant",
+  "definition": "The ratio of product concentrations to reactant concentrations, each raised to the power of its coefficient, at equilibrium."
+ },
+ {
+  "term": "Strong acid",
+  "definition": "An acid that completely dissociates in aqueous solution."
+ },
+ {
+  "term": "Standard electrode potential",
+  "definition": "The voltage of a half-cell compared with the standard hydrogen electrode under standard conditions."
+ },
+ {
+  "term": "Cracking",
+  "definition": "Breaking long-chain alkanes into shorter, more useful alkanes and alkenes."
+ },
+ {
+  "term": "Esterification",
+  "definition": "The reaction of an alcohol with a carboxylic acid to form an ester and water."
+ },
+ {
+  "term": "Condensation polymerisation",
+  "definition": "Monomers joining together with the loss of a small molecule, such as water, each time a bond forms."
+ },
+ {
+  "term": "Optical isomers",
+  "definition": "Stereoisomers that are non-superimposable mirror images of each other."
+ },
+ {
+  "term": "Racemic mixture",
+  "definition": "An equimolar mixture of two enantiomers, which does not rotate plane-polarised light."
  }
 ]

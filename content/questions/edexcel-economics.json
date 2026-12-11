@@ -342,5 +342,118 @@
    "**Level 1 (1-2 marks)**: Isolated knowledge or description with little or no analysis.",
    "Indicative content: trade, FDI, technology transfer, employment and incomes, access to markets; **against**: inequality, exploitation, over-specialisation and volatile commodity prices, environmental costs, loss of local industries; depends on **institutions** and the country; **judgement** on net benefit."
   ]
+ },
+ {
+  "id": "econ-25",
+  "subject": "economics",
+  "year": 12,
+  "topic": "Theme 1: Introduction to markets and market failure",
+  "marks": 2,
+  "question": "Define a normal good. [2 marks]",
+  "modelAnswer": "A good for which demand rises when consumers' incomes rise.",
+  "markScheme": [
+   "A good for which **demand rises** (1).",
+   "When **income rises** (1)."
+  ]
+ },
+ {
+  "id": "econ-26",
+  "subject": "economics",
+  "year": 12,
+  "topic": "Theme 1: Introduction to markets and market failure",
+  "marks": 4,
+  "question": "Explain how a maximum price set below the equilibrium price can cause a shortage. [4 marks]",
+  "modelAnswer": "A price below equilibrium encourages consumers to demand more while producers supply less, so quantity demanded exceeds quantity supplied.",
+  "markScheme": [
+   "The maximum price is set **below equilibrium** (1).",
+   "**Quantity demanded extends** because the good is cheaper (1).",
+   "**Quantity supplied contracts** because producers earn less (1).",
+   "**Excess demand** so a shortage exists (1)."
+  ]
+ },
+ {
+  "id": "econ-27",
+  "subject": "economics",
+  "year": 12,
+  "topic": "Theme 2: The UK economy, performance and policies",
+  "marks": 2,
+  "question": "State two possible causes of cost-push inflation. [2 marks]",
+  "modelAnswer": "Any two from: rising wages, rising raw material or energy prices, higher import prices from a falling exchange rate, higher indirect taxes.",
+  "markScheme": [
+   "One cause, e.g. rising **wages** / **raw material or oil prices** / **import prices** / **indirect taxes** (1).",
+   "A second different cause (1)."
+  ]
+ },
+ {
+  "id": "econ-28",
+  "subject": "economics",
+  "year": 12,
+  "topic": "Theme 2: The UK economy, performance and policies",
+  "marks": 4,
+  "question": "Explain one way a rise in the interest rate could reduce inflation. [4 marks]",
+  "modelAnswer": "A higher interest rate makes borrowing dearer and saving more rewarding, so consumption and investment fall. Aggregate demand falls, which reduces demand-pull pressure on prices.",
+  "markScheme": [
+   "Interest rate **rises** (1).",
+   "**Borrowing becomes more expensive** / saving more attractive, so consumption and investment fall (1).",
+   "**Aggregate demand falls** (1).",
+   "Less **demand-pull pressure**, so the rate of inflation falls (1)."
+  ]
+ },
+ {
+  "id": "econ-29",
+  "subject": "economics",
+  "year": 13,
+  "topic": "Theme 3: Business behaviour and the labour market",
+  "marks": 3,
+  "question": "Explain what is meant by economies of scale and give one example. [3 marks]",
+  "modelAnswer": "Economies of scale are falling long-run average costs as output increases. For example, a large firm can buy raw materials in bulk at a lower price per unit.",
+  "markScheme": [
+   "**Falling long-run average costs** as output rises (1).",
+   "One valid example, such as **bulk-buying**, **technical**, **financial** or **marketing** economies (1).",
+   "Explains how the example lowers the cost per unit (1)."
+  ]
+ },
+ {
+  "id": "econ-30",
+  "subject": "economics",
+  "year": 13,
+  "topic": "Theme 3: Business behaviour and the labour market",
+  "marks": 4,
+  "question": "Explain one reason why a monopoly may charge a higher price than a firm in a competitive market. [4 marks]",
+  "modelAnswer": "A monopoly is a price maker protected by barriers to entry. It can restrict output to the level where marginal cost equals marginal revenue and charge the higher price on its demand curve, without competitors undercutting it.",
+  "markScheme": [
+   "A monopoly has **market power** and is a price maker (1).",
+   "**Barriers to entry** stop competitors undercutting it (1).",
+   "It can **restrict output** to where MC = MR (1).",
+   "And charge the **higher price** shown on the average revenue curve (1)."
+  ]
+ },
+ {
+  "id": "econ-31",
+  "subject": "economics",
+  "year": 13,
+  "topic": "Theme 4: A global perspective",
+  "marks": 2,
+  "question": "Define comparative advantage. [2 marks]",
+  "modelAnswer": "The ability of a country to produce a good at a lower opportunity cost than another country.",
+  "markScheme": [
+   "Ability to produce a good at a **lower opportunity cost** (1).",
+   "**Than another country / producer** (1)."
+  ]
+ },
+ {
+  "id": "econ-32",
+  "subject": "economics",
+  "year": 13,
+  "topic": "Theme 4: A global perspective",
+  "marks": 4,
+  "question": "Explain two effects of a fall in the value of the pound on UK exports. [4 marks]",
+  "modelAnswer": "Exports become cheaper in foreign currency, so the quantity demanded rises. If demand for exports is price elastic, total export revenue rises, which improves the current account.",
+  "markScheme": [
+   "Effect 1: UK exports become **cheaper in foreign currency** (1).",
+   "So the **quantity of exports demanded rises** (1).",
+   "Effect 2: export revenue **rises if demand is price elastic** (1).",
+   "Which **improves the current account** / raises aggregate demand (1)."
+  ]
  }
 ]

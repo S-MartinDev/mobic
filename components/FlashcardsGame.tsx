@@ -4,6 +4,7 @@ import { toSpeakable } from "@/lib/speech";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import katex from "katex";
 import "katex/contrib/mhchem";
+import "katex/dist/katex.min.css"; // bundled with the app: no third-party CDN request
 
 /* ────────────────────────────────────────────────────────────────────────────
    Types
@@ -1338,17 +1339,6 @@ export function FlashcardsGame({ onClose }: FlashcardsGameProps) {
   const exitingRef = useRef<"mastered" | "review" | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const explainToken = useRef(0);
-
-  /* KaTeX stylesheet */
-  useEffect(() => {
-    const id = "mfc-katex-css";
-    if (document.getElementById(id)) return;
-    const l = document.createElement("link");
-    l.id = id;
-    l.rel = "stylesheet";
-    l.href = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
-    document.head.appendChild(l);
-  }, []);
 
   /* Load + seed */
   useEffect(() => {

@@ -118,5 +118,85 @@
  {
   "term": "Magnetic flux density",
   "definition": "The force per unit current per unit length on a conductor placed perpendicular to a magnetic field."
+ },
+ {
+  "term": "Terminal velocity",
+  "definition": "The constant speed reached when the resultant force on a falling object is zero."
+ },
+ {
+  "term": "Centripetal force",
+  "definition": "The resultant force towards the centre of a circle that keeps an object in circular motion."
+ },
+ {
+  "term": "Moment",
+  "definition": "The turning effect of a force, equal to the force times the perpendicular distance from the pivot."
+ },
+ {
+  "term": "Conservation of momentum",
+  "definition": "In a closed system, the total momentum before a collision equals the total momentum after it."
+ },
+ {
+  "term": "Gravitational potential energy",
+  "definition": "The energy an object has because of its position in a gravitational field."
+ },
+ {
+  "term": "Elastic limit",
+  "definition": "The point beyond which a material no longer returns to its original length when the force is removed."
+ },
+ {
+  "term": "Kirchhoff's first law",
+  "definition": "The total current entering a junction equals the total current leaving it."
+ },
+ {
+  "term": "Kirchhoff's second law",
+  "definition": "In a closed loop, the sum of the emfs equals the sum of the potential differences."
+ },
+ {
+  "term": "Polarisation",
+  "definition": "When the oscillations of a transverse wave are restricted to a single plane."
+ },
+ {
+  "term": "Refractive index",
+  "definition": "The ratio of the speed of light in a vacuum to its speed in the material."
+ },
+ {
+  "term": "Critical angle",
+  "definition": "The angle of incidence beyond which light is totally internally reflected."
+ },
+ {
+  "term": "Path difference",
+  "definition": "The difference in distance travelled by two waves to reach the same point."
+ },
+ {
+  "term": "Nuclear fission",
+  "definition": "The splitting of a large unstable nucleus into two smaller nuclei."
+ },
+ {
+  "term": "Nuclear fusion",
+  "definition": "The joining of two light nuclei to form a heavier nucleus."
+ },
+ {
+  "term": "Specific heat capacity",
+  "definition": "The energy needed to raise the temperature of 1 kg of a substance by 1 kelvin."
+ },
+ {
+  "term": "Ideal gas",
+  "definition": "A gas that obeys the gas laws at all temperatures and pressures, with no forces between its molecules."
+ },
+ {
+  "term": "Doppler effect",
+  "definition": "The change in observed frequency when a source and an observer move relative to each other."
+ },
+ {
+  "term": "Electric field strength",
+  "definition": "The force per unit positive charge at a point in an electric field."
+ },
+ {
+  "term": "Time constant",
+  "definition": "The time for the charge on a discharging capacitor to fall to 37% of its initial value."
+ },
+ {
+  "term": "Lenz's law",
+  "definition": "The direction of an induced emf is such that it opposes the change that produced it."
  }
 ]

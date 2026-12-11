@@ -48,5 +48,28 @@
    "Potassium ions leave and the membrane repolarises",
    "The sodium-potassium pump restores the resting potential"
   ]
+ },
+ {
+  "id": "aqa-biology-seq-5",
+  "title": "The polymerase chain reaction (PCR)",
+  "steps": [
+   "Heat the DNA to about 95 degrees Celsius so the strands separate",
+   "Cool to about 55 degrees so primers anneal to the single strands",
+   "Heat to about 72 degrees so Taq polymerase extends the primers",
+   "Each cycle doubles the number of DNA copies",
+   "Repeat the cycle many times"
+  ]
+ },
+ {
+  "id": "aqa-biology-seq-6",
+  "title": "Stages of aerobic respiration",
+  "steps": [
+   "Glycolysis: glucose is split into pyruvate in the cytoplasm",
+   "Pyruvate enters the mitochondrial matrix",
+   "The link reaction: pyruvate becomes acetyl coenzyme A",
+   "The Krebs cycle releases carbon dioxide and produces reduced coenzymes",
+   "Oxidative phosphorylation: electrons pass down the electron transport chain",
+   "Oxygen is the final electron acceptor, forming water, and ATP is made"
+  ]
  }
 ]

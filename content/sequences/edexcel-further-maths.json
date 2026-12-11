@@ -45,5 +45,30 @@
    "Simplify to show it matches the formula with n replaced by k + 1",
    "State the conclusion: true for all positive integers n"
   ]
+ },
+ {
+  "id": "edexcel-further-maths-seq-5",
+  "title": "Solving a second-order differential equation",
+  "steps": [
+   "Write down the auxiliary equation",
+   "Solve it to find the roots",
+   "Write the complementary function using the type of roots",
+   "Choose a trial form for the particular integral",
+   "Substitute it into the equation to find its coefficients",
+   "Add the complementary function and particular integral",
+   "Apply the initial conditions to find the constants"
+  ]
+ },
+ {
+  "id": "edexcel-further-maths-seq-6",
+  "title": "Using the Newton-Raphson method",
+  "steps": [
+   "Write the equation in the form f(x) = 0",
+   "Differentiate to find f dash of x",
+   "Choose a starting value close to the root",
+   "Calculate the next estimate as x minus f(x) over f dash of x",
+   "Repeat with the new estimate",
+   "Stop when successive values agree to the accuracy needed"
+  ]
  }
 ]

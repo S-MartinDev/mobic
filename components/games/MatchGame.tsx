@@ -107,7 +107,7 @@ export default function MatchGame({ subject, courseName, onClose }: GameProps) {
             </span>
             <span className="text-lg font-semibold tabular-nums text-[color:var(--m-heading)]">{elapsed.toFixed(1)}s</span>
           </div>
-          <div role="group" aria-label="Terms and definitions" className="mt-2 grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:grid-cols-3">
+          <div role="group" aria-label="Terms and definitions" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {tiles.map((t) => {
               const isMatched = matched.includes(t.pair);
               const isSel = sel === t.id;
@@ -118,7 +118,7 @@ export default function MatchGame({ subject, courseName, onClose }: GameProps) {
                   onClick={() => click(t)}
                   aria-pressed={isSel}
                   disabled={isMatched}
-                  className={`min-h-[5.5rem] rounded-lg border-2 p-3 text-left text-[15px] leading-snug transition ${
+                  className={`min-h-[5.5rem] rounded-lg border-2 p-2.5 text-left text-[13.5px] leading-snug sm:p-3 sm:text-[15px] transition ${
                     isMatched
                       ? "border-transparent bg-[color:var(--m-box)] text-[color:var(--m-muted)] line-through opacity-60"
                       : isWrong

@@ -355,5 +355,121 @@
    "M1: Correct multiplication $\\begin{pmatrix}3&-1\\\\-5&2\\end{pmatrix}\\begin{pmatrix}7\\\\18\\end{pmatrix}$.",
    "A1: $x=3$, $y=1$."
   ]
+ },
+ {
+  "id": "fm-25",
+  "subject": "furthermaths",
+  "year": 12,
+  "topic": "Complex numbers",
+  "marks": 3,
+  "question": "Given $z = 3 + 4i$, find $|z|$ and $\\arg z$, giving the argument in radians to 2 decimal places. [3 marks]",
+  "modelAnswer": "$|z| = \\sqrt{3^2 + 4^2} = 5$ and $\\arg z = \\tan^{-1}(4/3) = 0.93$.",
+  "markScheme": [
+   "$|z| = 5$ (1).",
+   "Use $\\arg z = \\tan^{-1}(4/3)$ (1).",
+   "$\\arg z = 0.93$ (1)."
+  ]
+ },
+ {
+  "id": "fm-26",
+  "subject": "furthermaths",
+  "year": 12,
+  "topic": "Matrices and transformations",
+  "marks": 3,
+  "question": "Find the inverse of the matrix $\\begin{pmatrix}2 & 1\\\\ 5 & 3\\end{pmatrix}$. [3 marks]",
+  "modelAnswer": "The determinant is $2 \\times 3 - 1 \\times 5 = 1$, so the inverse is $\\begin{pmatrix}3 & -1\\\\ -5 & 2\\end{pmatrix}$.",
+  "markScheme": [
+   "Determinant $= 1$ (1).",
+   "Swap the leading diagonal entries and change the signs of the others (1).",
+   "$\\begin{pmatrix}3 & -1\\\\ -5 & 2\\end{pmatrix}$ (1)."
+  ]
+ },
+ {
+  "id": "fm-27",
+  "subject": "furthermaths",
+  "year": 12,
+  "topic": "Matrices and transformations",
+  "marks": 4,
+  "question": "Find the eigenvalues of $\\begin{pmatrix}4 & 1\\\\ 2 & 3\\end{pmatrix}$. [4 marks]",
+  "modelAnswer": "$\\det(A - \\lambda I) = (4 - \\lambda)(3 - \\lambda) - 2 = \\lambda^2 - 7\\lambda + 10 = 0$, so $\\lambda = 2$ or $\\lambda = 5$.",
+  "markScheme": [
+   "Form $\\det(A - \\lambda I) = 0$ (1).",
+   "$(4 - \\lambda)(3 - \\lambda) - 2 = 0$ (1).",
+   "$\\lambda^2 - 7\\lambda + 10 = 0$ (1).",
+   "$\\lambda = 2$ and $\\lambda = 5$ (1)."
+  ]
+ },
+ {
+  "id": "fm-28",
+  "subject": "furthermaths",
+  "year": 13,
+  "topic": "Proof and series",
+  "marks": 4,
+  "question": "Prove by induction that $\\sum_{r=1}^{n} r = \\tfrac{1}{2}n(n+1)$ for all positive integers $n$. [4 marks]",
+  "modelAnswer": "For $n = 1$ both sides equal $1$. Assume it is true for $n = k$. Then $\\sum_{r=1}^{k+1} r = \\tfrac{1}{2}k(k+1) + (k+1) = \\tfrac{1}{2}(k+1)(k+2)$, which is the formula with $n = k+1$. So it is true for all positive integers by induction.",
+  "markScheme": [
+   "**Base case**: $n = 1$ gives $1$ on both sides (1).",
+   "**Assume** true for $n = k$ (1).",
+   "Add the $(k+1)$th term and simplify to $\\tfrac{1}{2}(k+1)(k+2)$ (1).",
+   "**Conclusion**: true for $n = k+1$, so true for all positive integers $n$ by induction (1)."
+  ]
+ },
+ {
+  "id": "fm-29",
+  "subject": "furthermaths",
+  "year": 13,
+  "topic": "Calculus and hyperbolic functions",
+  "marks": 3,
+  "question": "Evaluate $\\int_0^{\\infty} e^{-2x}\\,dx$. [3 marks]",
+  "modelAnswer": "$\\int_0^{t} e^{-2x}dx = \\tfrac{1}{2}(1 - e^{-2t})$, which tends to $\\tfrac{1}{2}$ as $t \\to \\infty$.",
+  "markScheme": [
+   "Write as $\\lim_{t \\to \\infty}\\int_0^t e^{-2x}\\,dx$ (1).",
+   "Integrate: $\\left[-\\tfrac{1}{2}e^{-2x}\\right]_0^t$ (1).",
+   "Limit is $\\tfrac{1}{2}$ (1)."
+  ]
+ },
+ {
+  "id": "fm-30",
+  "subject": "furthermaths",
+  "year": 13,
+  "topic": "Differential equations",
+  "marks": 4,
+  "question": "Solve $\\dfrac{dy}{dx} + 2y = e^{-x}$, giving $y$ in terms of $x$. [4 marks]",
+  "modelAnswer": "The integrating factor is $e^{2x}$, so $\\dfrac{d}{dx}(ye^{2x}) = e^{x}$. Integrating, $ye^{2x} = e^{x} + C$, so $y = e^{-x} + Ce^{-2x}$.",
+  "markScheme": [
+   "Integrating factor $e^{2x}$ (1).",
+   "$\\dfrac{d}{dx}(ye^{2x}) = e^{x}$ (1).",
+   "$ye^{2x} = e^{x} + C$ (1).",
+   "$y = e^{-x} + Ce^{-2x}$ (1)."
+  ]
+ },
+ {
+  "id": "fm-31",
+  "subject": "furthermaths",
+  "year": 13,
+  "topic": "Further algebra and vectors",
+  "marks": 3,
+  "question": "Find the angle between the vectors $\\mathbf{a} = \\begin{pmatrix}1\\\\2\\\\2\\end{pmatrix}$ and $\\mathbf{b} = \\begin{pmatrix}2\\\\-1\\\\2\\end{pmatrix}$, to 1 decimal place. [3 marks]",
+  "modelAnswer": "$\\mathbf{a}\\cdot\\mathbf{b} = 4$ and $|\\mathbf{a}| = |\\mathbf{b}| = 3$, so $\\cos\\theta = 4/9$ and $\\theta = 63.6^\\circ$.",
+  "markScheme": [
+   "$\\mathbf{a}\\cdot\\mathbf{b} = 4$ and $|\\mathbf{a}| = |\\mathbf{b}| = 3$ (1).",
+   "$\\cos\\theta = \\dfrac{4}{9}$ (1).",
+   "$\\theta = 63.6^\\circ$ (1)."
+  ]
+ },
+ {
+  "id": "fm-32",
+  "subject": "furthermaths",
+  "year": 13,
+  "topic": "Complex numbers",
+  "marks": 4,
+  "question": "Use de Moivre's theorem to show that $\\cos 3\\theta = 4\\cos^3\\theta - 3\\cos\\theta$. [4 marks]",
+  "modelAnswer": "$(\\cos\\theta + i\\sin\\theta)^3$ has real part $\\cos^3\\theta - 3\\cos\\theta\\sin^2\\theta$. Replacing $\\sin^2\\theta$ by $1 - \\cos^2\\theta$ gives $4\\cos^3\\theta - 3\\cos\\theta$, and by de Moivre this real part is $\\cos 3\\theta$.",
+  "markScheme": [
+   "$\\cos 3\\theta + i\\sin 3\\theta = (\\cos\\theta + i\\sin\\theta)^3$ (1).",
+   "Expand the cube using the binomial theorem (1).",
+   "Equate real parts: $\\cos 3\\theta = \\cos^3\\theta - 3\\cos\\theta\\sin^2\\theta$ (1).",
+   "Use $\\sin^2\\theta = 1 - \\cos^2\\theta$ to reach $4\\cos^3\\theta - 3\\cos\\theta$ (1)."
+  ]
  }
 ]

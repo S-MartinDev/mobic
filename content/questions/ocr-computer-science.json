@@ -337,5 +337,111 @@
    "The two parts joined by $\\lor$ (OR): $Q=(A\\land B)\\lor\\lnot C$ (1).",
    "(b) $Q=0$ (1)."
   ]
+ },
+ {
+  "id": "cs-25",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.4 Data types, data structures and algorithms",
+  "marks": 3,
+  "question": "Describe how a binary search finds an item in a sorted list. [3 marks]",
+  "modelAnswer": "Compare the middle item with the target. If it matches, stop. Otherwise discard the half that cannot contain the target and repeat on the remaining half until the item is found or no items remain.",
+  "markScheme": [
+   "Compare the **middle item** with the target (1).",
+   "**Discard half** of the list that cannot contain the target (1).",
+   "**Repeat** on the remaining half until found or the list is empty (1)."
+  ]
+ },
+ {
+  "id": "cs-26",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.4 Data types, data structures and algorithms",
+  "marks": 2,
+  "question": "Convert the denary number 45 into 8-bit binary. [2 marks]",
+  "modelAnswer": "45 = 32 + 8 + 4 + 1, which is 00101101.",
+  "markScheme": [
+   "Correct method, such as repeated division by 2 or place values 32 + 8 + 4 + 1 (1).",
+   "**00101101** (1)."
+  ]
+ },
+ {
+  "id": "cs-27",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.1 Processors, input, output and storage",
+  "marks": 2,
+  "question": "Explain the purpose of cache memory in a CPU. [2 marks]",
+  "modelAnswer": "Cache stores frequently or recently used data and instructions close to the CPU. It is faster to access than RAM, so the CPU spends less time waiting.",
+  "markScheme": [
+   "Stores **frequently / recently used** data or instructions (1).",
+   "It is **faster than RAM**, so the processor waits less (1)."
+  ]
+ },
+ {
+  "id": "cs-28",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.3 Exchanging data",
+  "marks": 1,
+  "question": "State what is meant by a network protocol. [1 mark]",
+  "modelAnswer": "A set of rules that governs how devices communicate.",
+  "markScheme": [
+   "A **set of rules** for how devices communicate / transmit data (1)."
+  ]
+ },
+ {
+  "id": "cs-29",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.2 Problem solving and programming",
+  "marks": 2,
+  "question": "Explain the difference between a local variable and a global variable. [2 marks]",
+  "modelAnswer": "A local variable is declared inside a subroutine and can only be used there. A global variable is declared outside subroutines and can be used anywhere in the program.",
+  "markScheme": [
+   "**Local**: can only be accessed within the subroutine where it is declared (1).",
+   "**Global**: can be accessed from anywhere in the program (1)."
+  ]
+ },
+ {
+  "id": "cs-30",
+  "subject": "computerscience",
+  "year": 13,
+  "topic": "2.3 Algorithms",
+  "marks": 3,
+  "question": "Describe how a bubble sort works. [3 marks]",
+  "modelAnswer": "Compare each pair of adjacent items and swap them if they are in the wrong order. Repeat passes through the list until a complete pass makes no swaps.",
+  "markScheme": [
+   "Compare **adjacent** items (1).",
+   "**Swap** them if they are in the wrong order (1).",
+   "**Repeat passes** until no swaps are made (1)."
+  ]
+ },
+ {
+  "id": "cs-31",
+  "subject": "computerscience",
+  "year": 13,
+  "topic": "1.4 Data types, data structures and algorithms",
+  "marks": 3,
+  "question": "Explain why looking up an item in a hash table is usually faster than a linear search. [3 marks]",
+  "modelAnswer": "A hash function turns the key directly into a position, so the item can be found without checking each item in turn. On average the time taken does not grow with the number of items.",
+  "markScheme": [
+   "A **hash function** is applied to the key to give its position (1).",
+   "The item is found **directly** without searching through the other items (1).",
+   "Time taken is (on average) **constant**, not proportional to the list size (1)."
+  ]
+ },
+ {
+  "id": "cs-32",
+  "subject": "computerscience",
+  "year": 13,
+  "topic": "1.3 Exchanging data",
+  "marks": 2,
+  "question": "Give two reasons why a database designer would normalise a database. [2 marks]",
+  "modelAnswer": "Normalising reduces duplicated data and keeps the data consistent, because each fact is stored in one place only.",
+  "markScheme": [
+   "Reduces **redundancy / duplicated data** (1).",
+   "Improves **integrity / consistency**, avoiding update anomalies (1)."
+  ]
  }
 ]

@@ -118,5 +118,85 @@
  {
   "term": "Scalar triple product",
   "definition": "The product a . (b x c), which gives the volume of the parallelepiped formed by three vectors."
+ },
+ {
+  "term": "Modulus of a complex number",
+  "definition": "The distance from the origin to the point representing it on an Argand diagram."
+ },
+ {
+  "term": "Euler's formula",
+  "definition": "e raised to the power ix equals cos x plus i sin x."
+ },
+ {
+  "term": "Characteristic equation",
+  "definition": "The equation formed by setting the determinant of A minus lambda I to zero, whose solutions are the eigenvalues."
+ },
+ {
+  "term": "Diagonalisation",
+  "definition": "Writing a matrix as P D P inverse, where D is a diagonal matrix of its eigenvalues."
+ },
+ {
+  "term": "Singular matrix",
+  "definition": "A matrix with a determinant of zero, which has no inverse."
+ },
+ {
+  "term": "Transpose",
+  "definition": "A matrix formed by swapping the rows and columns of another matrix."
+ },
+ {
+  "term": "Linear transformation",
+  "definition": "A transformation that can be represented by a matrix, mapping straight lines to straight lines and the origin to itself."
+ },
+ {
+  "term": "Skew lines",
+  "definition": "Lines in three dimensions that are neither parallel nor intersecting."
+ },
+ {
+  "term": "Normal vector",
+  "definition": "A vector perpendicular to a plane."
+ },
+ {
+  "term": "Reduction formula",
+  "definition": "A formula that expresses an integral in terms of a similar integral with a smaller power."
+ },
+ {
+  "term": "Improper integral",
+  "definition": "An integral with an infinite limit, or of a function that is undefined within the interval."
+ },
+ {
+  "term": "Volume of revolution",
+  "definition": "The volume formed when a curve is rotated through 360 degrees about an axis."
+ },
+ {
+  "term": "Auxiliary equation",
+  "definition": "The quadratic in m obtained from a constant-coefficient second-order differential equation, used to find its complementary function."
+ },
+ {
+  "term": "Complementary function",
+  "definition": "The general solution of the homogeneous version of a differential equation."
+ },
+ {
+  "term": "Particular integral",
+  "definition": "One solution of the full differential equation, containing no arbitrary constants."
+ },
+ {
+  "term": "Cardioid",
+  "definition": "A heart-shaped polar curve with equation r = a(1 + cos x)."
+ },
+ {
+  "term": "Rational function",
+  "definition": "A function that is the ratio of two polynomials."
+ },
+ {
+  "term": "Invariant line",
+  "definition": "A line that is mapped onto itself by a transformation, although the points on it may move."
+ },
+ {
+  "term": "Orthogonal matrix",
+  "definition": "A square matrix whose transpose is its inverse."
+ },
+ {
+  "term": "Orthogonal vectors",
+  "definition": "Two vectors whose scalar product is zero."
  }
 ]

@@ -44,5 +44,29 @@
    "Plot current against potential difference",
    "A straight line through the origin shows the wire is ohmic"
   ]
+ },
+ {
+  "id": "aqa-physics-seq-5",
+  "title": "Measuring the Young modulus of a wire",
+  "steps": [
+   "Measure the diameter of the wire at several points and find the mean cross-sectional area",
+   "Fix the wire and measure its original length",
+   "Add a load and measure the extension",
+   "Increase the load in steps, recording extension each time",
+   "Plot stress against strain",
+   "The gradient of the straight section is the Young modulus"
+  ]
+ },
+ {
+  "id": "aqa-physics-seq-6",
+  "title": "Determining the specific heat capacity of a solid block",
+  "steps": [
+   "Measure the mass of the block",
+   "Insert a heater and thermometer into the block",
+   "Record the starting temperature",
+   "Switch on the heater and record the current and voltage",
+   "Record the temperature at regular times",
+   "Calculate energy supplied and divide by mass times temperature rise"
+  ]
  }
 ]

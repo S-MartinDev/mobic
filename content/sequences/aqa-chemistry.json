@@ -44,5 +44,28 @@
    "The carbon-halogen bond breaks and the halide ion leaves",
    "The substituted product forms"
   ]
+ },
+ {
+  "id": "aqa-chemistry-seq-5",
+  "title": "Preparing and purifying an organic liquid",
+  "steps": [
+   "Heat the reaction mixture under reflux",
+   "Distil the product from the reaction mixture",
+   "Wash the distillate in a separating funnel",
+   "Dry the product with an anhydrous salt",
+   "Redistil and collect the fraction at the boiling point of the product"
+  ]
+ },
+ {
+  "id": "aqa-chemistry-seq-6",
+  "title": "Measuring an enthalpy change of combustion by calorimetry",
+  "steps": [
+   "Measure a known mass of water into the calorimeter",
+   "Record the starting temperature of the water",
+   "Weigh the spirit burner and fuel",
+   "Burn the fuel to heat the water, stirring",
+   "Record the highest temperature and reweigh the burner",
+   "Calculate q = mc delta T, then divide by the moles of fuel burned"
+  ]
  }
 ]

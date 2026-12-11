@@ -28,7 +28,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI }: Gam
 
   const begin = () => {
     if (!all) return;
-    const r = shuffled(all);
+    const r = shuffled(all).slice(0, 5);
     setRounds(r);
     setI(0);
     setRows(mix(r[0].steps));

@@ -118,5 +118,85 @@
  {
   "term": "Marginal cost",
   "definition": "The cost of producing one additional unit of output."
+ },
+ {
+  "term": "Demand",
+  "definition": "The quantity of a good that consumers are willing and able to buy at each price."
+ },
+ {
+  "term": "Supply",
+  "definition": "The quantity of a good that producers are willing and able to sell at each price."
+ },
+ {
+  "term": "Equilibrium price",
+  "definition": "The price at which quantity demanded equals quantity supplied."
+ },
+ {
+  "term": "Price mechanism",
+  "definition": "The way changes in prices signal to buyers and sellers and so allocate resources."
+ },
+ {
+  "term": "Normal good",
+  "definition": "A good for which demand rises as income rises."
+ },
+ {
+  "term": "Inferior good",
+  "definition": "A good for which demand falls as income rises."
+ },
+ {
+  "term": "Maximum price",
+  "definition": "A legal limit on how high a price can be charged."
+ },
+ {
+  "term": "Minimum price",
+  "definition": "A legal limit below which a price cannot fall."
+ },
+ {
+  "term": "Asymmetric information",
+  "definition": "When one party in a transaction has more information than the other."
+ },
+ {
+  "term": "Moral hazard",
+  "definition": "Taking more risks because someone else bears the cost."
+ },
+ {
+  "term": "Government failure",
+  "definition": "When government intervention makes the allocation of resources less efficient."
+ },
+ {
+  "term": "Productive efficiency",
+  "definition": "Producing at the lowest possible average cost."
+ },
+ {
+  "term": "Dynamic efficiency",
+  "definition": "Efficiency over time through innovation and investment."
+ },
+ {
+  "term": "Price discrimination",
+  "definition": "Charging different prices to different consumers for the same good, for reasons not related to cost."
+ },
+ {
+  "term": "Supernormal profit",
+  "definition": "Profit above the level needed to keep a firm in the market."
+ },
+ {
+  "term": "Aggregate demand",
+  "definition": "The total planned spending on an economy's goods and services at a given price level."
+ },
+ {
+  "term": "Cost-push inflation",
+  "definition": "Inflation caused by rising costs of production."
+ },
+ {
+  "term": "Demand-pull inflation",
+  "definition": "Inflation caused by total spending growing faster than the economy's capacity to supply."
+ },
+ {
+  "term": "Quantitative easing",
+  "definition": "When a central bank creates money to buy assets, in order to increase the money supply."
+ },
+ {
+  "term": "Protectionism",
+  "definition": "Government policies that restrict imports to protect domestic industries."
  }
 ]

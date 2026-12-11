@@ -334,5 +334,110 @@
    "A very small number (about 1 in 10 000) are deflected through more than $90^\\circ$ / rebound (1).",
    "So the charge and mass are concentrated in a **very small, dense nucleus** (1)."
   ]
+ },
+ {
+  "id": "phys-25",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.1 Measurements and their errors",
+  "marks": 2,
+  "question": "State the difference between a random error and a systematic error. [2 marks]",
+  "modelAnswer": "A random error makes readings scatter unpredictably about the true value and can be reduced by repeating and averaging. A systematic error shifts every reading by the same amount in the same direction.",
+  "markScheme": [
+   "**Random**: readings vary / scatter unpredictably about the true value (1).",
+   "**Systematic**: all readings are shifted by the same amount or in the same direction (1)."
+  ]
+ },
+ {
+  "id": "phys-26",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.3 Waves",
+  "marks": 2,
+  "question": "A progressive wave has a frequency of $50\\,\\text{Hz}$ and a wavelength of $0.60\\,\\text{m}$. Calculate its speed. [2 marks]",
+  "modelAnswer": "$v = f\\lambda = 50 \\times 0.60 = 30\\,\\text{m s}^{-1}$.",
+  "markScheme": [
+   "Use $v = f\\lambda$ (1).",
+   "$v = 30\\,\\text{m s}^{-1}$ (1)."
+  ]
+ },
+ {
+  "id": "phys-27",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.4 Mechanics and materials",
+  "marks": 3,
+  "question": "A car of mass $1200\\,\\text{kg}$ accelerates uniformly from rest to $20\\,\\text{m s}^{-1}$ in $8.0\\,\\text{s}$. Calculate the resultant force on the car. [3 marks]",
+  "modelAnswer": "$a = 20/8.0 = 2.5\\,\\text{m s}^{-2}$ and $F = ma = 1200 \\times 2.5 = 3000\\,\\text{N}$.",
+  "markScheme": [
+   "Acceleration $a = \\Delta v / \\Delta t = 2.5\\,\\text{m s}^{-2}$ (1).",
+   "Use $F = ma$ (1).",
+   "$F = 3000\\,\\text{N}$ (1)."
+  ]
+ },
+ {
+  "id": "phys-28",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.5 Electricity",
+  "marks": 2,
+  "question": "State what is meant by the electromotive force (emf) of a cell. [2 marks]",
+  "modelAnswer": "The energy transferred to each coulomb of charge that passes through the cell, converting chemical energy to electrical energy.",
+  "markScheme": [
+   "The **energy transferred / converted** to electrical energy by the cell (1).",
+   "**Per unit charge** passing through it (1)."
+  ]
+ },
+ {
+  "id": "phys-29",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.2 Particles and radiation",
+  "marks": 1,
+  "question": "State what is meant by the work function of a metal. [1 mark]",
+  "modelAnswer": "The minimum energy needed to remove an electron from the surface of the metal.",
+  "markScheme": [
+   "The **minimum energy** needed to remove an electron from the (surface of the) metal (1)."
+  ]
+ },
+ {
+  "id": "phys-30",
+  "subject": "physics",
+  "year": 13,
+  "topic": "3.6 Further mechanics and thermal physics",
+  "marks": 2,
+  "question": "A fixed mass of gas at $300\\,\\text{K}$ is heated at constant volume to $450\\,\\text{K}$. Its initial pressure is $1.0 \\times 10^{5}\\,\\text{Pa}$. Calculate the final pressure. [2 marks]",
+  "modelAnswer": "At constant volume $p/T$ is constant, so $p = 1.0 \\times 10^{5} \\times 450/300 = 1.5 \\times 10^{5}\\,\\text{Pa}$.",
+  "markScheme": [
+   "Use $p_1/T_1 = p_2/T_2$ with temperatures in kelvin (1).",
+   "$p_2 = 1.5 \\times 10^{5}\\,\\text{Pa}$ (1)."
+  ]
+ },
+ {
+  "id": "phys-31",
+  "subject": "physics",
+  "year": 13,
+  "topic": "3.8 Nuclear physics",
+  "marks": 2,
+  "question": "A radioactive sample has an initial activity of $800\\,\\text{Bq}$ and a half-life of $6.0$ hours. Calculate its activity after $18$ hours. [2 marks]",
+  "modelAnswer": "$18$ hours is $3$ half-lives, so the activity is $800/2^3 = 100\\,\\text{Bq}$.",
+  "markScheme": [
+   "**Three half-lives** have passed (1).",
+   "Activity $= 800/8 = 100\\,\\text{Bq}$ (1)."
+  ]
+ },
+ {
+  "id": "phys-32",
+  "subject": "physics",
+  "year": 13,
+  "topic": "3.7 Fields and their consequences",
+  "marks": 3,
+  "question": "Calculate the gravitational force between masses of $5.0\\,\\text{kg}$ and $8.0\\,\\text{kg}$ separated by $0.50\\,\\text{m}$. $G = 6.67 \\times 10^{-11}\\,\\text{N m}^2\\,\\text{kg}^{-2}$. [3 marks]",
+  "modelAnswer": "$F = Gm_1m_2/r^2 = 6.67 \\times 10^{-11} \\times 5.0 \\times 8.0 / 0.50^2 = 1.07 \\times 10^{-8}\\,\\text{N}$.",
+  "markScheme": [
+   "Use $F = Gm_1m_2/r^2$ (1).",
+   "Correct substitution: $6.67 \\times 10^{-11} \\times 40 / 0.25$ (1).",
+   "$F = 1.07 \\times 10^{-8}\\,\\text{N}$ (1)."
+  ]
  }
 ]

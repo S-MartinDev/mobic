@@ -118,5 +118,85 @@
  {
   "term": "Projectile",
   "definition": "An object moving through the air under the influence of gravity alone."
+ },
+ {
+  "term": "Surd",
+  "definition": "An irrational root that cannot be written as a fraction, such as the square root of 2."
+ },
+ {
+  "term": "Polynomial",
+  "definition": "An expression made of terms with non-negative whole-number powers of x."
+ },
+ {
+  "term": "Factor theorem",
+  "definition": "If f(a) = 0, then (x - a) is a factor of f(x)."
+ },
+ {
+  "term": "Remainder theorem",
+  "definition": "When f(x) is divided by (x - a), the remainder is f(a)."
+ },
+ {
+  "term": "Partial fractions",
+  "definition": "Splitting a rational expression into a sum of simpler fractions."
+ },
+ {
+  "term": "Chain rule",
+  "definition": "A rule for differentiating a function of a function: multiply the outer derivative by the inner derivative."
+ },
+ {
+  "term": "Product rule",
+  "definition": "The derivative of uv is u times dv/dx plus v times du/dx."
+ },
+ {
+  "term": "Implicit differentiation",
+  "definition": "Differentiating an equation in which y is not written as a function of x, treating y as a function of x."
+ },
+ {
+  "term": "Integration by parts",
+  "definition": "A method for integrating a product, based on the product rule for differentiation."
+ },
+ {
+  "term": "Trapezium rule",
+  "definition": "A method of estimating the area under a curve by splitting it into trapezia."
+ },
+ {
+  "term": "Iteration",
+  "definition": "Repeatedly applying a formula to get closer and closer to a root."
+ },
+ {
+  "term": "Separation of variables",
+  "definition": "A method for solving a differential equation by putting all the y terms on one side and all the x terms on the other."
+ },
+ {
+  "term": "Sigma notation",
+  "definition": "A shorthand that uses the Greek letter sigma to show the sum of a sequence of terms."
+ },
+ {
+  "term": "Unit vector",
+  "definition": "A vector with a magnitude of one."
+ },
+ {
+  "term": "Position vector",
+  "definition": "A vector giving the position of a point relative to the origin."
+ },
+ {
+  "term": "Acceleration",
+  "definition": "The rate of change of velocity."
+ },
+ {
+  "term": "Mutually exclusive events",
+  "definition": "Events that cannot happen at the same time."
+ },
+ {
+  "term": "Independent events",
+  "definition": "Events where the outcome of one does not affect the probability of the other."
+ },
+ {
+  "term": "Standard deviation",
+  "definition": "A measure of the spread of data about the mean."
+ },
+ {
+  "term": "Critical region",
+  "definition": "The set of values of the test statistic for which the null hypothesis is rejected."
  }
 ]

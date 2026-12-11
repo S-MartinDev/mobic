@@ -118,5 +118,85 @@
  {
   "term": "Succession",
   "definition": "The gradual change in the community of an ecosystem over time, from pioneer species to a climax community."
+ },
+ {
+  "term": "Ribosome",
+  "definition": "The site of protein synthesis, made of RNA and protein."
+ },
+ {
+  "term": "Mitochondrion",
+  "definition": "An organelle with a double membrane where the aerobic stages of respiration take place."
+ },
+ {
+  "term": "Chloroplast",
+  "definition": "An organelle where photosynthesis takes place, containing chlorophyll in its thylakoid membranes."
+ },
+ {
+  "term": "Lysosome",
+  "definition": "A vesicle containing digestive enzymes that breaks down worn-out organelles and engulfed material."
+ },
+ {
+  "term": "Cofactor",
+  "definition": "A non-protein substance that helps an enzyme to work."
+ },
+ {
+  "term": "Competitive inhibitor",
+  "definition": "A molecule with a shape similar to the substrate that binds to the active site and blocks it."
+ },
+ {
+  "term": "Denaturation",
+  "definition": "The loss of the specific three-dimensional shape of a protein, for example from high temperature or extreme pH."
+ },
+ {
+  "term": "Peptide bond",
+  "definition": "The bond formed between two amino acids in a condensation reaction."
+ },
+ {
+  "term": "Semi-conservative replication",
+  "definition": "DNA copying in which each new molecule has one original strand and one newly made strand."
+ },
+ {
+  "term": "Tertiary structure",
+  "definition": "The overall three-dimensional folding of a polypeptide, held by bonds between R groups."
+ },
+ {
+  "term": "Pathogen",
+  "definition": "An organism that causes disease."
+ },
+ {
+  "term": "Vaccination",
+  "definition": "Introducing a harmless form of an antigen to stimulate the production of memory cells."
+ },
+ {
+  "term": "Herd immunity",
+  "definition": "Protection of unvaccinated individuals when a large proportion of a population is immune."
+ },
+ {
+  "term": "Cardiac output",
+  "definition": "The volume of blood pumped out of the heart per minute."
+ },
+ {
+  "term": "Transpiration",
+  "definition": "The loss of water vapour from the leaves of a plant, mainly through the stomata."
+ },
+ {
+  "term": "Translocation",
+  "definition": "The movement of assimilates such as sucrose in the phloem."
+ },
+ {
+  "term": "Codominance",
+  "definition": "Both alleles are expressed equally in the phenotype of a heterozygote."
+ },
+ {
+  "term": "Hardy-Weinberg principle",
+  "definition": "A model that predicts allele and genotype frequencies in a population that is not evolving."
+ },
+ {
+  "term": "Speciation",
+  "definition": "The formation of a new species from an existing one."
+ },
+ {
+  "term": "Carrying capacity",
+  "definition": "The maximum population size that an environment can support."
  }
 ]
