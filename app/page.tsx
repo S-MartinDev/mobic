@@ -1277,6 +1277,9 @@ function SettingsModal({
               Built by <strong className="font-semibold text-[color:var(--m-text)]">Omar Hawamda</strong>, a 17-year-old UK sixth-form student
               studying A-Level Biology, Chemistry, and Mathematics.
             </p>
+            <p className="mb-3 text-sm leading-relaxed text-[color:var(--m-muted)]">
+              Code contributions by <strong className="font-semibold text-[color:var(--m-text)]">Samuel Martin</strong>.
+            </p>
             <div className="space-y-2">
               {CONTACTS.map((c) => (
                 <ContactRow key={c.label} {...c} />
