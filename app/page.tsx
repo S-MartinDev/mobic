@@ -2684,6 +2684,9 @@ export default function Page() {
     setFocus(top ? { id: top.topic.id, name: top.topic.name, why: whyTopic(top) } : null);
   }, [ready, subject, year, view, papers, chats]);
 
+  /** Overview pages use the wider column (two columns on large screens); reading, papers and conversations stay narrower. */
+  const wide = view === "exam" ? false : view === "chat" ? msgs.length === 0 : true;
+
   const sidebar = (
     <aside
       inert={covered}
@@ -2840,7 +2843,7 @@ export default function Page() {
 
       <main id="main" tabIndex={-1} inert={covered} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
         <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 print:hidden">
-          <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-2 sm:gap-3">
+          <div className={`mx-auto flex h-14 w-full items-center gap-2 sm:gap-3 ${wide ? "max-w-5xl 2xl:max-w-6xl" : "max-w-3xl"}`}>
           <button onClick={() => setNav(true)} className="text-[color:var(--m-muted)] md:hidden" aria-label="Open menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M4 12h16M4 18h16" />
@@ -2923,9 +2926,9 @@ export default function Page() {
               <TopicPage key={`${subject}-${topicId}`} subject={subject} year={year} topicId={topicId} from={topicFrom} onBack={() => goView(topicFrom)} actions={progressActions} />
             </div>
           )}
-          <div className={`mx-auto flex-col gap-7 max-w-3xl ${view === "chat" ? "m-fade flex" : "hidden"}`}>
+          <div className={`mx-auto flex-col gap-7 ${wide ? "max-w-5xl 2xl:max-w-6xl" : "max-w-3xl"} ${view === "chat" ? "m-fade flex" : "hidden"}`}>
             {msgs.length === 0 && (
-              <div className="space-y-8">
+              <div className="space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-x-12 xl:space-y-0">
                 <Dashboard
                   name={studentName}
                   greeting={greeting}
@@ -2944,7 +2947,7 @@ export default function Page() {
                   focus={focus}
                   onOpenTopic={(id) => openTopic(id, "progress")}
                 />
-                <section aria-labelledby="ask-h">
+                <section aria-labelledby="ask-h" className="xl:pt-3">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 id="ask-h" className="text-xl font-bold text-[color:var(--m-heading)]">Try asking</h2>
                     <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
@@ -3007,7 +3010,7 @@ export default function Page() {
 
         {view === "chat" && (
           <div className="shrink-0 px-4 pb-20 pt-2 md:pb-4 print:hidden">
-            <div className="mx-auto max-w-3xl space-y-2.5">
+            <div className={`mx-auto space-y-2.5 ${wide ? "max-w-5xl 2xl:max-w-6xl" : "max-w-3xl"}`}>
               {error && (
                 <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
                   <span className="min-w-0 flex-1">{error}</span>

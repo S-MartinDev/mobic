@@ -53,14 +53,17 @@ export default function ProgressView({
   const list = sort === "weakest" ? ranked : strengths;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl">
+      <div className="space-y-8 xl:col-span-2">
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Progress</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Where you are strong, where to work next, and what to do about it. It updates every time you practise.</p>
       </header>
 
       <CoursePicker courses={courses} subject={subject} onSubject={onSubject} label="Which course?" />
+      </div>
 
+      <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
       <section aria-labelledby="pg-summary" className={`border-y py-5 ${rule}`}>
         <h2 id="pg-summary" className="sr-only">
           Summary
@@ -135,7 +138,9 @@ export default function ProgressView({
         </section>
       )}
 
-      <section aria-labelledby="pg-topics">
+      </div>
+
+      <section aria-labelledby="pg-topics" className="xl:col-start-1 xl:row-start-2">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="pg-topics" className="text-xl font-bold text-[color:var(--m-heading)]">
             All topics

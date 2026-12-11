@@ -13,7 +13,7 @@ export default function NotesView({ courses, subject, year, onSubject, onOpenTop
   const rule = "border-[color:var(--m-border)]";
   const written = notes ? strengths.filter((s) => notes[s.topic.id]?.status !== "blank").length : 0;
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8 2xl:max-w-6xl">
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Revision notes</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">One page for every topic: your results, what to do next, the notes and the key terms.</p>
@@ -26,11 +26,11 @@ export default function NotesView({ courses, subject, year, onSubject, onOpenTop
           </h2>
           {notes && <span className="text-sm text-[color:var(--m-muted)]">{written === 0 ? "Notes are being written, topic by topic" : `${written} of ${strengths.length} written`}</span>}
         </div>
-        <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
+        <ul className={`border-t xl:grid xl:grid-cols-2 xl:gap-x-12 ${rule}`}>
           {strengths.map((s) => {
             const n = notes?.[s.topic.id];
             return (
-              <li key={s.topic.id}>
+              <li key={s.topic.id} className={`border-b ${rule}`}>
                 <button onClick={() => onOpenTopic(s.topic.id)} className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3.5 text-left hover:bg-[color:var(--m-surface)]">
                   <span className="min-w-0 flex-1 basis-64 font-medium leading-snug text-[color:var(--m-heading)]">{s.topic.name}</span>
                   <span className="flex shrink-0 items-center gap-4 text-sm">

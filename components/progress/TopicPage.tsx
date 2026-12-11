@@ -36,8 +36,8 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <div>
+    <div className="mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl">
+      <div className="xl:col-span-2">
         <button onClick={onBack} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
           &larr; Back to {from === "notes" ? "Notes" : "Progress"}
         </button>
@@ -45,6 +45,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         <p className="mt-1 text-sm text-[color:var(--m-muted)]">{topic.year === 12 ? "Year 12 and Year 13" : "Year 13"}</p>
       </div>
 
+      <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
       <section aria-labelledby="tp-where" className={`border-y py-5 ${rule}`}>
         <h2 id="tp-where" className="text-sm font-semibold text-[color:var(--m-muted)]">
           Where you are
@@ -113,6 +114,9 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         )}
       </section>
 
+      </div>
+
+      <div className="space-y-8 xl:col-start-1 xl:row-start-2">
       <section id="tp-notes" aria-labelledby="tp-notes-h" className="scroll-mt-4">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="tp-notes-h" className="text-xl font-bold text-[color:var(--m-heading)]">
@@ -127,7 +131,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         ) : note.status === "blank" ? (
           <div className={`border-y py-5 ${rule}`}>
             <p className="font-semibold text-[color:var(--m-heading)]">Notes for this topic are on the way.</p>
-            <p className="mt-1 text-[15px] text-[color:var(--m-text)]">In the meantime, the key terms below and the steps above cover the essentials. You can also ask the tutor to teach it.</p>
+            <p className="mt-1 text-[15px] text-[color:var(--m-text)]">In the meantime, the key terms and next steps on this page cover the essentials. You can also ask the tutor to teach it.</p>
             <button onClick={() => actions.onStep("tutor", topicId)} className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
               Ask the tutor to teach this topic
             </button>
@@ -155,6 +159,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
           </dl>
         </section>
       )}
+      </div>
     </div>
   );
 }

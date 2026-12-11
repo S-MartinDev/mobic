@@ -45,7 +45,7 @@ export default function GamesHub({
   useEffect(() => setTick((n) => n + 1), [subject]); // read saved scores on the client, after hydration
   const rule = "border-[color:var(--m-border)]";
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-8 2xl:max-w-6xl">
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Games</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Revise by playing. Every game uses questions from the course you pick.</p>
@@ -58,13 +58,13 @@ export default function GamesHub({
           <h2 id={`games-h-${gi}`} className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
             {group}
           </h2>
-          <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
+          <ul className={`border-t ${GAMES.filter((g) => g.group === group).length > 1 ? "xl:grid xl:grid-cols-2 xl:gap-x-12" : ""} ${rule}`}>
             {GAMES.filter((g) => g.group === group).map((g) => {
               const supported = gameSupports(g, subject);
               const playable = g.status === "available" && supported;
               const stat = statFor(g, subject, tick);
               return (
-                <li key={g.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-5">
+                <li key={g.id} className={`flex flex-wrap items-center gap-x-6 gap-y-3 border-b py-5 ${rule}`}>
                   <div className="min-w-0 flex-1 basis-64">
                     <h3 className="text-lg font-semibold text-[color:var(--m-heading)]">{g.title}</h3>
                     <p className="mt-0.5 text-[15px] leading-relaxed text-[color:var(--m-text)]">{g.blurb}</p>
