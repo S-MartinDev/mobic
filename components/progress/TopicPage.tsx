@@ -37,7 +37,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
   };
 
   return (
-    <div className={embedded ? "grid gap-y-8" : "mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl"}>
+    <div className={embedded ? "grid gap-y-8" : "m-page grid gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12"}>
       <div className={embedded ? "" : "xl:col-span-2"}>
         {!embedded && <button onClick={onBack} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
           &larr; Back to {from === "notes" ? "Notes" : "Progress"}

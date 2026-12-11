@@ -6,6 +6,9 @@ import { dailyStreak, getBest, getDaily } from "@/lib/gameStats";
 import { getSubject } from "@/lib/subjects";
 import type { Subject } from "@/types/mobic";
 
+/** One column on a phone, two on a wide screen, three on a very wide one when the games divide evenly. */
+const columns = (n: number) => (n > 1 ? `xl:grid xl:grid-cols-2 xl:gap-x-12 ${n % 3 === 0 ? "min-[1700px]:grid-cols-3" : ""}` : "");
+
 /** One short line of progress for a game, from the scores saved on this device. */
 function statFor(g: GameInfo, subject: Subject, _tick: number): string {
   if (typeof window === "undefined" || _tick === 0) return "";
@@ -40,7 +43,7 @@ export default function GamesHub({
   useEffect(() => setTick((n) => n + 1), [subject]); // read saved scores on the client, after hydration
   const rule = "border-[color:var(--m-border)]";
   return (
-    <div className="mx-auto max-w-5xl space-y-8 2xl:max-w-6xl">
+    <div className="m-page space-y-8">
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Games</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Revise by playing. Every game uses questions from {info.name}.</p>
@@ -51,7 +54,7 @@ export default function GamesHub({
           <h2 id={`games-h-${gi}`} className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
             {group}
           </h2>
-          <ul className={`${group === GAME_GROUPS[0] ? "" : "border-t"} ${GAMES.filter((g) => g.group === group).length > 1 ? "xl:grid xl:grid-cols-2 xl:gap-x-12" : ""} ${rule}`}>
+          <ul className={`${group === GAME_GROUPS[0] ? "" : "border-t"} ${columns(GAMES.filter((g) => g.group === group).length)} ${rule}`}>
             {GAMES.filter((g) => g.group === group).map((g) => {
               const supported = gameSupports(g, subject);
               const playable = g.status === "available" && supported;

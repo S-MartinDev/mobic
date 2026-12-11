@@ -91,3 +91,8 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 @keyframes m-glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(249, 115, 22, 0.6)); } 50% { filter: drop-shadow(0 0 9px rgba(249, 115, 22, 0.95)); } }
 html[data-motion=reduce] .m-flame { animation: none; }
 @media (prefers-reduced-motion: reduce) { .m-flame { animation: none; } }
+
+/* Page width: grows with the screen in three steps, so a big monitor is not left with wide empty margins. */
+.m-page { margin-inline: auto; width: 100%; max-width: 64rem; }
+@media (min-width: 1280px) { .m-page { max-width: 76rem; } }
+@media (min-width: 1700px) { .m-page { max-width: 94rem; } }

@@ -1874,7 +1874,7 @@ function ExamView({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 2xl:max-w-6xl">
+    <div className="m-page space-y-8">
       <div className="space-y-5 print:hidden">
         <div>
           <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Papers</h1>
@@ -1885,7 +1885,7 @@ function ExamView({
 
         <div>
           <Label>Topics</Label>
-          <div className="grid gap-x-6 sm:grid-cols-2">
+          <div className="grid gap-x-6 sm:grid-cols-2 min-[1700px]:grid-cols-3">
             <TopicCard on={allTopics && !activePaper} onClick={selectAllTopics} num="★" name="All topics" wide />
             {topics.map((t) => {
               const m = /^([\d.]+)\s+(.*)$/.exec(t);
@@ -2934,7 +2934,7 @@ export default function Page() {
 
       <main id="main" tabIndex={-1} inert={covered} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
         <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 print:hidden">
-          <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 sm:gap-3 2xl:max-w-6xl">
+          <div className="m-page flex h-14 items-center gap-2 sm:gap-3">
             <CourseSwitcher courses={courses} subject={subject} year={year} onPick={pick} onManage={() => setCoursesOpen(true)} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {view === "chat" && msgs.length > 0 && (
@@ -2970,7 +2970,7 @@ export default function Page() {
             />
           </div>
           {(view === "flashcards" || view === "practicals") && (
-            <div className="m-fade mx-auto max-w-5xl space-y-5 2xl:max-w-6xl">
+            <div className="m-fade m-page space-y-5">
               <header>
                 <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">{view === "flashcards" ? "Flashcards" : "Required practicals"}</h1>
                 <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
@@ -3016,7 +3016,7 @@ export default function Page() {
             </div>
           )}
           {view === "home" && (
-            <div className="m-fade mx-auto max-w-5xl 2xl:max-w-6xl">
+            <div className="m-fade m-page">
               <div className="space-y-8">
                 <Dashboard
                   name={studentName}

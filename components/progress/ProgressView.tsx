@@ -124,7 +124,7 @@ export default function ProgressView({
   })();
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12 2xl:max-w-6xl">
+    <div className="m-page grid gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12">
       <div className="space-y-8 xl:col-span-2">
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Progress</h1>

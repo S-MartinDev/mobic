@@ -34,7 +34,7 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 2xl:max-w-6xl">
+    <div className="m-page space-y-6">
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Notes</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">

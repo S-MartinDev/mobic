@@ -129,15 +129,17 @@ export default function StyledHome({
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="flex flex-col gap-7 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-x-12">
       {/* The streak sits beside the greeting; on a phone it lives in the top bar instead. */}
-      <header className="flex items-center justify-between gap-4">
+      <header className="flex items-center justify-between gap-4 xl:col-span-2">
         <Greeting greeting={greeting} name={name} />
         <div className="hidden sm:block"><Streak n={streak} /></div>
       </header>
 
-      {!hasProgress && askSlot}
+      {/* Below a wide screen it sits above the content for a new student and below it once they have progress; on a wide screen it is a side column. */}
+      <div className={`${hasProgress ? "order-last" : "order-none"} xl:order-none xl:col-start-2 xl:row-start-2 xl:sticky xl:top-0`}>{askSlot}</div>
 
+      <div className="flex min-w-0 flex-col gap-7 xl:col-start-1 xl:row-start-2">
       {/* One thing to do now */}
       <section aria-labelledby="today-h" className="rounded-3xl px-5 py-5 sm:px-6" style={{ background: tint(lead?.colour ?? "#6366F1", 13) }}>
         <p id="today-h" className="text-xs font-semibold text-[color:var(--m-muted)]">
@@ -200,8 +202,7 @@ export default function StyledHome({
           ))}
         </ul>
       </section>
-
-      {hasProgress && askSlot}
+      </div>
     </div>
   );
 }
