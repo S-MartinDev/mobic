@@ -66,15 +66,15 @@ function Greeting({ greeting, name }: { greeting: string; name: string }) {
 }
 
 /** A flame and the day count. It glows while a streak is alive and sits dim at zero. */
-export function Streak({ n }: { n: number }) {
+export function Streak({ n, size = 28 }: { n: number; size?: number }) {
   const on = n > 0;
   return (
     <p className="flex shrink-0 items-center gap-1.5" aria-label={on ? `${n} day streak` : "No streak yet"} title={on ? `${n} day streak` : "Practise today to start a streak"}>
-      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden className={on ? "m-flame" : ""} style={{ color: on ? "#F97316" : "var(--m-faint)" }}>
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className={on ? "m-flame" : ""} style={{ color: on ? "#F97316" : "var(--m-faint)" }}>
         <path fill="currentColor" d="M12.5 2.5c.4 3-1.2 4.5-2.7 6.2C8.4 10.3 7.5 11.8 7.5 13.8c0 2.7 2.1 5 4.8 5s4.9-2.1 4.9-5c0-2.2-1.1-3.6-2.1-4.9-.3 1-.9 1.6-1.7 1.9.6-2.6.1-5.7-.9-8.3z" />
         {on && <path fill="#FDE68A" d="M12.2 18.8c-1.6 0-2.8-1.2-2.8-2.8 0-1.4.9-2.2 1.7-3 .4 1 1 1.5 1.7 1.7 0-.6.2-1.2.5-1.7.8.8 1.7 1.7 1.7 3 0 1.6-1.2 2.8-2.8 2.8z" />}
       </svg>
-      <span className="text-2xl font-bold tabular-nums leading-none text-[color:var(--m-heading)]">{n}</span>
+      <span className={`${size < 26 ? "text-lg" : "text-2xl"} font-bold tabular-nums leading-none text-[color:var(--m-heading)]`}>{n}</span>
     </p>
   );
 }
@@ -133,9 +133,10 @@ export default function StyledHome({
 
   return (
     <div className="space-y-7">
-      <header className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      {/* The streak sits beside the greeting; on a phone it lives in the top bar instead. */}
+      <header className="flex items-center justify-between gap-4">
         <Greeting greeting={greeting} name={name} />
-        <div className="self-end sm:order-last sm:self-auto"><Streak n={streak} /></div>
+        <div className="hidden sm:block"><Streak n={streak} /></div>
       </header>
 
       {!hasProgress && askSlot}

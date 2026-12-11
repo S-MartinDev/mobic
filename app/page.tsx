@@ -31,7 +31,7 @@ import { allTopics as allTopicsOf, getTopic } from "@/lib/topics";
 import { computeStrengths, rank, why as whyTopic } from "@/lib/strengths";
 import { readEvidence, readRatings } from "@/lib/evidence";
 import { useDesignStyle } from "@/lib/designStyle";
-import StyledHome from "@/components/home/StyledHome";
+import StyledHome, { Streak } from "@/components/home/StyledHome";
 import { useSummaries } from "@/components/home/useSummaries";
 import { isContentGame, type ContentGameId } from "@/lib/games";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
@@ -3045,7 +3045,12 @@ export default function Page() {
 
       </div>
 
-      <div className="border-t border-[color:var(--m-divider)] px-5 py-3 text-[11px] text-[color:var(--m-faint)]">Built by Omar Hawamda</div>
+      <div className="border-t border-[color:var(--m-divider)] px-3 py-2">
+        <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
+          Settings
+        </NavItem>
+        <p className="px-2 pb-1 pt-1 text-[11px] text-[color:var(--m-faint)]">Built by Omar Hawamda</p>
+      </div>
     </aside>
   );
 
@@ -3076,14 +3081,11 @@ export default function Page() {
                   New chat
                 </button>
               )}
-              <button
-                onClick={() => setSettingsOpen(true)}
-                aria-label="Settings"
-                title="Settings"
-                className="cursor-pointer rounded-lg border border-[color:var(--m-border)] p-1.5 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]"
-              >
-                <SettingsIcon />
-              </button>
+              {designStyle !== "classic" && (
+                <span className="sm:hidden">
+                  <Streak n={streak} size={22} />
+                </span>
+              )}
             </div>
           </div>
         </header>
