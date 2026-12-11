@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Subject } from "@/types/mobic";
 import { inkOn, type DesignStyle } from "@/lib/designStyle";
 import type { CourseSummary } from "./useSummaries";
@@ -24,6 +24,44 @@ export function Ring({ pct, colour, size = 76, stroke = 9, label, ink }: { pct: 
       </svg>
       <span className="absolute text-sm font-bold tabular-nums" style={{ color: ink ?? "var(--m-heading)" }}>{label ?? `${Math.round(pct)}%`}</span>
     </span>
+  );
+}
+
+const H1 = ["text-2xl sm:text-3xl md:text-4xl", "text-2xl sm:text-3xl md:text-4xl", "text-xl sm:text-2xl md:text-2xl"];
+
+/** "Good afternoon, Sam" on one line. If it would not fit it becomes "Hi, Sam", then smaller, so the name is never cut off. */
+function Greeting({ greeting, name }: { greeting: string; name: string }) {
+  const full = `${greeting}${name ? `, ${name}` : ""}`;
+  const text = (l: number) => (l === 0 ? full : `Hi, ${name}`);
+  const box = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLSpanElement>(null);
+  const [level, setLevel] = useState(0);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== width) {
+        setWidth(el.clientWidth);
+        setLevel(0);
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width]);
+  useEffect(() => setLevel(0), [full]);
+  useEffect(() => {
+    if (!name || !box.current) return;
+    if (level < 2 && (probe.current?.offsetWidth ?? 0) > box.current.clientWidth) setLevel(level + 1);
+  }, [level, width, name, full]);
+  const cls = `${H1[level]} font-bold leading-tight text-[color:var(--m-heading)]`;
+  return (
+    <div ref={box} className="relative min-w-0 flex-1 overflow-hidden">
+      <h1 className={`${cls} min-w-0 md:overflow-hidden md:text-ellipsis md:whitespace-nowrap`} aria-label={full}>
+        {text(level)}
+      </h1>
+      <span ref={probe} aria-hidden className={`${cls} pointer-events-none invisible absolute left-0 top-0 whitespace-nowrap`}>{text(level)}</span>
+    </div>
   );
 }
 
@@ -95,11 +133,9 @@ export default function StyledHome({
 
   return (
     <div className="space-y-7">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="min-w-0 text-2xl font-bold leading-tight sm:text-3xl text-[color:var(--m-heading)] md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-4xl">
-          {greeting}{name ? `, ${name}` : ""}
-        </h1>
-        <Streak n={streak} />
+      <header className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <Greeting greeting={greeting} name={name} />
+        <div className="self-end sm:order-last sm:self-auto"><Streak n={streak} /></div>
       </header>
 
       {!hasProgress && askSlot}
