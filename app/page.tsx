@@ -611,7 +611,7 @@ function Dashboard({
         courses={courses.map((c) => {
           const card = SUBJECT_CARDS.find((x) => x.id === c.subject)!;
           const st = stats.find((x) => x.id === c.subject);
-          return { id: c.subject, name: card.name, code: card.code, colour: SUBJECT_THEME[c.subject].ring, yearLabel: yearLabel(c.year), papers: { n: st?.n ?? 0, avg: st?.avg ?? 0, grade: st?.grade ?? "" } };
+          return { id: c.subject, name: card.name, code: card.code, colour: SUBJECT_THEME[c.subject].ring, yearLabel: `Year ${c.year}`, papers: { n: st?.n ?? 0, avg: st?.avg ?? 0, grade: st?.grade ?? "" } };
         })}
         summaries={summaries}
         week={week}
