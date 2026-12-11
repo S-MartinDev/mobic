@@ -1272,9 +1272,9 @@ function SettingsModal({
           </section>
 
           <section>
-            <Label>Built by &amp; contact</Label>
+            <Label>Credits &amp; contact</Label>
             <p className="mb-3 text-sm leading-relaxed text-[color:var(--m-muted)]">
-              Built by <strong className="font-semibold text-[color:var(--m-text)]">Omar Hawamda</strong>, a 17-year-old UK sixth-form student
+              Built and managed by <strong className="font-semibold text-[color:var(--m-text)]">Omar Hawamda</strong>, a 17-year-old UK sixth-form student
               studying A-Level Biology, Chemistry, and Mathematics.
             </p>
             <p className="mb-1 text-sm leading-relaxed text-[color:var(--m-muted)]">
@@ -2915,7 +2915,7 @@ export default function Page() {
         <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
-        <p className="px-2 pb-1 pt-1 text-[11px] text-[color:var(--m-faint)]">Built by Omar Hawamda</p>
+        <p className="px-2 pb-1 pt-1 text-[11px] text-[color:var(--m-faint)]">Built and managed by Omar Hawamda</p>
       </div>
     </aside>
   );
