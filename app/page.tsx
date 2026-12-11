@@ -1052,6 +1052,16 @@ function Dashboard({
 
 /* ---------- Shared UI ---------- */
 
+/** "Thinking..." that says more if the wait is long, so a slow reply doesn't look like a frozen one. */
+function Waiting() {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setS((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span>{s < 8 ? "Thinking..." : s < 25 ? "Still working. Marking a full answer can take a little while." : "This is taking longer than usual. You can keep waiting, or reload and try again."}</span>;
+}
+
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
 const Brand = ({ theme }: { theme: ResolvedTheme }) => (
   <>
@@ -1857,9 +1867,11 @@ function ExamView({
   year,
   onSwitchToBiology,
   onSavePaper,
+  onRevise,
 }: {
   subject: Subject;
   year: Year;
+  onRevise: (topic: string) => void;
   onSwitchToBiology: () => void;
   onSavePaper: (r: PaperRecord) => void;
 }) {
@@ -1997,13 +2009,13 @@ function ExamView({
     setAllTopics(false);
   };
 
-  const generate = () => {
-    const p = buildPaper(filtered, count);
+  const generate = (only?: string) => {
+    const p = buildPaper(only ? pool.filter((q) => q.topic === only) : filtered, count);
     setPaper(p);
     setMeta({
       subject,
       year,
-      topics: activePaper || allTopics ? [] : sel,
+      topics: only ? [only] : activePaper || allTopics ? [] : sel,
       paper: activePaper,
       total: p.reduce((s, q) => s + q.marks, 0),
     });
@@ -2023,6 +2035,32 @@ function ExamView({
   const earned = paper ? paper.reduce((n, q) => n + (Number(scores[q.key]) || 0), 0) : 0;
   const pct = total > 0 ? (earned / total) * 100 : 0;
   const grade = meta ? gradeFor(meta.subject, pct) : "U";
+
+  /** Topics where the student has marked questions, weakest first. Only topics under 70% are suggested. */
+  const weak = useMemo(() => {
+    if (!paper) return [];
+    const by = new Map<string, { got: number; of: number }>();
+    for (const q of paper) {
+      const v = scores[q.key];
+      if (v === undefined || v === "" || !q.topic) continue;
+      const t = by.get(q.topic) ?? { got: 0, of: 0 };
+      t.got += Number(v) || 0;
+      t.of += q.marks;
+      by.set(q.topic, t);
+    }
+    return Array.from(by, ([topic, t]) => ({ topic, ...t, pct: t.of ? (t.got / t.of) * 100 : 0 }))
+      .filter((t) => t.pct < 70)
+      .sort((a, b) => a.pct - b.pct)
+      .slice(0, 3);
+  }, [paper, scores]);
+
+  const practiseTopic = (t: string) => {
+    setSel([t]);
+    setAllTopics(false);
+    setChemPaper(null);
+    generate(t);
+    document.querySelector(".m-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const savePaper = () => {
     if (!meta || markedCount === 0) return;
@@ -2114,7 +2152,7 @@ function ExamView({
 
         <div className="flex flex-wrap gap-2">
           <button
-            onClick={generate}
+            onClick={() => generate()}
             disabled={filtered.length === 0}
             className="cursor-pointer rounded-lg border border-primary bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
           >
@@ -2339,6 +2377,41 @@ function ExamView({
                 only, because a practice paper is not a real exam.
               </p>
             </div>
+
+            {markedCount > 0 && (
+              <div className="mt-6" aria-live="polite">
+                <h2 className="text-lg font-semibold text-neutral-950">What to revise next</h2>
+                {weak.length === 0 ? (
+                  <p className="mt-1 text-[15px] leading-relaxed text-neutral-700">
+                    {markedCount < paper.length
+                      ? `Mark the other ${paper.length - markedCount} question${paper.length - markedCount === 1 ? "" : "s"} to see which topics need work.`
+                      : "Every topic is at 70% or better. Try a new paper to keep it fresh, or pick a harder mix of topics."}
+                  </p>
+                ) : (
+                  <>
+                    <p className="mt-1 text-[15px] leading-relaxed text-neutral-700">These topics lost you the most marks. Start at the top.</p>
+                    <ul className="mt-2 divide-y divide-neutral-300 border-y border-neutral-300">
+                      {weak.map((w) => (
+                        <li key={w.topic} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[15px] font-semibold leading-snug text-neutral-950">{w.topic}</div>
+                            <div className="text-[13px] tabular-nums text-neutral-700">
+                              {w.got} of {w.of} marks · {Math.round(w.pct)}%
+                            </div>
+                          </div>
+                          <button onClick={() => onRevise(w.topic)} className={sheetBtn}>
+                            Ask the tutor
+                          </button>
+                          <button onClick={() => practiseTopic(w.topic)} className={sheetBtn}>
+                            Practise this topic
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
           </section>
         </article>
       )}
@@ -2693,14 +2766,14 @@ export default function Page() {
     setHistoryOpen(f);
   };
 
-  const send = async (override?: string) => {
+  const send = async (override?: string, base?: UIMsg[]) => {
     const chip = override !== undefined;
     const im = chip ? [] : imgs;
     const q = (override ?? input).trim();
     if (loading || (!chip && pending > 0) || (!q && !im.length)) return;
     const text = q || IMAGE_ONLY_PROMPT;
     const user: UIMsg = { id: uid(), role: "user", content: text, images: im, createdAt: Date.now() };
-    const next = [...msgs, user];
+    const next = [...(base ?? msgs), user];
     const chatId = activeRef.current ?? uid();
     const subj = subject;
     setActive(chatId);
@@ -2775,6 +2848,23 @@ export default function Page() {
   };
 
   const showLoading = loading && loadingId === activeId;
+
+  /** After a failed reply: resend the last question. Photos can't be re-sent from here, so they go back in the box instead. */
+  const retry = () => {
+    const last = msgs[msgs.length - 1];
+    if (!last || last.role !== "user") return;
+    const base = msgs.slice(0, -1);
+    if (last.images?.length) {
+      setMsgs(base);
+      saveChat(activeRef.current ?? uid(), base, subject);
+      setImgs(last.images);
+      setInput(last.content === IMAGE_ONLY_PROMPT ? "" : last.content);
+      setError(null);
+      return;
+    }
+    send(last.content, base);
+  };
+  const canRetry = !!error && !loading && msgs.length > 0 && msgs[msgs.length - 1].role === "user";
   /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
   const gameOpen = view === "blitz" || view === "chess" || view === "flashcards" || view === "practicals";
   const covered = gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome;
@@ -3016,6 +3106,10 @@ export default function Page() {
               year={year}
               onSwitchToBiology={() => pick("aqa-biology")}
               onSavePaper={(r) => setPapers((p) => [r, ...p])}
+              onRevise={(t) => {
+                goView("chat");
+                send(`I lost marks on "${t}" in a practice paper. Teach me the key ideas I need, then ask me one exam-style question on it.`);
+              }}
             />
           </div>
           <div className={`mx-auto flex-col gap-7 max-w-3xl ${view === "chat" ? "m-fade flex" : "hidden"}`}>
@@ -3066,7 +3160,7 @@ export default function Page() {
               <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
                 {m.role === "user" ? (
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] space-y-2 rounded-xl rounded-br-sm bg-primary px-4 py-3 text-white shadow-md shadow-primary/20">
+                    <div className="max-w-[85%] space-y-2 rounded-xl rounded-br-sm bg-primary px-4 py-3 text-white">
                       {!!m.images?.length && (
                         <div className="flex flex-wrap gap-2">
                           {m.images.map((u, i) => (
@@ -3091,7 +3185,7 @@ export default function Page() {
                   <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:-0.15s]" />
                   <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:0s]" />
                 </span>
-                Thinking...
+                <Waiting />
               </div>
             )}
             <div ref={endRef} />
@@ -3101,7 +3195,16 @@ export default function Page() {
         {view === "chat" && (
           <div className="shrink-0 px-4 pb-20 pt-2 md:pb-4 print:hidden">
             <div className="mx-auto max-w-3xl space-y-2.5">
-              {error && <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">{error}</div>}
+              {error && (
+                <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
+                  <span className="min-w-0 flex-1">{error}</span>
+                  {canRetry && (
+                    <button onClick={retry} className="min-h-9 shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
+                      {msgs[msgs.length - 1].images?.length ? "Put it back in the box" : "Try again"}
+                    </button>
+                  )}
+                </div>
+              )}
 
               <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]">
                 <span className="mr-1 shrink-0 text-[13px] font-semibold text-[color:var(--m-muted)]">Marks</span>
