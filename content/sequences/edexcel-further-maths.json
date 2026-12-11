@@ -10,7 +10,8 @@
    "Integrate both sides, remembering the constant",
    "Divide by the integrating factor to get y",
    "Use the initial condition to find the constant"
-  ]
+  ],
+  "topic": "differential-equations"
  },
  {
   "id": "edexcel-further-maths-seq-2",
@@ -22,7 +23,8 @@
    "Substitute one eigenvalue into (A minus lambda I) times the vector equals zero",
    "Solve the equations for the direction of the eigenvector",
    "Repeat for each eigenvalue"
-  ]
+  ],
+  "topic": "matrices-and-transformations"
  },
  {
   "id": "edexcel-further-maths-seq-3",
@@ -33,7 +35,8 @@
    "Divide the argument by three for the first root",
    "Add 2 pi over three to the argument for the second root",
    "Add 4 pi over three to the argument for the third root"
-  ]
+  ],
+  "topic": "complex-numbers"
  },
  {
   "id": "edexcel-further-maths-seq-4",
@@ -44,7 +47,8 @@
    "Add the next term, the (k + 1)th, to both sides",
    "Simplify to show it matches the formula with n replaced by k + 1",
    "State the conclusion: true for all positive integers n"
-  ]
+  ],
+  "topic": "proof-and-series"
  },
  {
   "id": "edexcel-further-maths-seq-5",
@@ -57,7 +61,8 @@
    "Substitute it into the equation to find its coefficients",
    "Add the complementary function and particular integral",
    "Apply the initial conditions to find the constants"
-  ]
+  ],
+  "topic": "differential-equations"
  },
  {
   "id": "edexcel-further-maths-seq-6",
@@ -69,6 +74,7 @@
    "Calculate the next estimate as x minus f(x) over f dash of x",
    "Repeat with the new estimate",
    "Stop when successive values agree to the accuracy needed"
-  ]
+  ],
+  "topic": "calculus-and-hyperbolic-functions"
  }
 ]

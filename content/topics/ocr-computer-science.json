@@ -1,0 +1,68 @@
+[
+ {
+  "id": "1-1-processors-input-output-and-storage",
+  "name": "1.1 Processors, input, output and storage",
+  "year": 12,
+  "aliases": [
+   "Processors",
+   "Logic"
+  ]
+ },
+ {
+  "id": "1-2-software-and-software-development",
+  "name": "1.2 Software and software development",
+  "year": 12,
+  "aliases": [
+   "Software"
+  ]
+ },
+ {
+  "id": "1-3-exchanging-data",
+  "name": "1.3 Exchanging data",
+  "year": 12,
+  "aliases": [
+   "Networks",
+   "Security",
+   "Databases"
+  ]
+ },
+ {
+  "id": "1-4-data-types-data-structures-and-algorithms",
+  "name": "1.4 Data types, data structures and algorithms",
+  "year": 12,
+  "aliases": [
+   "Data structures",
+   "Data"
+  ]
+ },
+ {
+  "id": "1-5-legal-moral-cultural-and-ethical-issues",
+  "name": "1.5 Legal, moral, cultural and ethical issues",
+  "year": 13,
+  "aliases": []
+ },
+ {
+  "id": "2-1-elements-of-computational-thinking",
+  "name": "2.1 Elements of computational thinking",
+  "year": 13,
+  "aliases": [
+   "Computational thinking"
+  ]
+ },
+ {
+  "id": "2-2-problem-solving-and-programming",
+  "name": "2.2 Problem solving and programming",
+  "year": 12,
+  "aliases": [
+   "Programming"
+  ]
+ },
+ {
+  "id": "2-3-algorithms",
+  "name": "2.3 Algorithms",
+  "year": 12,
+  "aliases": [
+   "Algorithms"
+  ]
+ }
+]

@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import type { Subject } from "@/types/mobic";
 import type { ContentGameId } from "@/lib/games";
 import { getSubject } from "@/lib/subjects";
+import { BackLabelContext } from "./GameShell";
 import DailyGame from "./DailyGame";
 import GravityGame from "./GravityGame";
 import HangmanGame from "./HangmanGame";
@@ -20,6 +21,8 @@ export interface GameProps {
   subjectName: string;
   onClose: () => void;
   onAskAI?: (prompt: string) => void;
+  /** When set, the game uses this topic's content if there is enough of it. */
+  topicId?: string;
 }
 
 /** One line per game: add a game's component here after adding it to content/games.json. */
@@ -32,8 +35,12 @@ const GAME_COMPONENTS: Record<ContentGameId, ComponentType<GameProps>> = {
   order: OrderGame,
 };
 
-export default function GameHost({ id, subject, year, onClose, onAskAI }: { id: ContentGameId; subject: Subject; year: 12 | 13; onClose: () => void; onAskAI?: (p: string) => void }) {
+export default function GameHost({ id, subject, year, topicId, onClose, onAskAI }: { id: ContentGameId; subject: Subject; year: 12 | 13; topicId?: string; onClose: () => void; onAskAI?: (p: string) => void }) {
   const info = getSubject(subject);
   const Game = GAME_COMPONENTS[id];
-  return <Game subject={subject} year={year} courseName={info.fullName} subjectName={info.name} onClose={onClose} onAskAI={onAskAI} />;
+  return (
+    <BackLabelContext.Provider value={topicId ? "Back to topic" : "Back to Games"}>
+      <Game subject={subject} year={year} courseName={info.fullName} subjectName={info.name} onClose={onClose} onAskAI={onAskAI} topicId={topicId} />
+    </BackLabelContext.Provider>
+  );
 }

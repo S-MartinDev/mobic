@@ -1,0 +1,66 @@
+[
+ {
+  "id": "3-1-measurements-and-their-errors",
+  "name": "3.1 Measurements and their errors",
+  "year": 12,
+  "aliases": [
+   "Measurements and errors"
+  ]
+ },
+ {
+  "id": "3-2-particles-and-radiation",
+  "name": "3.2 Particles and radiation",
+  "year": 12,
+  "aliases": [
+   "Particles and radiation"
+  ]
+ },
+ {
+  "id": "3-3-waves",
+  "name": "3.3 Waves",
+  "year": 12,
+  "aliases": [
+   "Waves"
+  ]
+ },
+ {
+  "id": "3-4-mechanics-and-materials",
+  "name": "3.4 Mechanics and materials",
+  "year": 12,
+  "aliases": [
+   "Mechanics and materials"
+  ]
+ },
+ {
+  "id": "3-5-electricity",
+  "name": "3.5 Electricity",
+  "year": 12,
+  "aliases": [
+   "Electricity"
+  ]
+ },
+ {
+  "id": "3-6-further-mechanics-and-thermal-physics",
+  "name": "3.6 Further mechanics and thermal physics",
+  "year": 13,
+  "aliases": [
+   "Further mechanics and thermal physics"
+  ]
+ },
+ {
+  "id": "3-7-fields-and-their-consequences",
+  "name": "3.7 Fields and their consequences",
+  "year": 13,
+  "aliases": [
+   "Fields and their consequences"
+  ]
+ },
+ {
+  "id": "3-8-nuclear-physics",
+  "name": "3.8 Nuclear physics",
+  "year": 13,
+  "aliases": [
+   "Nuclear physics"
+  ]
+ }
+]

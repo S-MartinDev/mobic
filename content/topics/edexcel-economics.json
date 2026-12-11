@@ -1,0 +1,38 @@
+[
+ {
+  "id": "theme-1-introduction-to-markets-and-market-failure",
+  "name": "Theme 1: Introduction to markets and market failure",
+  "year": 12,
+  "aliases": [
+   "Scarcity and choice",
+   "Supply",
+   "Elasticities",
+   "Market failure"
+  ]
+ },
+ {
+  "id": "theme-2-the-uk-economy-performance-and-policies",
+  "name": "Theme 2: The UK economy, performance and policies",
+  "year": 12,
+  "aliases": [
+   "Macroeconomics"
+  ]
+ },
+ {
+  "id": "theme-3-business-behaviour-and-the-labour-market",
+  "name": "Theme 3: Business behaviour and the labour market",
+  "year": 13,
+  "aliases": [
+   "Business economics",
+   "Labour markets"
+  ]
+ },
+ {
+  "id": "theme-4-a-global-perspective",
+  "name": "Theme 4: A global perspective",
+  "year": 13,
+  "aliases": [
+   "International economics"
+  ]
+ }
+]

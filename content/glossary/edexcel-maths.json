@@ -1,202 +1,252 @@
 [
  {
   "term": "Discriminant",
-  "definition": "The expression b^2 - 4ac, which shows how many real roots a quadratic equation has."
+  "definition": "The expression b^2 - 4ac, which shows how many real roots a quadratic equation has.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Asymptote",
-  "definition": "A line that a curve approaches but never reaches."
+  "definition": "A line that a curve approaches but never reaches.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Gradient",
-  "definition": "The rate of change of y with respect to x; the steepness of a line or curve."
+  "definition": "The rate of change of y with respect to x; the steepness of a line or curve.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Derivative",
-  "definition": "The rate of change of a function, also called the gradient function."
+  "definition": "The rate of change of a function, also called the gradient function.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Integration",
-  "definition": "The reverse of differentiation, used to find areas under curves."
+  "definition": "The reverse of differentiation, used to find areas under curves.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Stationary point",
-  "definition": "A point on a curve where the gradient is zero."
+  "definition": "A point on a curve where the gradient is zero.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Point of inflection",
-  "definition": "A point where a curve changes between convex and concave."
+  "definition": "A point where a curve changes between convex and concave.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Arithmetic sequence",
-  "definition": "A sequence with a constant difference between consecutive terms."
+  "definition": "A sequence with a constant difference between consecutive terms.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Geometric sequence",
-  "definition": "A sequence in which each term is found by multiplying the previous term by a constant ratio."
+  "definition": "A sequence in which each term is found by multiplying the previous term by a constant ratio.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Convergent series",
-  "definition": "A series whose sum approaches a finite limit as the number of terms increases."
+  "definition": "A series whose sum approaches a finite limit as the number of terms increases.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Logarithm",
-  "definition": "The power to which a base must be raised to give a number."
+  "definition": "The power to which a base must be raised to give a number.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Radian",
-  "definition": "The angle at the centre of a circle subtended by an arc equal in length to the radius."
+  "definition": "The angle at the centre of a circle subtended by an arc equal in length to the radius.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Modulus",
-  "definition": "The magnitude of a number or function, ignoring its sign."
+  "definition": "The magnitude of a number or function, ignoring its sign.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Binomial expansion",
-  "definition": "The expansion of (a + b) raised to a power, written as a sum of terms using binomial coefficients."
+  "definition": "The expansion of (a + b) raised to a power, written as a sum of terms using binomial coefficients.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Vector",
-  "definition": "A quantity with both magnitude and direction."
+  "definition": "A quantity with both magnitude and direction.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Parametric equations",
-  "definition": "Equations that give x and y separately in terms of a third variable."
+  "definition": "Equations that give x and y separately in terms of a third variable.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Perpendicular bisector",
-  "definition": "The line that cuts a line segment in half at right angles."
+  "definition": "The line that cuts a line segment in half at right angles.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Tangent",
-  "definition": "A straight line that touches a curve at a point and has the same gradient as the curve there."
+  "definition": "A straight line that touches a curve at a point and has the same gradient as the curve there.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Domain",
-  "definition": "The set of input values for which a function is defined."
+  "definition": "The set of input values for which a function is defined.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Range",
-  "definition": "The set of output values a function can produce."
+  "definition": "The set of output values a function can produce.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Inverse function",
-  "definition": "A function that reverses another function, mapping outputs back to inputs."
+  "definition": "A function that reverses another function, mapping outputs back to inputs.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Composite function",
-  "definition": "A function formed by applying one function to the result of another."
+  "definition": "A function formed by applying one function to the result of another.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Proof by contradiction",
-  "definition": "A proof that assumes the opposite of the statement and shows that this leads to an impossibility."
+  "definition": "A proof that assumes the opposite of the statement and shows that this leads to an impossibility.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Normal distribution",
-  "definition": "A symmetrical, bell-shaped continuous distribution described by its mean and variance."
+  "definition": "A symmetrical, bell-shaped continuous distribution described by its mean and variance.",
+  "topic": "statistics"
  },
  {
   "term": "Binomial distribution",
-  "definition": "The distribution of the number of successes in a fixed number of independent trials with a constant probability of success."
+  "definition": "The distribution of the number of successes in a fixed number of independent trials with a constant probability of success.",
+  "topic": "statistics"
  },
  {
   "term": "Hypothesis test",
-  "definition": "A procedure that uses sample data to decide between a null and an alternative hypothesis."
+  "definition": "A procedure that uses sample data to decide between a null and an alternative hypothesis.",
+  "topic": "statistics"
  },
  {
   "term": "Conditional probability",
-  "definition": "The probability of an event occurring given that another event has already occurred."
+  "definition": "The probability of an event occurring given that another event has already occurred.",
+  "topic": "statistics"
  },
  {
   "term": "Correlation",
-  "definition": "A measure of the strength and direction of the linear relationship between two variables."
+  "definition": "A measure of the strength and direction of the linear relationship between two variables.",
+  "topic": "statistics"
  },
  {
   "term": "Resultant force",
-  "definition": "The single force that has the same effect as all the forces acting on an object."
+  "definition": "The single force that has the same effect as all the forces acting on an object.",
+  "topic": "mechanics"
  },
  {
   "term": "Projectile",
-  "definition": "An object moving through the air under the influence of gravity alone."
+  "definition": "An object moving through the air under the influence of gravity alone.",
+  "topic": "mechanics"
  },
  {
   "term": "Surd",
-  "definition": "An irrational root that cannot be written as a fraction, such as the square root of 2."
+  "definition": "An irrational root that cannot be written as a fraction, such as the square root of 2.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Polynomial",
-  "definition": "An expression made of terms with non-negative whole-number powers of x."
+  "definition": "An expression made of terms with non-negative whole-number powers of x.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Factor theorem",
-  "definition": "If f(a) = 0, then (x - a) is a factor of f(x)."
+  "definition": "If f(a) = 0, then (x - a) is a factor of f(x).",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Remainder theorem",
-  "definition": "When f(x) is divided by (x - a), the remainder is f(a)."
+  "definition": "When f(x) is divided by (x - a), the remainder is f(a).",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Partial fractions",
-  "definition": "Splitting a rational expression into a sum of simpler fractions."
+  "definition": "Splitting a rational expression into a sum of simpler fractions.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Chain rule",
-  "definition": "A rule for differentiating a function of a function: multiply the outer derivative by the inner derivative."
+  "definition": "A rule for differentiating a function of a function: multiply the outer derivative by the inner derivative.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Product rule",
-  "definition": "The derivative of uv is u times dv/dx plus v times du/dx."
+  "definition": "The derivative of uv is u times dv/dx plus v times du/dx.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Implicit differentiation",
-  "definition": "Differentiating an equation in which y is not written as a function of x, treating y as a function of x."
+  "definition": "Differentiating an equation in which y is not written as a function of x, treating y as a function of x.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Integration by parts",
-  "definition": "A method for integrating a product, based on the product rule for differentiation."
+  "definition": "A method for integrating a product, based on the product rule for differentiation.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Trapezium rule",
-  "definition": "A method of estimating the area under a curve by splitting it into trapezia."
+  "definition": "A method of estimating the area under a curve by splitting it into trapezia.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Iteration",
-  "definition": "Repeatedly applying a formula to get closer and closer to a root."
+  "definition": "Repeatedly applying a formula to get closer and closer to a root.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Separation of variables",
-  "definition": "A method for solving a differential equation by putting all the y terms on one side and all the x terms on the other."
+  "definition": "A method for solving a differential equation by putting all the y terms on one side and all the x terms on the other.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Sigma notation",
-  "definition": "A shorthand that uses the Greek letter sigma to show the sum of a sequence of terms."
+  "definition": "A shorthand that uses the Greek letter sigma to show the sum of a sequence of terms.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Unit vector",
-  "definition": "A vector with a magnitude of one."
+  "definition": "A vector with a magnitude of one.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Position vector",
-  "definition": "A vector giving the position of a point relative to the origin."
+  "definition": "A vector giving the position of a point relative to the origin.",
+  "topic": "pure-mathematics"
  },
  {
   "term": "Acceleration",
-  "definition": "The rate of change of velocity."
+  "definition": "The rate of change of velocity.",
+  "topic": "mechanics"
  },
  {
   "term": "Mutually exclusive events",
-  "definition": "Events that cannot happen at the same time."
+  "definition": "Events that cannot happen at the same time.",
+  "topic": "statistics"
  },
  {
   "term": "Independent events",
-  "definition": "Events where the outcome of one does not affect the probability of the other."
+  "definition": "Events where the outcome of one does not affect the probability of the other.",
+  "topic": "statistics"
  },
  {
   "term": "Standard deviation",
-  "definition": "A measure of the spread of data about the mean."
+  "definition": "A measure of the spread of data about the mean.",
+  "topic": "statistics"
  },
  {
   "term": "Critical region",
-  "definition": "The set of values of the test statistic for which the null hypothesis is rejected."
+  "definition": "The set of values of the test statistic for which the null hypothesis is rejected.",
+  "topic": "statistics"
  }
 ]

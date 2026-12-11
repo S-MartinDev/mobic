@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import GameShell, { btn2, Loading, Result, useContent } from "./GameShell";
+import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import { loadGlossary, seededRng, shuffled, type Term } from "@/lib/gameContent";
 import { dailyStreak, getDaily, saveDaily, todayKey } from "@/lib/gameStats";
+import { recordEvidence } from "@/lib/evidence";
 import type { GameProps } from "./GameHost";
 
 const N = 5;
 
-type Q = { kind: "term" | "def"; prompt: string; options: string[]; answer: number };
+type Q = { kind: "term" | "def"; prompt: string; options: string[]; answer: number; topic?: string };
 
 /** Same course + same date = same five questions for everyone. */
 export function buildDaily(terms: Term[], subject: string, day: string): Q[] {
@@ -19,14 +20,15 @@ export function buildDaily(terms: Term[], subject: string, day: string): Q[] {
     const others = shuffled(terms.filter((o) => o.term !== t.term), rng).slice(0, 3);
     const opts = shuffled([t, ...others], rng);
     return kind === "term"
-      ? { kind, prompt: t.definition, options: opts.map((o) => o.term), answer: opts.indexOf(t) }
-      : { kind, prompt: t.term, options: opts.map((o) => o.definition), answer: opts.indexOf(t) };
+      ? { kind, prompt: t.definition, options: opts.map((o) => o.term), answer: opts.indexOf(t), topic: t.topic }
+      : { kind, prompt: t.term, options: opts.map((o) => o.definition), answer: opts.indexOf(t), topic: t.topic };
   });
 }
 
 const dayLabel = (day: string) => new Date(day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 export default function DailyGame({ subject, courseName, subjectName, onClose }: GameProps) {
+  const backLabel = useBackLabel();
   const { data: terms, failed } = useContent(() => loadGlossary(subject), subject);
   const day = todayKey();
   const [i, setI] = useState(0);
@@ -56,6 +58,7 @@ export default function DailyGame({ subject, courseName, subjectName, onClose }:
     if (m.length === N) {
       const score = m.filter(Boolean).length;
       saveDaily(subject, score, m, day);
+      recordEvidence(qs.map((q, k) => ({ subject, topic: q.topic, src: "daily" as const, got: m[k] ? 1 : 0, max: 1, ref: `daily:${day}:${subject}:${k}` })));
       setPrior({ score, marks: m });
       setStreak(dailyStreak());
     } else setI(i + 1);
@@ -94,7 +97,7 @@ export default function DailyGame({ subject, courseName, subjectName, onClose }:
               Copy to share
             </button>
             <button onClick={onClose} className={btn2}>
-              Back to Games
+              {backLabel}
             </button>
             <span role="status" className="text-sm text-[color:var(--m-muted)]">
               {copied === "yes" ? "Copied." : copied === "no" ? "Couldn't copy. Select the text above instead." : ""}

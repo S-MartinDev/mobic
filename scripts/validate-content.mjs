@@ -52,6 +52,36 @@ for (const id of ids) {
 }
 for (const id of Object.keys(prompts)) if (!ids.includes(id)) bad("prompts.json", `unknown subject "${id}"`);
 
+// ---- topics (the spine: questions, terms, processes and notes all point at these)
+const topicIds = {};
+const topicNames = {};
+for (const id of ids) {
+  const file = `content/topics/${id}.json`;
+  if (!fs.existsSync(path.join(root, file))) {
+    bad(file, "missing (every subject needs a topic list)");
+    topicIds[id] = new Set();
+    continue;
+  }
+  const list = read(file);
+  topicIds[id] = new Set();
+  topicNames[id] = new Set();
+  (Array.isArray(list) ? list : []).forEach((t, i) => {
+    const w = `${file}[${i}${t?.id ? ` ${t.id}` : ""}]`;
+    if (!/^[a-z0-9-]+$/.test(t.id ?? "")) bad(w, "id must be lower-case letters, numbers and hyphens");
+    if (topicIds[id].has(t.id)) bad(w, "duplicate id");
+    topicIds[id].add(t.id);
+    if (!str(t.name)) bad(w, "name is missing");
+    topicNames[id].add(t.name);
+    if (![12, 13].includes(t.year)) bad(w, "year must be 12 or 13");
+    if (!Array.isArray(t.aliases)) bad(w, "aliases must be a list (it can be empty)");
+    const notePath = `content/notes/${id}/${t.id}.md`;
+    if (!fs.existsSync(path.join(root, notePath))) bad(w, `notes file missing: ${notePath} (an empty file is fine)`);
+  });
+  if (!topicIds[id].size) bad(file, "needs at least one topic");
+  const dir = path.join(root, `content/notes/${id}`);
+  if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (f.endsWith(".md") && !topicIds[id].has(f.slice(0, -3))) bad(`content/notes/${id}/${f}`, "note belongs to no topic in topics.json");
+}
+
 // ---- questions
 const seen = new Set();
 const counts = {};
@@ -73,6 +103,7 @@ for (const id of ids) {
     else if (seen.has(q.id)) bad(w, `duplicate id "${q.id}"`);
     else seen.add(q.id);
     if (!str(q.topic)) bad(w, "topic is missing");
+    else if (topicNames[id] && !topicNames[id].has(q.topic)) bad(w, `topic "${q.topic}" is not in content/topics/${id}.json`);
     if (!str(q.question)) bad(w, "question text is missing");
     if (!str(q.modelAnswer)) bad(w, "modelAnswer is missing");
     if (![12, 13].includes(q.year)) bad(w, "year must be 12 or 13");
@@ -108,6 +139,7 @@ for (const id of ids) {
     const bare = t.term.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     if (bare.length > 3 && t.definition.toLowerCase().replace(/[^a-z0-9]+/g, " ").includes(bare)) bad(w, "definition contains the term itself");
     if (t.definition.length > 260) bad(w, "definition is over 260 characters");
+    if (!topicIds[id]?.has(t.topic)) bad(w, `topic "${t.topic}" is not in content/topics/${id}.json`);
   });
 }
 
@@ -126,6 +158,7 @@ for (const id of ids) {
     if (!str(q.id) || sids.has(q.id)) bad(w, "needs a unique id");
     sids.add(q.id);
     if (!str(q.title)) bad(w, "title is missing");
+    if (q.topic !== undefined && !topicIds[id]?.has(q.topic)) bad(w, `topic "${q.topic}" is not in content/topics/${id}.json`);
     if (!Array.isArray(q.steps) || q.steps.length < 4 || q.steps.length > 8) bad(w, "needs 4 to 8 steps");
     else if (q.steps.some((x) => !str(x)) || new Set(q.steps).size !== q.steps.length) bad(w, "steps must be non-empty and different from each other");
   });

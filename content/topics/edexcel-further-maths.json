@@ -1,0 +1,81 @@
+[
+ {
+  "id": "proof-and-series",
+  "name": "Proof and series",
+  "year": 12,
+  "aliases": [
+   "Series",
+   "Sequences & Series",
+   "Binomial Expansion"
+  ]
+ },
+ {
+  "id": "complex-numbers",
+  "name": "Complex numbers",
+  "year": 12,
+  "aliases": [
+   "Complex numbers"
+  ]
+ },
+ {
+  "id": "matrices-and-transformations",
+  "name": "Matrices and transformations",
+  "year": 12,
+  "aliases": [
+   "Matrices"
+  ]
+ },
+ {
+  "id": "further-algebra-and-vectors",
+  "name": "Further algebra and vectors",
+  "year": 12,
+  "aliases": [
+   "Vectors",
+   "Algebra & Functions"
+  ]
+ },
+ {
+  "id": "calculus-and-hyperbolic-functions",
+  "name": "Calculus and hyperbolic functions",
+  "year": 13,
+  "aliases": [
+   "Calculus",
+   "Hyperbolic functions",
+   "Numerical Methods"
+  ]
+ },
+ {
+  "id": "differential-equations",
+  "name": "Differential equations",
+  "year": 13,
+  "aliases": [
+   "Differential equations"
+  ]
+ },
+ {
+  "id": "further-mechanics",
+  "name": "Further Mechanics",
+  "year": 12,
+  "aliases": [
+   "Further Mechanics",
+   "Mechanics"
+  ]
+ },
+ {
+  "id": "further-statistics",
+  "name": "Further Statistics",
+  "year": 12,
+  "aliases": [
+   "Statistics",
+   "Further Statistics"
+  ]
+ },
+ {
+  "id": "decision-mathematics",
+  "name": "Decision Mathematics",
+  "year": 12,
+  "aliases": [
+   "Decision maths"
+  ]
+ }
+]

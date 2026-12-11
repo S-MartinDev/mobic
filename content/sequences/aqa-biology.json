@@ -10,7 +10,8 @@
    "The mRNA attaches to a ribosome",
    "tRNA molecules bring amino acids that match each codon",
    "Peptide bonds form between amino acids to build the polypeptide"
-  ]
+  ],
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "id": "aqa-biology-seq-2",
@@ -22,7 +23,8 @@
    "Anaphase: centromeres divide and sister chromatids are pulled to opposite poles",
    "Telophase: nuclear envelopes reform around each set of chromosomes",
    "Cytokinesis: the cytoplasm divides to form two daughter cells"
-  ]
+  ],
+  "topic": "3-2-cells"
  },
  {
   "id": "aqa-biology-seq-3",
@@ -34,7 +36,8 @@
    "The B cell divides by mitosis to form a clone",
    "Plasma cells secrete large amounts of antibody",
    "Memory cells remain to give a faster response to a second infection"
-  ]
+  ],
+  "topic": "3-2-cells"
  },
  {
   "id": "aqa-biology-seq-4",
@@ -47,7 +50,8 @@
    "Sodium channels close and potassium channels open",
    "Potassium ions leave and the membrane repolarises",
    "The sodium-potassium pump restores the resting potential"
-  ]
+  ],
+  "topic": "3-6-organisms-respond-to-changes-in-their-internal-and-external-environments"
  },
  {
   "id": "aqa-biology-seq-5",
@@ -58,7 +62,8 @@
    "Heat to about 72 degrees so Taq polymerase extends the primers",
    "Each cycle doubles the number of DNA copies",
    "Repeat the cycle many times"
-  ]
+  ],
+  "topic": "3-8-the-control-of-gene-expression"
  },
  {
   "id": "aqa-biology-seq-6",
@@ -70,6 +75,7 @@
    "The Krebs cycle releases carbon dioxide and produces reduced coenzymes",
    "Oxidative phosphorylation: electrons pass down the electron transport chain",
    "Oxygen is the final electron acceptor, forming water, and ATP is made"
-  ]
+  ],
+  "topic": "3-5-energy-transfers-in-and-between-organisms"
  }
 ]

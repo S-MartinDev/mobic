@@ -1,0 +1,209 @@
+"use client";
+
+import { useState } from "react";
+import CoursePicker from "@/components/CoursePicker";
+import type { Course } from "@/lib/courses";
+import { clearEvidence } from "@/lib/evidence";
+import { STATE_LABEL, why, type TopicStrength } from "@/lib/strengths";
+import { stepsFor, type Step } from "@/lib/nextSteps";
+import type { Subject } from "@/types/mobic";
+import { useProgress } from "./useProgress";
+
+export interface ProgressActions {
+  onOpenTopic: (topicId: string) => void;
+  onStep: (kind: Step["kind"], topicId: string) => void;
+  onGo: (view: "exam" | "games" | "chat") => void;
+}
+
+const BAR: Record<string, string> = { none: "bg-transparent", thin: "bg-[color:var(--m-faint)]", needs: "bg-[color:var(--m-bad)]", getting: "bg-[color:var(--m-warn,#B45309)]", strong: "bg-ok" };
+
+export function StrengthBar({ s }: { s: TopicStrength }) {
+  return (
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--m-track)]" aria-hidden>
+      <div className={`h-full rounded-full ${BAR[s.state]}`} style={{ width: `${s.pct ?? (s.n ? 12 : 0)}%` }} />
+    </div>
+  );
+}
+
+export function StateText({ s }: { s: TopicStrength }) {
+  const tone = s.state === "needs" ? "text-[color:var(--m-bad)]" : s.state === "strong" ? "text-[color:var(--m-good)]" : "text-[color:var(--m-text)]";
+  return <span className={`font-semibold ${tone}`}>{STATE_LABEL[s.state]}</span>;
+}
+
+export default function ProgressView({
+  courses,
+  subject,
+  year,
+  onSubject,
+  actions,
+}: {
+  courses: Course[];
+  subject: Subject;
+  year: 12 | 13;
+  onSubject: (s: Subject) => void;
+  actions: ProgressActions;
+}) {
+  const { evidence, strengths, ranked, grade, content, refresh } = useProgress(subject, year);
+  const [sort, setSort] = useState<"weakest" | "spec">("weakest");
+  const [confirmClear, setConfirmClear] = useState(false);
+  const rule = "border-[color:var(--m-border)]";
+  const total = evidence.length;
+  const touched = strengths.filter((s) => s.n > 0).length;
+  const focus = ranked.filter((s) => s.state !== "strong" || s.due).slice(0, 3);
+  const list = sort === "weakest" ? ranked : strengths;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      <header>
+        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Progress</h1>
+        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Where you are strong, where to work next, and what to do about it. It updates every time you practise.</p>
+      </header>
+
+      <CoursePicker courses={courses} subject={subject} onSubject={onSubject} label="Which course?" />
+
+      <section aria-labelledby="pg-summary" className={`border-y py-5 ${rule}`}>
+        <h2 id="pg-summary" className="sr-only">
+          Summary
+        </h2>
+        {total === 0 ? (
+          <div>
+            <p className="text-lg font-semibold text-[color:var(--m-heading)]">Nothing to show yet</p>
+            <p className="mt-1 text-[15px] text-[color:var(--m-text)]">Your results build up as you practise. Do a few exam questions, play a game, or ask the tutor to mark an answer, then come back.</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button onClick={() => actions.onGo("exam")} className="btn-chunk">
+                Do a practice paper
+              </button>
+              <button onClick={() => actions.onGo("games")} className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
+                Play a game
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+            <div>
+              <p className="text-sm font-medium text-[color:var(--m-muted)]">Early grade estimate</p>
+              {grade.ready ? (
+                <>
+                  <p className="text-3xl font-bold text-[color:var(--m-heading)]">{grade.range}</p>
+                  <p className="mt-1 max-w-md text-xs text-[color:var(--m-muted)]">
+                    From {grade.n} exam-style results ({grade.pct}%). {grade.provisional ? "The grade boundaries for this course are estimates. " : ""}Treat it as a rough guide, not a prediction.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-lg font-semibold text-[color:var(--m-heading)]">Not enough yet</p>
+                  <p className="mt-1 max-w-md text-xs text-[color:var(--m-muted)]">It needs about {grade.need} marked exam questions across a few topics. You have {grade.have}.</p>
+                </>
+              )}
+            </div>
+            <p className="text-sm text-[color:var(--m-muted)]">
+              <strong className="tabular-nums text-[color:var(--m-text)]">{total}</strong> results across <strong className="tabular-nums text-[color:var(--m-text)]">{touched}</strong> of {strengths.length} topics
+            </p>
+          </div>
+        )}
+      </section>
+
+      {focus.length > 0 && total > 0 && (
+        <section aria-labelledby="pg-next">
+          <h2 id="pg-next" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+            Do this next
+          </h2>
+          <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
+            {focus.map((s) => {
+              const first = content ? stepsFor(s, content[s.topic.id]).find((x) => x.kind !== "notes") : undefined;
+              return (
+                <li key={s.topic.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+                  <div className="min-w-0 flex-1 basis-64">
+                    <p className="font-semibold leading-snug text-[color:var(--m-heading)]">{s.topic.name}</p>
+                    <p className="mt-0.5 text-sm text-[color:var(--m-text)]">{why(s)}</p>
+                    {first && <p className="mt-1 text-xs text-[color:var(--m-muted)]">Start with: {first.label}</p>}
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {first && (
+                      <button onClick={() => actions.onStep(first.kind, s.topic.id)} aria-label={`Start: ${first.label}, for ${s.topic.name}`} className="btn-chunk !px-4 !py-2 !text-sm">
+                        Start
+                      </button>
+                    )}
+                    <button onClick={() => actions.onOpenTopic(s.topic.id)} aria-label={`See steps for ${s.topic.name}`} className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
+                      See steps
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="pg-topics">
+        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="pg-topics" className="text-xl font-bold text-[color:var(--m-heading)]">
+            All topics
+          </h2>
+          <div role="group" aria-label="Sort topics" className="flex gap-1 text-sm">
+            {(["weakest", "spec"] as const).map((k) => (
+              <button
+                key={k}
+                onClick={() => setSort(k)}
+                aria-pressed={sort === k}
+                className={`min-h-9 rounded-full px-3 font-medium ${sort === k ? "bg-primary/10 text-[color:var(--m-heading)]" : "text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"}`}
+              >
+                {k === "weakest" ? "Weakest first" : "Course order"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
+          {list.map((s) => (
+            <li key={s.topic.id}>
+              <button onClick={() => actions.onOpenTopic(s.topic.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left hover:bg-[color:var(--m-surface)]">
+                <span className="font-medium leading-snug text-[color:var(--m-heading)]">{s.topic.name}</span>
+                <span className="text-sm">
+                  <StateText s={s} />
+                  {s.pct !== null && <span className="ml-2 tabular-nums text-[color:var(--m-muted)]">{s.pct}%</span>}
+                </span>
+                <span className="col-span-2 flex items-center gap-3">
+                  <span className="w-full max-w-[16rem]">
+                    <StrengthBar s={s} />
+                  </span>
+                  <span className="text-xs text-[color:var(--m-muted)]">
+                    {s.n === 0 ? "No results yet" : `${s.n} ${s.n === 1 ? "result" : "results"}`}
+                    {s.trend !== null && s.trend !== 0 ? ` · ${s.trend > 0 ? "up" : "down"} ${Math.abs(s.trend)} points lately` : ""}
+                    {s.due ? " · due a refresh" : ""}
+                    {s.mismatch === "over" ? " · you said confident" : s.mismatch === "under" ? " · you said shaky, but it's going well" : ""}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-[color:var(--m-muted)]">
+          A topic needs 5 results before it gets a label. Papers and tutor marking count most; quick games count less. Everything is stored on this device only.
+        </p>
+        {total > 0 &&
+          (confirmClear ? (
+            <p className="mt-2 text-sm">
+              Clear all progress on this device?{" "}
+              <button
+                onClick={() => {
+                  clearEvidence();
+                  refresh();
+                  setConfirmClear(false);
+                }}
+                className="font-semibold text-[color:var(--m-bad)] underline underline-offset-4"
+              >
+                Yes, clear it
+              </button>{" "}
+              <button onClick={() => setConfirmClear(false)} className="font-semibold underline underline-offset-4">
+                Keep it
+              </button>
+            </p>
+          ) : (
+            <button onClick={() => setConfirmClear(true)} className="mt-2 min-h-9 text-xs font-semibold text-[color:var(--m-muted)] underline underline-offset-4 hover:text-[color:var(--m-text)]">
+              Clear my progress
+            </button>
+          ))}
+      </section>
+    </div>
+  );
+}

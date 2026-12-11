@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { GAMES, GAME_GROUPS, gameSupports, type GameInfo } from "@/lib/games";
 import { dailyStreak, getBest, getDaily } from "@/lib/gameStats";
 import { getSubject } from "@/lib/subjects";
+import CoursePicker from "@/components/CoursePicker";
 import type { Course } from "@/lib/courses";
 import type { Subject } from "@/types/mobic";
 
@@ -50,33 +51,7 @@ export default function GamesHub({
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Revise by playing. Every game uses questions from the course you pick.</p>
       </header>
 
-      <section aria-labelledby="games-course-h">
-        <h2 id="games-course-h" className="mb-2 text-sm font-semibold text-[color:var(--m-muted)]">
-          Which course are you revising?
-        </h2>
-        <div role="group" aria-labelledby="games-course-h" className="flex flex-wrap gap-2">
-          {courses.map((c) => {
-            const s = getSubject(c.subject);
-            const on = c.subject === subject;
-            return (
-              <button
-                key={c.subject}
-                onClick={() => onSubject(c.subject)}
-                aria-pressed={on}
-                className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition ${
-                  on
-                    ? "border-primary bg-primary/10 text-[color:var(--m-heading)]"
-                    : "border-[color:var(--m-border)] text-[color:var(--m-muted)] hover:border-[color:var(--m-border-strong)] hover:text-[color:var(--m-text)]"
-                }`}
-              >
-                <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: s.colour }} />
-                {s.name}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-xs text-[color:var(--m-muted)]">{info.fullName}</p>
-      </section>
+      <CoursePicker courses={courses} subject={subject} onSubject={onSubject} />
 
       {GAME_GROUPS.map((group, gi) => (
         <section key={group} aria-labelledby={`games-h-${gi}`}>

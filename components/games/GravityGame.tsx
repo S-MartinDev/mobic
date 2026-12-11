@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import GameShell, { btn2, Loading, Result, useContent, useReducedMotion } from "./GameShell";
-import { isCloseEnough, loadGlossary, shuffled, type Term } from "@/lib/gameContent";
+import GameShell, { useBackLabel, btn2, Loading, Result, useContent, useReducedMotion } from "./GameShell";
+import { forTopic, isCloseEnough, loadGlossary, shuffled, type Term } from "@/lib/gameContent";
+import { recordEvidence } from "@/lib/evidence";
 import { getBest, submitBest } from "@/lib/gameStats";
 import { useAppearance } from "@/lib/appearanceContext";
 import type { GameProps } from "./GameHost";
@@ -18,7 +19,8 @@ const PACES = [
 type Item = { id: number; term: Term; born: number; life: number };
 type Phase = "start" | "play" | "over" | "won";
 
-export default function GravityGame({ subject, courseName, onClose }: GameProps) {
+export default function GravityGame({ subject, courseName, onClose, topicId }: GameProps) {
+  const backLabel = useBackLabel();
   const { data: terms, failed } = useContent(() => loadGlossary(subject), subject);
   const reduce = useReducedMotion();
   const settings = useAppearance();
@@ -41,7 +43,7 @@ export default function GravityGame({ subject, courseName, onClose }: GameProps)
 
   const reset = useCallback(() => {
     if (!terms) return;
-    g.current = { clock: 0, last: performance.now(), items: [], queue: shuffled(terms).slice(0, DECK), nextId: 1, lastSpawn: -1e9, level: 1, correct: 0 };
+    g.current = { clock: 0, last: performance.now(), items: [], queue: shuffled(forTopic(terms, topicId, 5).items).slice(0, DECK), nextId: 1, lastSpawn: -1e9, level: 1, correct: 0 };
     setLives(LIVES);
     setScore(0);
     setSolved(0);
@@ -50,7 +52,7 @@ export default function GravityGame({ subject, courseName, onClose }: GameProps)
     setPaused(false);
     setIsBest(false);
     setSay("");
-  }, [terms]);
+  }, [terms, topicId]);
 
   const finish = useCallback(
     (won: boolean, finalScore: number) => {
@@ -77,6 +79,7 @@ export default function GravityGame({ subject, courseName, onClose }: GameProps)
       if (landed.length) {
         s.items = s.items.filter((it) => !landed.includes(it));
         setMissed((m) => [...m, ...landed.map((l) => l.term)]);
+        recordEvidence(landed.map((l) => ({ subject, topic: l.term.topic, src: "gravity" as const, got: 0, max: 1 })));
         setSay(`Too slow. The term was ${landed.map((l) => l.term.term).join(" and ")}.`);
         setLives((n) => {
           const left = n - landed.length;
@@ -96,7 +99,7 @@ export default function GravityGame({ subject, courseName, onClose }: GameProps)
       force((n) => n + 1);
     }, every);
     return () => clearInterval(id);
-  }, [phase, paused, reduce, mult, finish]);
+  }, [phase, paused, reduce, mult, finish, subject]);
 
   const scoreRef = useRef(0);
   useEffect(() => {
@@ -115,6 +118,7 @@ export default function GravityGame({ subject, courseName, onClose }: GameProps)
     const gained = 10 + Math.round(Math.max(0, left));
     s.items = s.items.filter((it) => it !== hit);
     s.correct++;
+    recordEvidence({ subject, topic: hit.term.topic, src: "gravity", got: 1, max: 1 });
     if (s.correct % 5 === 0) s.level++;
     setScore((n) => n + gained);
     setSolved(s.correct);
@@ -249,7 +253,7 @@ export default function GravityGame({ subject, courseName, onClose }: GameProps)
               Play again
             </button>
             <button onClick={onClose} className={btn2}>
-              Back to Games
+              {backLabel}
             </button>
           </div>
         </Result>

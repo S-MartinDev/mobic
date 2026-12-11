@@ -1,202 +1,252 @@
 [
  {
   "term": "Algorithm",
-  "definition": "A sequence of steps that solves a problem."
+  "definition": "A sequence of steps that solves a problem.",
+  "topic": "2-1-elements-of-computational-thinking"
  },
  {
   "term": "Abstraction",
-  "definition": "Removing unnecessary detail to focus on what matters for a problem."
+  "definition": "Removing unnecessary detail to focus on what matters for a problem.",
+  "topic": "2-1-elements-of-computational-thinking"
  },
  {
   "term": "Decomposition",
-  "definition": "Breaking a problem down into smaller, manageable parts."
+  "definition": "Breaking a problem down into smaller, manageable parts.",
+  "topic": "2-1-elements-of-computational-thinking"
  },
  {
   "term": "Recursion",
-  "definition": "A technique in which a subroutine calls itself until a base case is reached."
+  "definition": "A technique in which a subroutine calls itself until a base case is reached.",
+  "topic": "2-2-problem-solving-and-programming"
  },
  {
   "term": "Stack",
-  "definition": "A last in, first out data structure."
+  "definition": "A last in, first out data structure.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Queue",
-  "definition": "A first in, first out data structure."
+  "definition": "A first in, first out data structure.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Linked list",
-  "definition": "A data structure of nodes in which each node holds data and a pointer to the next node."
+  "definition": "A data structure of nodes in which each node holds data and a pointer to the next node.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Binary search",
-  "definition": "A search that repeatedly halves a sorted list to find an item."
+  "definition": "A search that repeatedly halves a sorted list to find an item.",
+  "topic": "2-3-algorithms"
  },
  {
   "term": "Bubble sort",
-  "definition": "A sort that repeatedly compares adjacent items and swaps them if they are in the wrong order."
+  "definition": "A sort that repeatedly compares adjacent items and swaps them if they are in the wrong order.",
+  "topic": "2-3-algorithms"
  },
  {
   "term": "Big O notation",
-  "definition": "A way of describing how the time or space an algorithm needs grows with the size of the input."
+  "definition": "A way of describing how the time or space an algorithm needs grows with the size of the input.",
+  "topic": "2-3-algorithms"
  },
  {
   "term": "Compiler",
-  "definition": "Translates the whole of a high-level program into machine code before it runs."
+  "definition": "Translates the whole of a high-level program into machine code before it runs.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Interpreter",
-  "definition": "Translates and executes source code one statement at a time."
+  "definition": "Translates and executes source code one statement at a time.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Assembler",
-  "definition": "Translates assembly language into machine code."
+  "definition": "Translates assembly language into machine code.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Operating system",
-  "definition": "Software that manages the hardware and resources of a computer."
+  "definition": "Software that manages the hardware and resources of a computer.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Fetch-execute cycle",
-  "definition": "The process by which the processor repeatedly fetches, decodes and runs instructions."
+  "definition": "The process by which the processor repeatedly fetches, decodes and runs instructions.",
+  "topic": "1-1-processors-input-output-and-storage"
  },
  {
   "term": "Cache",
-  "definition": "Small, fast memory close to the processor that stores frequently used data and instructions."
+  "definition": "Small, fast memory close to the processor that stores frequently used data and instructions.",
+  "topic": "1-1-processors-input-output-and-storage"
  },
  {
   "term": "Register",
-  "definition": "A very small, very fast storage location inside the processor."
+  "definition": "A very small, very fast storage location inside the processor.",
+  "topic": "1-1-processors-input-output-and-storage"
  },
  {
   "term": "Primary key",
-  "definition": "A field that uniquely identifies each record in a database table."
+  "definition": "A field that uniquely identifies each record in a database table.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Foreign key",
-  "definition": "A field in one table that links to the primary key of another table."
+  "definition": "A field in one table that links to the primary key of another table.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Normalisation",
-  "definition": "Organising a database to reduce redundancy and improve integrity."
+  "definition": "Organising a database to reduce redundancy and improve integrity.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "SQL",
-  "definition": "A language used to query and manipulate data in relational databases."
+  "definition": "A language used to query and manipulate data in relational databases.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Encryption",
-  "definition": "Scrambling data so that only someone with the key can read it."
+  "definition": "Scrambling data so that only someone with the key can read it.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Hashing",
-  "definition": "Converting data into a fixed-size value using a one-way function."
+  "definition": "Converting data into a fixed-size value using a one-way function.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Protocol",
-  "definition": "A set of rules that governs how devices communicate."
+  "definition": "A set of rules that governs how devices communicate.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Packet switching",
-  "definition": "A method of sending data split into small units that may take different routes."
+  "definition": "A method of sending data split into small units that may take different routes.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Firewall",
-  "definition": "A system that monitors and filters network traffic according to rules."
+  "definition": "A system that monitors and filters network traffic according to rules.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Object-oriented programming",
-  "definition": "A paradigm that structures programs around objects that combine data and methods."
+  "definition": "A paradigm that structures programs around objects that combine data and methods.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Encapsulation",
-  "definition": "Bundling data and methods together and hiding the internal state of an object."
+  "definition": "Bundling data and methods together and hiding the internal state of an object.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Inheritance",
-  "definition": "A class acquiring attributes and methods from a parent class."
+  "definition": "A class acquiring attributes and methods from a parent class.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Polymorphism",
-  "definition": "The ability of objects of different classes to respond to the same method call in different ways."
+  "definition": "The ability of objects of different classes to respond to the same method call in different ways.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Variable",
-  "definition": "A named memory location whose value can change while a program runs."
+  "definition": "A named memory location whose value can change while a program runs.",
+  "topic": "2-2-problem-solving-and-programming"
  },
  {
   "term": "Constant",
-  "definition": "A named value that cannot change while the program runs."
+  "definition": "A named value that cannot change while the program runs.",
+  "topic": "2-2-problem-solving-and-programming"
  },
  {
   "term": "Iteration",
-  "definition": "Repeating a set of instructions, using a loop."
+  "definition": "Repeating a set of instructions, using a loop.",
+  "topic": "2-2-problem-solving-and-programming"
  },
  {
   "term": "Selection",
-  "definition": "Choosing which instructions to run based on a condition."
+  "definition": "Choosing which instructions to run based on a condition.",
+  "topic": "2-2-problem-solving-and-programming"
  },
  {
   "term": "Array",
-  "definition": "A fixed-size data structure holding items of the same type, accessed by an index."
+  "definition": "A fixed-size data structure holding items of the same type, accessed by an index.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Tree",
-  "definition": "A hierarchical data structure of nodes connected by edges, with one root."
+  "definition": "A hierarchical data structure of nodes connected by edges, with one root.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Graph",
-  "definition": "A data structure of nodes joined by edges."
+  "definition": "A data structure of nodes joined by edges.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Hash table",
-  "definition": "A data structure that stores items at positions found by applying a hash function to the key."
+  "definition": "A data structure that stores items at positions found by applying a hash function to the key.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Merge sort",
-  "definition": "A divide and conquer sort that splits a list into halves, sorts each half and merges them."
+  "definition": "A divide and conquer sort that splits a list into halves, sorts each half and merges them.",
+  "topic": "2-3-algorithms"
  },
  {
   "term": "Dijkstra's algorithm",
-  "definition": "An algorithm that finds the shortest path from one node to every other node in a weighted graph."
+  "definition": "An algorithm that finds the shortest path from one node to every other node in a weighted graph.",
+  "topic": "2-3-algorithms"
  },
  {
   "term": "Pipelining",
-  "definition": "Starting the next instruction before the previous one has finished by overlapping the fetch, decode and execute stages."
+  "definition": "Starting the next instruction before the previous one has finished by overlapping the fetch, decode and execute stages.",
+  "topic": "1-1-processors-input-output-and-storage"
  },
  {
   "term": "Von Neumann architecture",
-  "definition": "A design in which instructions and data share the same memory and bus."
+  "definition": "A design in which instructions and data share the same memory and bus.",
+  "topic": "1-1-processors-input-output-and-storage"
  },
  {
   "term": "Virtual memory",
-  "definition": "Using part of secondary storage as an extension of RAM."
+  "definition": "Using part of secondary storage as an extension of RAM.",
+  "topic": "1-2-software-and-software-development"
  },
  {
   "term": "Two's complement",
-  "definition": "A way of representing negative binary numbers by inverting the bits and adding one."
+  "definition": "A way of representing negative binary numbers by inverting the bits and adding one.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Floating point",
-  "definition": "A way of storing real numbers using a mantissa and an exponent."
+  "definition": "A way of storing real numbers using a mantissa and an exponent.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Unicode",
-  "definition": "A character set that gives a code to characters from nearly all the world's writing systems."
+  "definition": "A character set that gives a code to characters from nearly all the world's writing systems.",
+  "topic": "1-4-data-types-data-structures-and-algorithms"
  },
  {
   "term": "Lossy compression",
-  "definition": "Reducing file size by permanently removing some of the data."
+  "definition": "Reducing file size by permanently removing some of the data.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Lossless compression",
-  "definition": "Reducing file size without losing any of the original data."
+  "definition": "Reducing file size without losing any of the original data.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Domain name system",
-  "definition": "A service that translates website names into IP addresses."
+  "definition": "A service that translates website names into IP addresses.",
+  "topic": "1-3-exchanging-data"
  },
  {
   "term": "Phishing",
-  "definition": "Fake messages designed to trick people into revealing personal information."
+  "definition": "Fake messages designed to trick people into revealing personal information.",
+  "topic": "1-3-exchanging-data"
  }
 ]

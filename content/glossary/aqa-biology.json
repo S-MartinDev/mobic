@@ -1,202 +1,252 @@
 [
  {
   "term": "Osmosis",
-  "definition": "The net movement of water from a region of higher water potential to a region of lower water potential across a partially permeable membrane."
+  "definition": "The net movement of water from a region of higher water potential to a region of lower water potential across a partially permeable membrane.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Enzyme",
-  "definition": "A biological catalyst, usually a globular protein, that lowers the activation energy of a reaction."
+  "definition": "A biological catalyst, usually a globular protein, that lowers the activation energy of a reaction.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Active site",
-  "definition": "The region of an enzyme where the substrate binds and the reaction takes place."
+  "definition": "The region of an enzyme where the substrate binds and the reaction takes place.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Condensation reaction",
-  "definition": "A reaction that joins two molecules together with the removal of a molecule of water."
+  "definition": "A reaction that joins two molecules together with the removal of a molecule of water.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Hydrolysis",
-  "definition": "A reaction that breaks a bond by adding a molecule of water."
+  "definition": "A reaction that breaks a bond by adding a molecule of water.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Mitosis",
-  "definition": "Nuclear division that produces two genetically identical daughter nuclei."
+  "definition": "Nuclear division that produces two genetically identical daughter nuclei.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Meiosis",
-  "definition": "Nuclear division in two stages that produces four genetically different haploid cells."
+  "definition": "Nuclear division in two stages that produces four genetically different haploid cells.",
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "term": "Allele",
-  "definition": "A different version of the same gene."
+  "definition": "A different version of the same gene.",
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "term": "Genotype",
-  "definition": "The combination of alleles an organism has for a particular gene."
+  "definition": "The combination of alleles an organism has for a particular gene.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  },
  {
   "term": "Phenotype",
-  "definition": "The observable characteristics of an organism, resulting from its genes and the environment."
+  "definition": "The observable characteristics of an organism, resulting from its genes and the environment.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  },
  {
   "term": "Antigen",
-  "definition": "A molecule, usually a protein, on the surface of a cell or pathogen that triggers an immune response."
+  "definition": "A molecule, usually a protein, on the surface of a cell or pathogen that triggers an immune response.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Antibody",
-  "definition": "A protein made by plasma cells that binds to a specific antigen."
+  "definition": "A protein made by plasma cells that binds to a specific antigen.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Transcription",
-  "definition": "The making of messenger RNA from a DNA template in the nucleus."
+  "definition": "The making of messenger RNA from a DNA template in the nucleus.",
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "term": "Translation",
-  "definition": "The assembly of a polypeptide at a ribosome using the codons on messenger RNA."
+  "definition": "The assembly of a polypeptide at a ribosome using the codons on messenger RNA.",
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "term": "Photosynthesis",
-  "definition": "The process in which plants use light energy to make glucose from carbon dioxide and water."
+  "definition": "The process in which plants use light energy to make glucose from carbon dioxide and water.",
+  "topic": "3-5-energy-transfers-in-and-between-organisms"
  },
  {
   "term": "Glycolysis",
-  "definition": "The first stage of respiration, in which glucose is split into two pyruvate molecules in the cytoplasm."
+  "definition": "The first stage of respiration, in which glucose is split into two pyruvate molecules in the cytoplasm.",
+  "topic": "3-5-energy-transfers-in-and-between-organisms"
  },
  {
   "term": "Ecosystem",
-  "definition": "All the living organisms and non-living factors in a particular area, and their interactions."
+  "definition": "All the living organisms and non-living factors in a particular area, and their interactions.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  },
  {
   "term": "Biodiversity",
-  "definition": "The variety of living organisms in a habitat, including species and genetic diversity."
+  "definition": "The variety of living organisms in a habitat, including species and genetic diversity.",
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "term": "Natural selection",
-  "definition": "The process in which individuals with advantageous alleles survive, reproduce and pass those alleles on."
+  "definition": "The process in which individuals with advantageous alleles survive, reproduce and pass those alleles on.",
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "term": "Homeostasis",
-  "definition": "The maintenance of a stable internal environment within tolerable limits."
+  "definition": "The maintenance of a stable internal environment within tolerable limits.",
+  "topic": "3-6-organisms-respond-to-changes-in-their-internal-and-external-environments"
  },
  {
   "term": "Negative feedback",
-  "definition": "A control mechanism in which a change is detected and a response reverses it, restoring the optimum level."
+  "definition": "A control mechanism in which a change is detected and a response reverses it, restoring the optimum level.",
+  "topic": "3-6-organisms-respond-to-changes-in-their-internal-and-external-environments"
  },
  {
   "term": "Stem cell",
-  "definition": "An undifferentiated cell that can divide and develop into specialised cell types."
+  "definition": "An undifferentiated cell that can divide and develop into specialised cell types.",
+  "topic": "3-8-the-control-of-gene-expression"
  },
  {
   "term": "Differentiation",
-  "definition": "The process by which an unspecialised cell becomes specialised for a particular function."
+  "definition": "The process by which an unspecialised cell becomes specialised for a particular function.",
+  "topic": "3-8-the-control-of-gene-expression"
  },
  {
   "term": "Diffusion",
-  "definition": "The net movement of particles from a region of higher concentration to a region of lower concentration, down a concentration gradient."
+  "definition": "The net movement of particles from a region of higher concentration to a region of lower concentration, down a concentration gradient.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Active transport",
-  "definition": "The movement of substances across a membrane against a concentration gradient, using ATP and carrier proteins."
+  "definition": "The movement of substances across a membrane against a concentration gradient, using ATP and carrier proteins.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Water potential",
-  "definition": "The pressure created by water molecules; pure water has the highest value, zero, and solutions have negative values."
+  "definition": "The pressure created by water molecules; pure water has the highest value, zero, and solutions have negative values.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Gene mutation",
-  "definition": "A change in the sequence of bases in DNA."
+  "definition": "A change in the sequence of bases in DNA.",
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "term": "Codon",
-  "definition": "A sequence of three bases on messenger RNA that codes for one amino acid."
+  "definition": "A sequence of three bases on messenger RNA that codes for one amino acid.",
+  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
  },
  {
   "term": "Population",
-  "definition": "All the organisms of one species living in the same place at the same time."
+  "definition": "All the organisms of one species living in the same place at the same time.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  },
  {
   "term": "Succession",
-  "definition": "The gradual change in the community of an ecosystem over time, from pioneer species to a climax community."
+  "definition": "The gradual change in the community of an ecosystem over time, from pioneer species to a climax community.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  },
  {
   "term": "Ribosome",
-  "definition": "The site of protein synthesis, made of RNA and protein."
+  "definition": "The site of protein synthesis, made of RNA and protein.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Mitochondrion",
-  "definition": "An organelle with a double membrane where the aerobic stages of respiration take place."
+  "definition": "An organelle with a double membrane where the aerobic stages of respiration take place.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Chloroplast",
-  "definition": "An organelle where photosynthesis takes place, containing chlorophyll in its thylakoid membranes."
+  "definition": "An organelle where photosynthesis takes place, containing chlorophyll in its thylakoid membranes.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Lysosome",
-  "definition": "A vesicle containing digestive enzymes that breaks down worn-out organelles and engulfed material."
+  "definition": "A vesicle containing digestive enzymes that breaks down worn-out organelles and engulfed material.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Cofactor",
-  "definition": "A non-protein substance that helps an enzyme to work."
+  "definition": "A non-protein substance that helps an enzyme to work.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Competitive inhibitor",
-  "definition": "A molecule with a shape similar to the substrate that binds to the active site and blocks it."
+  "definition": "A molecule with a shape similar to the substrate that binds to the active site and blocks it.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Denaturation",
-  "definition": "The loss of the specific three-dimensional shape of a protein, for example from high temperature or extreme pH."
+  "definition": "The loss of the specific three-dimensional shape of a protein, for example from high temperature or extreme pH.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Peptide bond",
-  "definition": "The bond formed between two amino acids in a condensation reaction."
+  "definition": "The bond formed between two amino acids in a condensation reaction.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Semi-conservative replication",
-  "definition": "DNA copying in which each new molecule has one original strand and one newly made strand."
+  "definition": "DNA copying in which each new molecule has one original strand and one newly made strand.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Tertiary structure",
-  "definition": "The overall three-dimensional folding of a polypeptide, held by bonds between R groups."
+  "definition": "The overall three-dimensional folding of a polypeptide, held by bonds between R groups.",
+  "topic": "3-1-biological-molecules"
  },
  {
   "term": "Pathogen",
-  "definition": "An organism that causes disease."
+  "definition": "An organism that causes disease.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Vaccination",
-  "definition": "Introducing a harmless form of an antigen to stimulate the production of memory cells."
+  "definition": "Introducing a harmless form of an antigen to stimulate the production of memory cells.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Herd immunity",
-  "definition": "Protection of unvaccinated individuals when a large proportion of a population is immune."
+  "definition": "Protection of unvaccinated individuals when a large proportion of a population is immune.",
+  "topic": "3-2-cells"
  },
  {
   "term": "Cardiac output",
-  "definition": "The volume of blood pumped out of the heart per minute."
+  "definition": "The volume of blood pumped out of the heart per minute.",
+  "topic": "3-3-organisms-exchange-substances-with-their-environment"
  },
  {
   "term": "Transpiration",
-  "definition": "The loss of water vapour from the leaves of a plant, mainly through the stomata."
+  "definition": "The loss of water vapour from the leaves of a plant, mainly through the stomata.",
+  "topic": "3-3-organisms-exchange-substances-with-their-environment"
  },
  {
   "term": "Translocation",
-  "definition": "The movement of assimilates such as sucrose in the phloem."
+  "definition": "The movement of assimilates such as sucrose in the phloem.",
+  "topic": "3-3-organisms-exchange-substances-with-their-environment"
  },
  {
   "term": "Codominance",
-  "definition": "Both alleles are expressed equally in the phenotype of a heterozygote."
+  "definition": "Both alleles are expressed equally in the phenotype of a heterozygote.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  },
  {
   "term": "Hardy-Weinberg principle",
-  "definition": "A model that predicts allele and genotype frequencies in a population that is not evolving."
+  "definition": "A model that predicts allele and genotype frequencies in a population that is not evolving.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  },
  {
   "term": "Speciation",
-  "definition": "The formation of a new species from an existing one."
+  "definition": "The formation of a new species from an existing one.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  },
  {
   "term": "Carrying capacity",
-  "definition": "The maximum population size that an environment can support."
+  "definition": "The maximum population size that an environment can support.",
+  "topic": "3-7-genetics-populations-evolution-and-ecosystems"
  }
 ]

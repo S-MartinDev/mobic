@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+
+/** What the "leave" buttons say: "Back to Games", or "Back to topic" when a game was started from a topic page. */
+export const BackLabelContext = createContext("Back to Games");
+export const useBackLabel = () => useContext(BackLabelContext);
 
 /** Secondary button used across the games. */
 export const btn2 =
@@ -49,6 +53,7 @@ export default function GameShell({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const backLabel = useBackLabel();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -66,7 +71,7 @@ export default function GameShell({
       <div className="mx-auto max-w-2xl px-4 pb-24 pt-5">
         <div className="flex items-center justify-between gap-3">
           <button onClick={onClose} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
-            &larr; Back to Games
+            &larr; {backLabel}
           </button>
           <span className="truncate text-sm text-[color:var(--m-muted)]">{course}</span>
         </div>

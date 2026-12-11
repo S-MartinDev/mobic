@@ -44,3 +44,7 @@ export const isSubject = (id: unknown): id is Subject => typeof id === "string" 
 export const examTitle = (id: Subject, year: Year) => getSubject(id).examTitle[String(year) as "12" | "13"];
 export const gradeFor = (id: Subject, pct: number) => getSubject(id).boundaries.find(([, min]) => pct >= min)?.[0] ?? "U";
 export const starterPrompts = (id: Subject): string[] => (promptsJson as Record<string, string[]>)[id] ?? [];
+
+/** The games name subjects by a word ("Mathematics") or a scene key ("mathematics"); these find the course. */
+export const subjectFromGameWord = (word: string): Subject | null => SUBJECT_LIST.find((s) => s.game.word === word)?.id ?? null;
+export const subjectFromScene = (scene: string): Subject | null => SUBJECT_LIST.find((s) => s.game.scene === scene)?.id ?? null;

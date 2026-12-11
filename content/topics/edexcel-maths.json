@@ -1,0 +1,36 @@
+[
+ {
+  "id": "pure-mathematics",
+  "name": "Pure Mathematics",
+  "year": 12,
+  "aliases": [
+   "Pure Mathematics",
+   "Trigonometry",
+   "Differentiation",
+   "Sequences & Series",
+   "Algebra & Functions",
+   "Vectors",
+   "Integration",
+   "Exponentials & Logarithms",
+   "Coordinate Geometry",
+   "Binomial Expansion"
+  ]
+ },
+ {
+  "id": "statistics",
+  "name": "Statistics",
+  "year": 12,
+  "aliases": [
+   "Statistics",
+   "Data"
+  ]
+ },
+ {
+  "id": "mechanics",
+  "name": "Mechanics",
+  "year": 12,
+  "aliases": [
+   "Mechanics"
+  ]
+ }
+]

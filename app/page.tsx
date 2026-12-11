@@ -17,11 +17,18 @@ import "katex/contrib/mhchem";
 import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
 import type { ExamQuestion } from "@/types/exam";
 import { fixTex, katexOpts } from "@/lib/tex";
+import { recordEvidence } from "@/lib/evidence";
 import { loadQuestions, type PaperQuestion } from "@/lib/content";
 import { SUBJECT_LIST, examTitle, gradeFor, starterPrompts } from "@/lib/subjects";
 import BlitzGame from "@/components/BlitzGame";
 import GamesHub from "@/components/GamesHub";
 import GameHost from "@/components/games/GameHost";
+import ProgressView from "@/components/progress/ProgressView";
+import NotesView from "@/components/progress/NotesView";
+import TopicPage from "@/components/progress/TopicPage";
+import { allTopics, getTopic } from "@/lib/topics";
+import { computeStrengths, rank, why as whyTopic } from "@/lib/strengths";
+import { readEvidence, readRatings } from "@/lib/evidence";
 import { isContentGame, type ContentGameId } from "@/lib/games";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
@@ -48,7 +55,7 @@ import {
 
 
 type Year = 12 | 13;
-type View = "chat" | "exam" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
+type View = "chat" | "exam" | "progress" | "notes" | "topic" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
 type UIMsg = ChatMessage & { images?: string[] };
 type ReplyData = NonNullable<ChatMessage["data"]>;
@@ -555,8 +562,10 @@ const FlameIcon = ({ size = 20 }: { size?: number }) => (
 );
 
 function Dashboard({
-  name, greeting, subject, year, stats, courses, streak, papersDone, lastChat, onSubject, onPractise, onOpenChat, onGo, onManageCourses,
+  name, greeting, subject, year, stats, courses, streak, papersDone, lastChat, onSubject, onPractise, onOpenChat, onGo, onManageCourses, focus, onOpenTopic,
 }: {
+  focus: { id: string; name: string; why: string } | null;
+  onOpenTopic: (id: string) => void;
   name: string;
   greeting: string;
   subject: Subject;
@@ -576,6 +585,8 @@ function Dashboard({
   const best = withData.length ? withData.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
   const links: { v: View; label: string; icon: ReactNode }[] = [
     { v: "exam", label: "Practice papers", icon: <PaperIcon size={16} /> },
+    { v: "progress", label: "Progress", icon: <ProgressIcon size={16} /> },
+    { v: "notes", label: "Revision notes", icon: <NotesIcon size={16} /> },
     { v: "games", label: "Games", icon: <GamesIcon size={16} /> },
     { v: "flashcards", label: "Flashcards", icon: <CardsIcon size={16} /> },
     { v: "practicals", label: "Required practicals", icon: <FlaskIcon size={16} /> },
@@ -618,6 +629,21 @@ function Dashboard({
           </button>
         )}
       </section>
+
+      {focus && (
+        <section aria-labelledby="focus-h" className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b pb-5 -mt-5 ${rule}`}>
+          <div className="min-w-0 flex-1 basis-64">
+            <h2 id="focus-h" className="text-sm font-medium text-[color:var(--m-muted)]">
+              Worth your time today
+            </h2>
+            <p className="mt-0.5 font-semibold leading-snug text-[color:var(--m-heading)]">{focus.name}</p>
+            <p className="text-sm text-[color:var(--m-text)]">{focus.why}</p>
+          </div>
+          <button onClick={() => onOpenTopic(focus.id)} aria-label={`See steps for ${focus.name}`} className="btn-chunk shrink-0 !px-4 !py-2 !text-sm">
+            See steps
+          </button>
+        </section>
+      )}
 
       <section aria-labelledby="subj-h">
         <div className="mb-2 flex items-baseline justify-between gap-3">
@@ -992,6 +1018,16 @@ const ChatIcon = ({ size = 14 }: { size?: number }) => (
 );
 
 /** A chess pawn: round head, collar, tapered body and base. */
+const ProgressIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  </svg>
+);
+const NotesIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M9 8h6M9 12h6" />
+  </svg>
+);
 const GamesIcon = ({ size = 14 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
     <rect x="3" y="7" width="18" height="11" rx="4" />
@@ -1517,9 +1553,15 @@ function ExamView({
   onSwitchToBiology,
   onSavePaper,
   onRevise,
+  start,
+  onStarted,
+  onOpenTopic,
 }: {
   subject: Subject;
   year: Year;
+  start: string | null;
+  onStarted: () => void;
+  onOpenTopic: (topicName: string) => void;
   onRevise: (topic: string) => void;
   onSwitchToBiology: () => void;
   onSavePaper: (r: PaperRecord) => void;
@@ -1545,6 +1587,7 @@ function ExamView({
   const [showMS, setShowMS] = useState<Record<string, boolean>>({});
   const [scores, setScores] = useState<Record<string, string>>({}); // per-question self-marks, by q.key
   const [saved, setSaved] = useState(false);
+  const paperUid = useRef(uid());
   const [tutor, setTutor] = useState<Record<string, Tutor>>({}); // cached by bank question id
 
   const isChem = subject === "aqa-chemistry";
@@ -1582,6 +1625,18 @@ function ExamView({
       .sort((a, b) => a.pct - b.pct)
       .slice(0, 3);
   }, [paper, scores]);
+
+  // a topic page asked for practice on this topic: build the paper as soon as the questions are loaded
+  useEffect(() => {
+    if (!start || !bank) return;
+    const t = start;
+    onStarted();
+    setSel([t]);
+    setAllTopics(false);
+    setChemPaper(null);
+    generate(t, 6);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start, bank]);
 
   const patchTutor = (id: string, fn: (t: Tutor) => Tutor) =>
     setTutor((s) => ({ ...s, [id]: fn(s[id] ?? EMPTY_TUTOR) }));
@@ -1700,8 +1755,8 @@ function ExamView({
     setAllTopics(false);
   };
 
-  const generate = (only?: string) => {
-    const p = buildPaper(only ? pool.filter((q) => q.topic === only) : filtered, count);
+  const generate = (only?: string, n?: number) => {
+    const p = buildPaper(only ? pool.filter((q) => q.topic === only) : filtered, n ?? count);
     setPaper(p);
     setMeta({
       subject,
@@ -1714,6 +1769,7 @@ function ExamView({
     setShowMS({});
     setScores({});
     setSaved(false);
+    paperUid.current = uid();
   };
 
   const setMark = (key: string, v: string) => {
@@ -1748,6 +1804,12 @@ function ExamView({
       grade,
       dateISO: new Date().toISOString(),
     });
+    // each marked question is evidence for its topic; saving again replaces rather than double-counts
+    recordEvidence(
+      paper
+        .filter((q) => scores[q.key] !== undefined && scores[q.key] !== "")
+        .map((q) => ({ subject: meta.subject, topic: q.topic, src: "paper" as const, got: Number(scores[q.key]) || 0, max: q.marks, ref: `paper:${paperUid.current}:${q.key}` })),
+    );
     setSaved(true);
   };
 
@@ -2072,6 +2134,9 @@ function ExamView({
                               {w.got} of {w.of} marks · {Math.round(w.pct)}%
                             </div>
                           </div>
+                          <button onClick={() => onOpenTopic(w.topic)} className={sheetBtn}>
+                            Notes and steps
+                          </button>
                           <button onClick={() => onRevise(w.topic)} className={sheetBtn}>
                             Ask the tutor
                           </button>
@@ -2096,6 +2161,11 @@ export default function Page() {
   const [subject, setSubject] = useState<Subject>("aqa-biology");
   const [courses, setCourses] = useState<Course[]>([]);
   const [coursesOpen, setCoursesOpen] = useState(false);
+  const [topicId, setTopicId] = useState<string | null>(null);
+  const [topicFrom, setTopicFrom] = useState<"progress" | "notes">("progress");
+  const [gameTopic, setGameTopic] = useState<string | null>(null); // set when a game was started from a topic page
+  const [examStart, setExamStart] = useState<string | null>(null); // topic name to practise when the paper builder opens
+  const [focus, setFocus] = useState<{ id: string; name: string; why: string } | null>(null);
   const year: Year = courses.find((c) => c.subject === subject)?.year ?? 13;
   const [view, setView] = useState<View>("chat");
   const [marks, setMarks] = useState(0);
@@ -2389,8 +2459,36 @@ export default function Page() {
     setView(v);
     setNav(false);
     setSettingsOpen(false);
-    if (v === "exam" || v === "games" || isContentGame(v) || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
+    if (v === "exam" || v === "progress" || v === "notes" || v === "topic" || v === "games" || isContentGame(v) || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
       scrollRef.current?.scrollTo({ top: 0 });
+  };
+
+  /** Open a topic's page (results, next steps, notes, key terms). */
+  const openTopic = (id: string, from: "progress" | "notes") => {
+    setTopicId(id);
+    setTopicFrom(from);
+    goView("topic");
+  };
+  /** Do one of the suggested steps for a topic. */
+  const runStep = (kind: string, id: string) => {
+    const t = getTopic(subject, id);
+    if (!t) return;
+    if (kind === "practise") {
+      setExamStart(t.name);
+      goView("exam");
+    } else if (kind === "tutor") {
+      goView("chat");
+      send(`I want to revise "${t.name}". Teach me the key ideas I need, then ask me one exam-style question on it.`);
+    } else if (kind !== "notes") {
+      setTopicId(id);
+      setGameTopic(id);
+      goView(kind as View);
+    }
+  };
+  const progressActions = {
+    onOpenTopic: (id: string) => openTopic(id, "progress"),
+    onStep: runStep,
+    onGo: (v: "exam" | "games" | "chat") => goView(v),
   };
 
   /** Back to the Chat welcome screen. Subject, year and theme are kept. */
@@ -2504,6 +2602,8 @@ export default function Page() {
         model: r.model,
         createdAt: Date.now(),
       };
+      if (typeof d.score === "number" && typeof d.maxMarks === "number" && d.maxMarks > 0)
+        recordEvidence({ subject: subj, topic: d.specTag, src: "tutor", got: d.score, max: d.maxMarks, ref: `tutor:${reply.id}` });
       const final = [...next, reply];
       saveChat(chatId, final, subj);
       if (activeRef.current === chatId) setMsgs(final);
@@ -2575,6 +2675,15 @@ export default function Page() {
     return n;
   }, [papers, chats]);
 
+  // the one topic worth the student's time today, for the dashboard (read from this device after load)
+  useEffect(() => {
+    if (!ready) return;
+    const ev = readEvidence(subject);
+    if (!ev.length) return setFocus(null);
+    const top = rank(computeStrengths(subject, year, ev, readRatings())).find((x) => x.state !== "strong" || x.due);
+    setFocus(top ? { id: top.topic.id, name: top.topic.name, why: whyTopic(top) } : null);
+  }, [ready, subject, year, view, papers, chats]);
+
   const sidebar = (
     <aside
       inert={covered}
@@ -2595,6 +2704,12 @@ export default function Page() {
         </NavItem>
         <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={16} />} accent>
           Exam Papers
+        </NavItem>
+        <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={16} />} accent>
+          Progress
+        </NavItem>
+        <NavItem active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={16} />} accent>
+          Notes
         </NavItem>
         <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Practise</div>
         <NavItem active={view === "games" || view === "blitz" || view === "chess" || isContentGame(view)} onClick={() => goView("games")} icon={<GamesIcon size={16} />} accent>
@@ -2776,6 +2891,12 @@ export default function Page() {
               year={year}
               onSwitchToBiology={() => pick("aqa-biology")}
               onSavePaper={(r) => setPapers((p) => [r, ...p])}
+              start={examStart}
+              onStarted={() => setExamStart(null)}
+              onOpenTopic={(name) => {
+                const t = allTopics(subject).find((x) => x.name === name);
+                if (t) openTopic(t.id, "progress");
+              }}
               onRevise={(t) => {
                 goView("chat");
                 send(`I lost marks on "${t}" in a practice paper. Teach me the key ideas I need, then ask me one exam-style question on it.`);
@@ -2784,7 +2905,22 @@ export default function Page() {
           </div>
           {view === "games" && (
             <div className="m-fade">
-              <GamesHub courses={courses} subject={subject} onSubject={pick} onPlay={(id) => goView(id as View)} />
+              <GamesHub courses={courses} subject={subject} onSubject={pick} onPlay={(id) => { setGameTopic(null); goView(id as View); }} />
+            </div>
+          )}
+          {view === "progress" && (
+            <div className="m-fade">
+              <ProgressView courses={courses} subject={subject} year={year} onSubject={pick} actions={progressActions} />
+            </div>
+          )}
+          {view === "notes" && (
+            <div className="m-fade">
+              <NotesView courses={courses} subject={subject} year={year} onSubject={pick} onOpenTopic={(id) => openTopic(id, "notes")} />
+            </div>
+          )}
+          {view === "topic" && topicId && (
+            <div className="m-fade">
+              <TopicPage key={`${subject}-${topicId}`} subject={subject} year={year} topicId={topicId} from={topicFrom} onBack={() => goView(topicFrom)} actions={progressActions} />
             </div>
           )}
           <div className={`mx-auto flex-col gap-7 max-w-3xl ${view === "chat" ? "m-fade flex" : "hidden"}`}>
@@ -2805,6 +2941,8 @@ export default function Page() {
                   onPractise={(sj) => { if (sj !== subject) pick(sj); goView("exam"); }}
                   onOpenChat={openChat}
                   onGo={goView}
+                  focus={focus}
+                  onOpenTopic={(id) => openTopic(id, "progress")}
                 />
                 <section aria-labelledby="ask-h">
                   <div className="mb-3 flex items-center justify-between">
@@ -2965,7 +3103,7 @@ export default function Page() {
           ["chat", "Home", <ChatIcon key="c" size={20} />],
           ["exam", "Papers", <PaperIcon key="p" size={20} />],
           ["games", "Games", <GamesIcon key="g" size={20} />],
-          ["flashcards", "Cards", <CardsIcon key="f" size={20} />],
+          ["progress", "Progress", <ProgressIcon key="pr" size={20} />],
         ] as [View, string, ReactNode][]).map(([v, label, icon]) => (
           <button key={v} onClick={() => (v === "chat" ? newChat() : goView(v))} aria-current={view === v ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition ${view === v ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-faint)]"}`}>
             {icon}
@@ -3000,7 +3138,12 @@ export default function Page() {
           id={view}
           subject={subject}
           year={year}
-          onClose={() => goView("games")}
+          topicId={gameTopic ?? undefined}
+          onClose={() => {
+            const back = gameTopic ? "topic" : "games";
+            setGameTopic(null);
+            goView(back);
+          }}
           onAskAI={(p) => {
             goView("chat");
             send(p);

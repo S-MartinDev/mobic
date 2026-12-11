@@ -8,7 +8,8 @@
    "If the photon energy is at least the work function, the electron can escape",
    "Any extra energy becomes the electron's kinetic energy",
    "Raising the intensity increases the number of electrons released, not their maximum energy"
-  ]
+  ],
+  "topic": "3-2-particles-and-radiation"
  },
  {
   "id": "aqa-physics-seq-2",
@@ -20,7 +21,8 @@
    "Moderator material slows the fast neutrons",
    "Control rods absorb some neutrons to keep one per fission",
    "The remaining neutron causes the next fission"
-  ]
+  ],
+  "topic": "3-8-nuclear-physics"
  },
  {
   "id": "aqa-physics-seq-3",
@@ -31,7 +33,8 @@
    "Record the potential difference at regular time intervals",
    "Plot ln V against time",
    "The gradient of the straight line is minus one over RC"
-  ]
+  ],
+  "topic": "3-7-fields-and-their-consequences"
  },
  {
   "id": "aqa-physics-seq-4",
@@ -43,7 +46,8 @@
    "Record the current at each potential difference",
    "Plot current against potential difference",
    "A straight line through the origin shows the wire is ohmic"
-  ]
+  ],
+  "topic": "3-5-electricity"
  },
  {
   "id": "aqa-physics-seq-5",
@@ -55,7 +59,8 @@
    "Increase the load in steps, recording extension each time",
    "Plot stress against strain",
    "The gradient of the straight section is the Young modulus"
-  ]
+  ],
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "id": "aqa-physics-seq-6",
@@ -67,6 +72,7 @@
    "Switch on the heater and record the current and voltage",
    "Record the temperature at regular times",
    "Calculate energy supplied and divide by mass times temperature rise"
-  ]
+  ],
+  "topic": "3-6-further-mechanics-and-thermal-physics"
  }
 ]

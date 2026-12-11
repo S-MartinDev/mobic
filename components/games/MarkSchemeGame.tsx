@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import GameShell, { btn2, Loading, Result, useContent } from "./GameShell";
+import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import Md from "./Md";
 import { shuffled } from "@/lib/gameContent";
 import { loadQuestions, type PaperQuestion } from "@/lib/content";
 import { getBest, submitBest } from "@/lib/gameStats";
+import { recordEvidence } from "@/lib/evidence";
+import { getTopic } from "@/lib/topics";
 import type { GameProps } from "./GameHost";
 
 const ROUNDS = 5;
@@ -21,7 +23,7 @@ const clean = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-function buildRounds(bank: PaperQuestion[], year: number): Round[] {
+function buildRounds(bank: PaperQuestion[], year: number, decoyBank: PaperQuestion[] = bank): Round[] {
   const usable = bank.filter(
     (q) => q.year <= year && !q.svg && q.question.length < 520 && q.markScheme.length >= 2 && q.markScheme.length <= 6 && q.markScheme.every((m) => clean(m).length > 3 && clean(m).length < 230),
   );
@@ -29,8 +31,9 @@ function buildRounds(bank: PaperQuestion[], year: number): Round[] {
   return picks.map((q) => {
     const correct = q.markScheme.map(clean);
     const need = Math.min(4, Math.max(2, correct.length));
-    const same = shuffled(usable.filter((o) => o.id !== q.id && o.topic === q.topic)).flatMap((o) => o.markScheme.map(clean));
-    const any = shuffled(usable.filter((o) => o.id !== q.id)).flatMap((o) => o.markScheme.map(clean));
+    const decoyPool = decoyBank === bank ? usable : decoyBank.filter((o) => o.year <= year && !o.svg && o.markScheme.length >= 2 && o.markScheme.length <= 6);
+    const same = shuffled(decoyPool.filter((o) => o.id !== q.id && o.topic === q.topic)).flatMap((o) => o.markScheme.map(clean));
+    const any = shuffled(decoyPool.filter((o) => o.id !== q.id)).flatMap((o) => o.markScheme.map(clean));
     const decoys: string[] = [];
     for (const d of [...same, ...any]) {
       if (decoys.length >= need) break;
@@ -44,7 +47,8 @@ function buildRounds(bank: PaperQuestion[], year: number): Round[] {
   });
 }
 
-export default function MarkSchemeGame({ subject, year, courseName, onClose, onAskAI }: GameProps) {
+export default function MarkSchemeGame({ subject, year, courseName, onClose, onAskAI, topicId }: GameProps) {
+  const backLabel = useBackLabel();
   const { data: bank, failed } = useContent(() => loadQuestions(subject), subject);
   const [rounds, setRounds] = useState<Round[]>([]);
   const [i, setI] = useState(0);
@@ -54,13 +58,16 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
 
   const begin = () => {
     if (!bank) return;
-    setRounds(buildRounds(bank, year));
+    const name = topicId ? getTopic(subject, topicId)?.name : undefined;
+    const mine = name ? bank.filter((q) => q.topic === name) : [];
+    const rounds = mine.length >= 4 ? buildRounds(mine, year, bank) : buildRounds(bank, year);
+    setRounds(rounds);
     setI(0);
     setPicked([]);
     setChecked(false);
     setLog([]);
   };
-  useEffect(begin, [bank]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(begin, [bank, topicId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const r = rounds[i];
   const over = rounds.length > 0 && i >= rounds.length;
@@ -77,6 +84,7 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
     setChecked(true);
     const missed = r.opts.filter((o) => o.correct && !picked.includes(o.id)).map((o) => o.text);
     setLog((l) => [...l, { earned, max: correctCount, missed: missed.join(" / "), q: r.q.question.slice(0, 160) }]);
+    recordEvidence({ subject, topic: r.q.topic, src: "markscheme", got: earned, max: correctCount });
   };
   const next = () => {
     const ni = i + 1;
@@ -115,7 +123,7 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
               </button>
             )}
             <button onClick={onClose} className={btn2}>
-              Back to Games
+              {backLabel}
             </button>
           </div>
         </Result>

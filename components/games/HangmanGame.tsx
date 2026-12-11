@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import GameShell, { btn2, Loading, Result, useContent } from "./GameShell";
-import { loadGlossary, shuffled, type Term } from "@/lib/gameContent";
+import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
+import { forTopic, loadGlossary, shuffled, type Term } from "@/lib/gameContent";
+import { recordEvidence } from "@/lib/evidence";
 import { getBest, submitBest } from "@/lib/gameStats";
 import type { GameProps } from "./GameHost";
 
@@ -27,7 +28,8 @@ function Gallows({ lost }: { lost: number }) {
   );
 }
 
-export default function HangmanGame({ subject, courseName, onClose }: GameProps) {
+export default function HangmanGame({ subject, courseName, onClose, topicId }: GameProps) {
+  const backLabel = useBackLabel();
   const { data: terms, failed } = useContent(() => loadGlossary(subject), subject);
   const [deck, setDeck] = useState<Term[]>([]);
   const [i, setI] = useState(0);
@@ -39,7 +41,7 @@ export default function HangmanGame({ subject, courseName, onClose }: GameProps)
 
   const begin = useCallback(() => {
     if (!terms) return;
-    const ok = terms.filter((t) => t.term.length <= 26);
+    const ok = forTopic(terms.filter((t) => t.term.length <= 26), topicId, 3).items;
     setDeck(shuffled(ok).slice(0, WORDS));
     setI(0);
     setGuessed([]);
@@ -47,7 +49,7 @@ export default function HangmanGame({ subject, courseName, onClose }: GameProps)
     setResults([]);
     setSay("");
     settled.current = false;
-  }, [terms]);
+  }, [terms, topicId]);
   useEffect(begin, [begin]);
 
   const word = deck[i]?.term ?? "";
@@ -87,9 +89,10 @@ export default function HangmanGame({ subject, courseName, onClose }: GameProps)
     if (roundDone && !settled.current) {
       settled.current = true;
       setResults((r) => [...r, { term: deck[i], solved, lives }]);
+      recordEvidence({ subject, topic: deck[i].topic, src: "hangman", got: solved ? 1 : 0, max: 1 });
       setSay(solved ? `Solved: ${word}.` : `Out of lives. The term was ${word}.`);
     }
-  }, [roundDone, deck, i, solved, lives, word]);
+  }, [roundDone, deck, i, solved, lives, word, subject]);
 
   const next = () => {
     settled.current = false;
@@ -141,7 +144,7 @@ export default function HangmanGame({ subject, courseName, onClose }: GameProps)
               Play again
             </button>
             <button onClick={onClose} className={btn2}>
-              Back to Games
+              {backLabel}
             </button>
           </div>
         </Result>

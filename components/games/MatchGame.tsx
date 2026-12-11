@@ -1,27 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import GameShell, { btn2, Loading, Result, useContent } from "./GameShell";
-import { loadGlossary, shuffled, type Term } from "@/lib/gameContent";
+import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
+import { forTopic, loadGlossary, shuffled, type Term } from "@/lib/gameContent";
+import { recordEvidence } from "@/lib/evidence";
+import { getTopic } from "@/lib/topics";
 import { getBest, submitBest } from "@/lib/gameStats";
 import type { GameProps } from "./GameHost";
 
-const PAIRS = 6;
+const PAIRS = 6; // pairs per board when there are enough terms
 const PENALTY_S = 1; // seconds added per wrong pair
 
-type Tile = { id: string; pair: number; kind: "term" | "def"; text: string };
+type Tile = { id: string; pair: number; kind: "term" | "def"; text: string; topic?: string };
 
 const deal = (terms: Term[]): Tile[] => {
   const pick = shuffled(terms).slice(0, PAIRS);
   return shuffled(
     pick.flatMap((t, i) => [
-      { id: `t${i}`, pair: i, kind: "term" as const, text: t.term },
-      { id: `d${i}`, pair: i, kind: "def" as const, text: t.definition },
+      { id: `t${i}`, pair: i, kind: "term" as const, text: t.term, topic: t.topic },
+      { id: `d${i}`, pair: i, kind: "def" as const, text: t.definition, topic: t.topic },
     ]),
   );
 };
 
-export default function MatchGame({ subject, courseName, onClose }: GameProps) {
+export default function MatchGame({ subject, courseName, onClose, topicId }: GameProps) {
+  const backLabel = useBackLabel();
   const { data: terms, failed } = useContent(() => loadGlossary(subject), subject);
   const [tiles, setTiles] = useState<Tile[]>([]);
   const [sel, setSel] = useState<string | null>(null);
@@ -33,10 +36,12 @@ export default function MatchGame({ subject, courseName, onClose }: GameProps) {
   const [done, setDone] = useState<{ time: number; best: boolean } | null>(null);
   const [say, setSay] = useState("");
   const t0 = useRef(0);
+  const slipped = useRef<Set<number>>(new Set());
 
   const start = useCallback(() => {
     if (!terms) return;
-    setTiles(deal(terms));
+    slipped.current = new Set();
+    setTiles(deal(forTopic(terms, topicId, 4).items));
     setSel(null);
     setMatched([]);
     setWrong([]);
@@ -45,7 +50,7 @@ export default function MatchGame({ subject, courseName, onClose }: GameProps) {
     setRunning(false);
     setDone(null);
     setSay("");
-  }, [terms]);
+  }, [terms, topicId]);
   useEffect(start, [start]);
 
   useEffect(() => {
@@ -74,16 +79,23 @@ export default function MatchGame({ subject, courseName, onClose }: GameProps) {
       setMatched(next);
       setSel(null);
       const name = first.kind === "term" ? first.text : tile.text;
-      if (next.length === PAIRS) {
+      if (next.length === tiles.length / 2) {
         const raw = (Date.now() - t0.current) / 1000;
         const total = Math.round((raw + mistakes * PENALTY_S) * 10) / 10;
         setRunning(false);
         setElapsed(raw);
         setDone({ time: total, best: submitBest("match", subject, total, true) });
         setSay(`All matched. Your time is ${total} seconds.`);
-      } else setSay(`Matched ${name}. ${PAIRS - next.length} pairs to go.`);
+        recordEvidence(
+          tiles
+            .filter((t) => t.kind === "term")
+            .map((t) => ({ subject, topic: t.topic, src: "match" as const, got: slipped.current.has(t.pair) ? 0 : 1, max: 1 })),
+        );
+      } else setSay(`Matched ${name}. ${tiles.length / 2 - next.length} pairs to go.`);
     } else {
       setMistakes((m) => m + 1);
+      slipped.current.add(first.pair);
+      slipped.current.add(tile.pair);
       setWrong([first.id, tile.id]);
       setSay("Not a match.");
       setTimeout(() => {
@@ -96,14 +108,17 @@ export default function MatchGame({ subject, courseName, onClose }: GameProps) {
   const best = getBest("match", subject);
   return (
     <GameShell title="Match" course={courseName} onClose={onClose}>
-      <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Tap a term, then its definition. The clock starts on your first tap. Each wrong pair adds {PENALTY_S} second.</p>
+      <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
+        Tap a term, then its definition. The clock starts on your first tap. Each wrong pair adds {PENALTY_S} second.
+        {topicId && getTopic(subject, topicId) && (terms ? forTopic(terms, topicId, 4).narrowed : true) ? ` Terms from ${getTopic(subject, topicId)!.name}.` : ""}
+      </p>
       {!terms ? (
         <Loading failed={failed} what="terms" />
       ) : (
         <>
           <div className="mt-4 flex items-baseline justify-between text-sm text-[color:var(--m-muted)]" aria-hidden>
             <span>
-              Matched <strong className="tabular-nums text-[color:var(--m-text)]">{matched.length}</strong> of {PAIRS}
+              Matched <strong className="tabular-nums text-[color:var(--m-text)]">{matched.length}</strong> of {tiles.length / 2}
             </span>
             <span className="text-lg font-semibold tabular-nums text-[color:var(--m-heading)]">{elapsed.toFixed(1)}s</span>
           </div>
@@ -149,7 +164,7 @@ export default function MatchGame({ subject, courseName, onClose }: GameProps) {
                   Play again
                 </button>
                 <button onClick={onClose} className={btn2}>
-                  Back to Games
+                  {backLabel}
                 </button>
               </div>
             </Result>

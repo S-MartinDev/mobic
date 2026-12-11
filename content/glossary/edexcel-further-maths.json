@@ -1,202 +1,252 @@
 [
  {
   "term": "Complex number",
-  "definition": "A number of the form a + bi, where i squared equals -1."
+  "definition": "A number of the form a + bi, where i squared equals -1.",
+  "topic": "complex-numbers"
  },
  {
   "term": "Argument",
-  "definition": "The angle between the positive real axis and the line joining the origin to a point on an Argand diagram."
+  "definition": "The angle between the positive real axis and the line joining the origin to a point on an Argand diagram.",
+  "topic": "complex-numbers"
  },
  {
   "term": "Argand diagram",
-  "definition": "A diagram that represents complex numbers as points on a plane with a real axis and an imaginary axis."
+  "definition": "A diagram that represents complex numbers as points on a plane with a real axis and an imaginary axis.",
+  "topic": "complex-numbers"
  },
  {
   "term": "De Moivre's theorem",
-  "definition": "Raising cos x + i sin x to the power n gives cos nx + i sin nx."
+  "definition": "Raising cos x + i sin x to the power n gives cos nx + i sin nx.",
+  "topic": "complex-numbers"
  },
  {
   "term": "Complex conjugate",
-  "definition": "The complex number with the same real part and an imaginary part of equal size but opposite sign."
+  "definition": "The complex number with the same real part and an imaginary part of equal size but opposite sign.",
+  "topic": "complex-numbers"
  },
  {
   "term": "Matrix",
-  "definition": "A rectangular array of numbers arranged in rows and columns."
+  "definition": "A rectangular array of numbers arranged in rows and columns.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Determinant",
-  "definition": "A value from a square matrix whose size gives the area or volume scale factor of the transformation."
+  "definition": "A value from a square matrix whose size gives the area or volume scale factor of the transformation.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Inverse matrix",
-  "definition": "The matrix that multiplies with the original matrix to give the identity matrix."
+  "definition": "The matrix that multiplies with the original matrix to give the identity matrix.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Identity matrix",
-  "definition": "A square matrix with ones on the leading diagonal and zeros elsewhere."
+  "definition": "A square matrix with ones on the leading diagonal and zeros elsewhere.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Eigenvalue",
-  "definition": "A scalar by which a matrix stretches a vector whose direction it leaves unchanged."
+  "definition": "A scalar by which a matrix stretches a vector whose direction it leaves unchanged.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Eigenvector",
-  "definition": "A non-zero vector whose direction is unchanged by a matrix transformation."
+  "definition": "A non-zero vector whose direction is unchanged by a matrix transformation.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Invariant point",
-  "definition": "A point that is mapped to itself by a transformation."
+  "definition": "A point that is mapped to itself by a transformation.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Mathematical induction",
-  "definition": "A proof method that shows a statement is true for a base case, then that truth for n = k implies truth for n = k + 1."
+  "definition": "A proof method that shows a statement is true for a base case, then that truth for n = k implies truth for n = k + 1.",
+  "topic": "proof-and-series"
  },
  {
   "term": "Maclaurin series",
-  "definition": "A power series expansion of a function about x = 0."
+  "definition": "A power series expansion of a function about x = 0.",
+  "topic": "proof-and-series"
  },
  {
   "term": "Differential equation",
-  "definition": "An equation involving a function and its derivatives."
+  "definition": "An equation involving a function and its derivatives.",
+  "topic": "differential-equations"
  },
  {
   "term": "Integrating factor",
-  "definition": "A function multiplied through a first-order linear equation to make the left-hand side integrable."
+  "definition": "A function multiplied through a first-order linear equation to make the left-hand side integrable.",
+  "topic": "differential-equations"
  },
  {
   "term": "Hyperbolic function",
-  "definition": "Functions such as sinh and cosh, defined using exponentials."
+  "definition": "Functions such as sinh and cosh, defined using exponentials.",
+  "topic": "calculus-and-hyperbolic-functions"
  },
  {
   "term": "Polar coordinates",
-  "definition": "A way of locating a point by its distance from the origin and the angle from the initial line."
+  "definition": "A way of locating a point by its distance from the origin and the angle from the initial line.",
+  "topic": "calculus-and-hyperbolic-functions"
  },
  {
   "term": "Method of differences",
-  "definition": "A technique for summing a series by cancelling terms in pairs."
+  "definition": "A technique for summing a series by cancelling terms in pairs.",
+  "topic": "proof-and-series"
  },
  {
   "term": "Vector product",
-  "definition": "An operation on two vectors that gives a vector perpendicular to both."
+  "definition": "An operation on two vectors that gives a vector perpendicular to both.",
+  "topic": "further-algebra-and-vectors"
  },
  {
   "term": "Scalar product",
-  "definition": "An operation on two vectors that gives a number, equal to the product of their magnitudes and the cosine of the angle between them."
+  "definition": "An operation on two vectors that gives a number, equal to the product of their magnitudes and the cosine of the angle between them.",
+  "topic": "further-algebra-and-vectors"
  },
  {
   "term": "Locus",
-  "definition": "The set of points that satisfy a given condition."
+  "definition": "The set of points that satisfy a given condition.",
+  "topic": "complex-numbers"
  },
  {
   "term": "Even function",
-  "definition": "A function with f(-x) = f(x), which is symmetrical about the y-axis."
+  "definition": "A function with f(-x) = f(x), which is symmetrical about the y-axis.",
+  "topic": "further-algebra-and-vectors"
  },
  {
   "term": "Oblique asymptote",
-  "definition": "An asymptote that is neither horizontal nor vertical."
+  "definition": "An asymptote that is neither horizontal nor vertical.",
+  "topic": "further-algebra-and-vectors"
  },
  {
   "term": "Recurrence relation",
-  "definition": "A rule that defines each term of a sequence using the previous terms."
+  "definition": "A rule that defines each term of a sequence using the previous terms.",
+  "topic": "proof-and-series"
  },
  {
   "term": "Shear",
-  "definition": "A transformation that fixes a line and moves points parallel to it by a distance proportional to their distance from that line."
+  "definition": "A transformation that fixes a line and moves points parallel to it by a distance proportional to their distance from that line.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Roots of unity",
-  "definition": "The n complex solutions of z^n = 1, equally spaced around a circle."
+  "definition": "The n complex solutions of z^n = 1, equally spaced around a circle.",
+  "topic": "complex-numbers"
  },
  {
   "term": "Newton-Raphson method",
-  "definition": "An iterative method of finding roots by using the tangent at each estimate."
+  "definition": "An iterative method of finding roots by using the tangent at each estimate.",
+  "topic": "calculus-and-hyperbolic-functions"
  },
  {
   "term": "Mean value of a function",
-  "definition": "The integral of the function over an interval divided by the length of the interval."
+  "definition": "The integral of the function over an interval divided by the length of the interval.",
+  "topic": "calculus-and-hyperbolic-functions"
  },
  {
   "term": "Scalar triple product",
-  "definition": "The product a . (b x c), which gives the volume of the parallelepiped formed by three vectors."
+  "definition": "The product a . (b x c), which gives the volume of the parallelepiped formed by three vectors.",
+  "topic": "further-algebra-and-vectors"
  },
  {
   "term": "Modulus of a complex number",
-  "definition": "The distance from the origin to the point representing it on an Argand diagram."
+  "definition": "The distance from the origin to the point representing it on an Argand diagram.",
+  "topic": "complex-numbers"
  },
  {
   "term": "Euler's formula",
-  "definition": "e raised to the power ix equals cos x plus i sin x."
+  "definition": "e raised to the power ix equals cos x plus i sin x.",
+  "topic": "complex-numbers"
  },
  {
   "term": "Characteristic equation",
-  "definition": "The equation formed by setting the determinant of A minus lambda I to zero, whose solutions are the eigenvalues."
+  "definition": "The equation formed by setting the determinant of A minus lambda I to zero, whose solutions are the eigenvalues.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Diagonalisation",
-  "definition": "Writing a matrix as P D P inverse, where D is a diagonal matrix of its eigenvalues."
+  "definition": "Writing a matrix as P D P inverse, where D is a diagonal matrix of its eigenvalues.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Singular matrix",
-  "definition": "A matrix with a determinant of zero, which has no inverse."
+  "definition": "A matrix with a determinant of zero, which has no inverse.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Transpose",
-  "definition": "A matrix formed by swapping the rows and columns of another matrix."
+  "definition": "A matrix formed by swapping the rows and columns of another matrix.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Linear transformation",
-  "definition": "A transformation that can be represented by a matrix, mapping straight lines to straight lines and the origin to itself."
+  "definition": "A transformation that can be represented by a matrix, mapping straight lines to straight lines and the origin to itself.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Skew lines",
-  "definition": "Lines in three dimensions that are neither parallel nor intersecting."
+  "definition": "Lines in three dimensions that are neither parallel nor intersecting.",
+  "topic": "further-algebra-and-vectors"
  },
  {
   "term": "Normal vector",
-  "definition": "A vector perpendicular to a plane."
+  "definition": "A vector perpendicular to a plane.",
+  "topic": "further-algebra-and-vectors"
  },
  {
   "term": "Reduction formula",
-  "definition": "A formula that expresses an integral in terms of a similar integral with a smaller power."
+  "definition": "A formula that expresses an integral in terms of a similar integral with a smaller power.",
+  "topic": "calculus-and-hyperbolic-functions"
  },
  {
   "term": "Improper integral",
-  "definition": "An integral with an infinite limit, or of a function that is undefined within the interval."
+  "definition": "An integral with an infinite limit, or of a function that is undefined within the interval.",
+  "topic": "calculus-and-hyperbolic-functions"
  },
  {
   "term": "Volume of revolution",
-  "definition": "The volume formed when a curve is rotated through 360 degrees about an axis."
+  "definition": "The volume formed when a curve is rotated through 360 degrees about an axis.",
+  "topic": "calculus-and-hyperbolic-functions"
  },
  {
   "term": "Auxiliary equation",
-  "definition": "The quadratic in m obtained from a constant-coefficient second-order differential equation, used to find its complementary function."
+  "definition": "The quadratic in m obtained from a constant-coefficient second-order differential equation, used to find its complementary function.",
+  "topic": "differential-equations"
  },
  {
   "term": "Complementary function",
-  "definition": "The general solution of the homogeneous version of a differential equation."
+  "definition": "The general solution of the homogeneous version of a differential equation.",
+  "topic": "differential-equations"
  },
  {
   "term": "Particular integral",
-  "definition": "One solution of the full differential equation, containing no arbitrary constants."
+  "definition": "One solution of the full differential equation, containing no arbitrary constants.",
+  "topic": "differential-equations"
  },
  {
   "term": "Cardioid",
-  "definition": "A heart-shaped polar curve with equation r = a(1 + cos x)."
+  "definition": "A heart-shaped polar curve with equation r = a(1 + cos x).",
+  "topic": "calculus-and-hyperbolic-functions"
  },
  {
   "term": "Rational function",
-  "definition": "A function that is the ratio of two polynomials."
+  "definition": "A function that is the ratio of two polynomials.",
+  "topic": "further-algebra-and-vectors"
  },
  {
   "term": "Invariant line",
-  "definition": "A line that is mapped onto itself by a transformation, although the points on it may move."
+  "definition": "A line that is mapped onto itself by a transformation, although the points on it may move.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Orthogonal matrix",
-  "definition": "A square matrix whose transpose is its inverse."
+  "definition": "A square matrix whose transpose is its inverse.",
+  "topic": "matrices-and-transformations"
  },
  {
   "term": "Orthogonal vectors",
-  "definition": "Two vectors whose scalar product is zero."
+  "definition": "Two vectors whose scalar product is zero.",
+  "topic": "further-algebra-and-vectors"
  }
 ]

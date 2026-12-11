@@ -1,202 +1,252 @@
 [
  {
   "term": "Scalar",
-  "definition": "A quantity with magnitude only."
+  "definition": "A quantity with magnitude only.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Vector",
-  "definition": "A quantity with both magnitude and direction."
+  "definition": "A quantity with both magnitude and direction.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Displacement",
-  "definition": "The distance moved in a particular direction from a starting point."
+  "definition": "The distance moved in a particular direction from a starting point.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Acceleration",
-  "definition": "The rate of change of velocity."
+  "definition": "The rate of change of velocity.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Newton's second law",
-  "definition": "The resultant force on an object is equal to the rate of change of its momentum."
+  "definition": "The resultant force on an object is equal to the rate of change of its momentum.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Momentum",
-  "definition": "The product of an object's mass and its velocity."
+  "definition": "The product of an object's mass and its velocity.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Impulse",
-  "definition": "The change in momentum of an object, equal to the force multiplied by the time it acts."
+  "definition": "The change in momentum of an object, equal to the force multiplied by the time it acts.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Work done",
-  "definition": "The energy transferred when a force moves an object in the direction of the force."
+  "definition": "The energy transferred when a force moves an object in the direction of the force.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Power",
-  "definition": "The rate of doing work, or the rate of transferring energy."
+  "definition": "The rate of doing work, or the rate of transferring energy.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Efficiency",
-  "definition": "The useful output energy as a fraction of the total input energy."
+  "definition": "The useful output energy as a fraction of the total input energy.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Young modulus",
-  "definition": "The ratio of tensile stress to tensile strain, for a material within its limit of proportionality."
+  "definition": "The ratio of tensile stress to tensile strain, for a material within its limit of proportionality.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Hooke's law",
-  "definition": "The extension of a spring is proportional to the force applied, up to the limit of proportionality."
+  "definition": "The extension of a spring is proportional to the force applied, up to the limit of proportionality.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Potential difference",
-  "definition": "The energy transferred per unit charge between two points in a circuit."
+  "definition": "The energy transferred per unit charge between two points in a circuit.",
+  "topic": "3-5-electricity"
  },
  {
   "term": "Electromotive force",
-  "definition": "The energy transferred to each unit of charge by a source of electrical energy."
+  "definition": "The energy transferred to each unit of charge by a source of electrical energy.",
+  "topic": "3-5-electricity"
  },
  {
   "term": "Resistance",
-  "definition": "The ratio of the potential difference across a component to the current through it."
+  "definition": "The ratio of the potential difference across a component to the current through it.",
+  "topic": "3-5-electricity"
  },
  {
   "term": "Internal resistance",
-  "definition": "The resistance of the power source itself, which causes lost volts when a current flows."
+  "definition": "The resistance of the power source itself, which causes lost volts when a current flows.",
+  "topic": "3-5-electricity"
  },
  {
   "term": "Superposition",
-  "definition": "When waves meet, the resultant displacement is the sum of the displacements of the individual waves."
+  "definition": "When waves meet, the resultant displacement is the sum of the displacements of the individual waves.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Diffraction",
-  "definition": "The spreading of waves as they pass through a gap or around an obstacle."
+  "definition": "The spreading of waves as they pass through a gap or around an obstacle.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Coherent sources",
-  "definition": "Sources that emit waves of the same frequency with a constant phase difference."
+  "definition": "Sources that emit waves of the same frequency with a constant phase difference.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Stationary wave",
-  "definition": "A wave pattern formed when two waves of equal frequency travel in opposite directions, with nodes and antinodes."
+  "definition": "A wave pattern formed when two waves of equal frequency travel in opposite directions, with nodes and antinodes.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Photoelectric effect",
-  "definition": "The emission of electrons from a metal surface when electromagnetic radiation of high enough frequency shines on it."
+  "definition": "The emission of electrons from a metal surface when electromagnetic radiation of high enough frequency shines on it.",
+  "topic": "3-2-particles-and-radiation"
  },
  {
   "term": "Work function",
-  "definition": "The minimum energy needed to remove an electron from the surface of a metal."
+  "definition": "The minimum energy needed to remove an electron from the surface of a metal.",
+  "topic": "3-2-particles-and-radiation"
  },
  {
   "term": "Isotope",
-  "definition": "Atoms with the same number of protons but different numbers of neutrons."
+  "definition": "Atoms with the same number of protons but different numbers of neutrons.",
+  "topic": "3-8-nuclear-physics"
  },
  {
   "term": "Half-life",
-  "definition": "The time taken for half of the unstable nuclei in a sample to decay."
+  "definition": "The time taken for half of the unstable nuclei in a sample to decay.",
+  "topic": "3-8-nuclear-physics"
  },
  {
   "term": "Binding energy",
-  "definition": "The energy needed to separate a nucleus into its individual protons and neutrons."
+  "definition": "The energy needed to separate a nucleus into its individual protons and neutrons.",
+  "topic": "3-8-nuclear-physics"
  },
  {
   "term": "Simple harmonic motion",
-  "definition": "Oscillation in which the acceleration is proportional to the displacement from equilibrium and directed towards it."
+  "definition": "Oscillation in which the acceleration is proportional to the displacement from equilibrium and directed towards it.",
+  "topic": "3-6-further-mechanics-and-thermal-physics"
  },
  {
   "term": "Resonance",
-  "definition": "A large increase in amplitude when a system is driven at its natural frequency."
+  "definition": "A large increase in amplitude when a system is driven at its natural frequency.",
+  "topic": "3-6-further-mechanics-and-thermal-physics"
  },
  {
   "term": "Gravitational field strength",
-  "definition": "The force per unit mass experienced by a mass placed in a gravitational field."
+  "definition": "The force per unit mass experienced by a mass placed in a gravitational field.",
+  "topic": "3-7-fields-and-their-consequences"
  },
  {
   "term": "Capacitance",
-  "definition": "The charge stored per unit potential difference across a capacitor."
+  "definition": "The charge stored per unit potential difference across a capacitor.",
+  "topic": "3-7-fields-and-their-consequences"
  },
  {
   "term": "Magnetic flux density",
-  "definition": "The force per unit current per unit length on a conductor placed perpendicular to a magnetic field."
+  "definition": "The force per unit current per unit length on a conductor placed perpendicular to a magnetic field.",
+  "topic": "3-7-fields-and-their-consequences"
  },
  {
   "term": "Terminal velocity",
-  "definition": "The constant speed reached when the resultant force on a falling object is zero."
+  "definition": "The constant speed reached when the resultant force on a falling object is zero.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Centripetal force",
-  "definition": "The resultant force towards the centre of a circle that keeps an object in circular motion."
+  "definition": "The resultant force towards the centre of a circle that keeps an object in circular motion.",
+  "topic": "3-6-further-mechanics-and-thermal-physics"
  },
  {
   "term": "Moment",
-  "definition": "The turning effect of a force, equal to the force times the perpendicular distance from the pivot."
+  "definition": "The turning effect of a force, equal to the force times the perpendicular distance from the pivot.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Conservation of momentum",
-  "definition": "In a closed system, the total momentum before a collision equals the total momentum after it."
+  "definition": "In a closed system, the total momentum before a collision equals the total momentum after it.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Gravitational potential energy",
-  "definition": "The energy an object has because of its position in a gravitational field."
+  "definition": "The energy an object has because of its position in a gravitational field.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Elastic limit",
-  "definition": "The point beyond which a material no longer returns to its original length when the force is removed."
+  "definition": "The point beyond which a material no longer returns to its original length when the force is removed.",
+  "topic": "3-4-mechanics-and-materials"
  },
  {
   "term": "Kirchhoff's first law",
-  "definition": "The total current entering a junction equals the total current leaving it."
+  "definition": "The total current entering a junction equals the total current leaving it.",
+  "topic": "3-5-electricity"
  },
  {
   "term": "Kirchhoff's second law",
-  "definition": "In a closed loop, the sum of the emfs equals the sum of the potential differences."
+  "definition": "In a closed loop, the sum of the emfs equals the sum of the potential differences.",
+  "topic": "3-5-electricity"
  },
  {
   "term": "Polarisation",
-  "definition": "When the oscillations of a transverse wave are restricted to a single plane."
+  "definition": "When the oscillations of a transverse wave are restricted to a single plane.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Refractive index",
-  "definition": "The ratio of the speed of light in a vacuum to its speed in the material."
+  "definition": "The ratio of the speed of light in a vacuum to its speed in the material.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Critical angle",
-  "definition": "The angle of incidence beyond which light is totally internally reflected."
+  "definition": "The angle of incidence beyond which light is totally internally reflected.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Path difference",
-  "definition": "The difference in distance travelled by two waves to reach the same point."
+  "definition": "The difference in distance travelled by two waves to reach the same point.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Nuclear fission",
-  "definition": "The splitting of a large unstable nucleus into two smaller nuclei."
+  "definition": "The splitting of a large unstable nucleus into two smaller nuclei.",
+  "topic": "3-8-nuclear-physics"
  },
  {
   "term": "Nuclear fusion",
-  "definition": "The joining of two light nuclei to form a heavier nucleus."
+  "definition": "The joining of two light nuclei to form a heavier nucleus.",
+  "topic": "3-8-nuclear-physics"
  },
  {
   "term": "Specific heat capacity",
-  "definition": "The energy needed to raise the temperature of 1 kg of a substance by 1 kelvin."
+  "definition": "The energy needed to raise the temperature of 1 kg of a substance by 1 kelvin.",
+  "topic": "3-6-further-mechanics-and-thermal-physics"
  },
  {
   "term": "Ideal gas",
-  "definition": "A gas that obeys the gas laws at all temperatures and pressures, with no forces between its molecules."
+  "definition": "A gas that obeys the gas laws at all temperatures and pressures, with no forces between its molecules.",
+  "topic": "3-6-further-mechanics-and-thermal-physics"
  },
  {
   "term": "Doppler effect",
-  "definition": "The change in observed frequency when a source and an observer move relative to each other."
+  "definition": "The change in observed frequency when a source and an observer move relative to each other.",
+  "topic": "3-3-waves"
  },
  {
   "term": "Electric field strength",
-  "definition": "The force per unit positive charge at a point in an electric field."
+  "definition": "The force per unit positive charge at a point in an electric field.",
+  "topic": "3-7-fields-and-their-consequences"
  },
  {
   "term": "Time constant",
-  "definition": "The time for the charge on a discharging capacitor to fall to 37% of its initial value."
+  "definition": "The time for the charge on a discharging capacitor to fall to 37% of its initial value.",
+  "topic": "3-7-fields-and-their-consequences"
  },
  {
   "term": "Lenz's law",
-  "definition": "The direction of an induced emf is such that it opposes the change that produced it."
+  "definition": "The direction of an induced emf is such that it opposes the change that produced it.",
+  "topic": "3-7-fields-and-their-consequences"
  }
 ]

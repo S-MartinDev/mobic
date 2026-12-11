@@ -1,0 +1,28 @@
+[
+ {
+  "id": "3-1-physical-chemistry",
+  "name": "3.1 Physical chemistry",
+  "year": 12,
+  "aliases": [
+   "Foundations in Chemistry",
+   "Physical Chemistry & Transition Elements"
+  ]
+ },
+ {
+  "id": "3-2-inorganic-chemistry",
+  "name": "3.2 Inorganic chemistry",
+  "year": 12,
+  "aliases": [
+   "Periodic Table & Energy"
+  ]
+ },
+ {
+  "id": "3-3-organic-chemistry",
+  "name": "3.3 Organic chemistry",
+  "year": 12,
+  "aliases": [
+   "Core Organic Chemistry",
+   "Organic Chemistry & Analysis"
+  ]
+ }
+]

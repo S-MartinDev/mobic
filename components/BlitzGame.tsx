@@ -21,7 +21,8 @@ import {
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { BLITZ_BANK, type BlitzQuestion, type BlitzSubject } from "@/data/blitzbank";
-import { getSubject } from "@/lib/subjects";
+import { getSubject, subjectFromScene } from "@/lib/subjects";
+import { recordEvidence } from "@/lib/evidence";
 import type { Subject as CourseSubject } from "@/types/mobic";
 
 export interface BlitzGameProps {
@@ -2295,6 +2296,8 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
       if (!run || run.over || run.reveal) return;
       if (chosen !== null && chosen >= run.card.options.length) return;
       const correct = chosen === run.card.correctIndex;
+      const course = subjectFromScene(run.scene);
+      if (course) recordEvidence({ subject: course, topic: run.card.question.topic, src: "blitz", got: correct ? 1 : 0, max: 1 });
       run.attempted += 1;
       if (chosen !== null) {
         run.answerSeconds += run.questionElapsed;

@@ -22,7 +22,8 @@ import type { Color, Move, PieceSymbol, Square } from "chess.js";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { BLITZ_BANK } from "@/data/blitzbank";
-import { getSubject } from "@/lib/subjects";
+import { getSubject, subjectFromGameWord } from "@/lib/subjects";
+import { recordEvidence } from "@/lib/evidence";
 import type { Subject as CourseSubject } from "@/types/mobic";
 import type { BlitzQuestion, BlitzSubject } from "@/data/blitzbank";
 
@@ -2969,6 +2970,8 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     answerLockRef.current = true;
     const mover = gameRef.current.turn();
     const correct = index === question.correctIndex;
+    const course = subjectFromGameWord(question.subject);
+    if (course) recordEvidence({ subject: course, topic: (question as { topic?: string }).topic, src: "chess", got: correct ? 1 : 0, max: 1 });
     setPicked(index);
     setPhase("resolving");
     setStats((current) => ({

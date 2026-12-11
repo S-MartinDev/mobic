@@ -8,7 +8,8 @@
    "Propagation: the methyl radical reacts with Cl2 to give chloromethane and a new chlorine radical",
    "The chain continues as the new radical repeats the cycle",
    "Termination: two radicals combine and the chain ends"
-  ]
+  ],
+  "topic": "3-3-organic-chemistry"
  },
  {
   "id": "aqa-chemistry-seq-2",
@@ -21,7 +22,8 @@
    "Add the solution from the burette, swirling, and slow to drops near the end point",
    "Record the final reading and calculate the titre",
    "Repeat until two titres agree within 0.10 cm3"
-  ]
+  ],
+  "topic": "3-1-physical-chemistry"
  },
  {
   "id": "aqa-chemistry-seq-3",
@@ -32,7 +34,8 @@
    "Transfer the solution to a volumetric flask, rinsing the beaker into it",
    "Add distilled water up to the graduation mark, using a dropper for the last drops",
    "Stopper the flask and invert it several times to mix"
-  ]
+  ],
+  "topic": "3-1-physical-chemistry"
  },
  {
   "id": "aqa-chemistry-seq-4",
@@ -43,7 +46,8 @@
    "A transition state forms, with partial bonds to both the nucleophile and the halogen",
    "The carbon-halogen bond breaks and the halide ion leaves",
    "The substituted product forms"
-  ]
+  ],
+  "topic": "3-3-organic-chemistry"
  },
  {
   "id": "aqa-chemistry-seq-5",
@@ -54,7 +58,8 @@
    "Wash the distillate in a separating funnel",
    "Dry the product with an anhydrous salt",
    "Redistil and collect the fraction at the boiling point of the product"
-  ]
+  ],
+  "topic": "3-3-organic-chemistry"
  },
  {
   "id": "aqa-chemistry-seq-6",
@@ -66,6 +71,7 @@
    "Burn the fuel to heat the water, stirring",
    "Record the highest temperature and reweigh the burner",
    "Calculate q = mc delta T, then divide by the moles of fuel burned"
-  ]
+  ],
+  "topic": "3-1-physical-chemistry"
  }
 ]

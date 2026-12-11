@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import GameShell, { btn2, Loading, Result, useContent } from "./GameShell";
-import { loadSequences, shuffled, type Sequence } from "@/lib/gameContent";
+import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
+import { forTopic, loadSequences, shuffled, type Sequence } from "@/lib/gameContent";
+import { recordEvidence } from "@/lib/evidence";
 import { submitBest, getBest } from "@/lib/gameStats";
 import type { GameProps } from "./GameHost";
 
@@ -15,7 +16,8 @@ const mix = (steps: string[]): Row[] => {
   return out;
 };
 
-export default function OrderGame({ subject, courseName, onClose, onAskAI }: GameProps) {
+export default function OrderGame({ subject, courseName, onClose, onAskAI, topicId }: GameProps) {
+  const backLabel = useBackLabel();
   const { data: all, failed } = useContent(() => loadSequences(subject), subject);
   const [rounds, setRounds] = useState<Sequence[]>([]);
   const [i, setI] = useState(0);
@@ -28,7 +30,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI }: Gam
 
   const begin = () => {
     if (!all) return;
-    const r = shuffled(all).slice(0, 5);
+    const r = shuffled(forTopic(all, topicId, 1).items).slice(0, 5);
     setRounds(r);
     setI(0);
     setRows(mix(r[0].steps));
@@ -36,7 +38,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI }: Gam
     setScores([]);
     setSay("");
   };
-  useEffect(begin, [all]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(begin, [all, topicId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep keyboard focus on the button that was just used, even though the row moved
   useEffect(() => {
@@ -62,7 +64,9 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI }: Gam
 
   const check = () => {
     setChecked(true);
-    setScores((s) => [...s, { right: rows.filter((r, k) => r.id === k).length, total: rows.length, title: current.title }]);
+    const got = rows.filter((r, k) => r.id === k).length;
+    setScores((s) => [...s, { right: got, total: rows.length, title: current.title }]);
+    recordEvidence({ subject, topic: current.topic, src: "order", got, max: rows.length });
     setSay("Checked.");
   };
   const next = () => {
@@ -104,7 +108,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI }: Gam
               </button>
             )}
             <button onClick={onClose} className={btn2}>
-              Back to Games
+              {backLabel}
             </button>
           </div>
         </Result>

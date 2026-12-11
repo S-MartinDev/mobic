@@ -4,11 +4,14 @@ import type { Subject } from "@/types/mobic";
 export interface Term {
   term: string;
   definition: string;
+  /** topic id from content/topics */
+  topic?: string;
 }
 export interface Sequence {
   id: string;
   title: string;
   steps: string[];
+  topic?: string;
 }
 
 const glossaries = new Map<Subject, Term[]>();
@@ -96,3 +99,10 @@ export const isCloseEnough = (typed: string, term: string) => {
   if (a === b) return true;
   return b.length >= 7 && distance(a, b) <= 1;
 };
+
+/** The items for one topic if there are at least `min` of them, otherwise all of them. `narrowed` says which happened. */
+export function forTopic<T extends { topic?: string }>(items: T[], topicId: string | undefined, min: number): { items: T[]; narrowed: boolean } {
+  if (!topicId) return { items, narrowed: false };
+  const mine = items.filter((i) => i.topic === topicId);
+  return mine.length >= min ? { items: mine, narrowed: true } : { items, narrowed: false };
+}
