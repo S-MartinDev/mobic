@@ -32,7 +32,7 @@ export function Streak({ n }: { n: number }) {
   const on = n > 0;
   return (
     <p className="flex shrink-0 items-center gap-1.5" aria-label={on ? `${n} day streak` : "No streak yet"} title={on ? `${n} day streak` : "Practise today to start a streak"}>
-      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden className={on ? "m-flame" : ""} style={{ color: on ? "#F97316" : "var(--m-faint)" }}>
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden className={on ? "m-flame" : ""} style={{ color: on ? "#F97316" : "var(--m-faint)" }}>
         <path fill="currentColor" d="M12.5 2.5c.4 3-1.2 4.5-2.7 6.2C8.4 10.3 7.5 11.8 7.5 13.8c0 2.7 2.1 5 4.8 5s4.9-2.1 4.9-5c0-2.2-1.1-3.6-2.1-4.9-.3 1-.9 1.6-1.7 1.9.6-2.6.1-5.7-.9-8.3z" />
         {on && <path fill="#FDE68A" d="M12.2 18.8c-1.6 0-2.8-1.2-2.8-2.8 0-1.4.9-2.2 1.7-3 .4 1 1 1.5 1.7 1.7 0-.6.2-1.2.5-1.7.8.8 1.7 1.7 1.7 3 0 1.6-1.2 2.8-2.8 2.8z" />}
       </svg>
@@ -86,6 +86,7 @@ export default function StyledHome({
   askSlot?: ReactNode;
 }) {
   const ed = variant === "editorial";
+  const hasProgress = summaries.some((x) => x.results > 0);
   const first = focus ? { eyebrow: "Today", title: focus.name, body: focus.why, cta: "See steps", run: () => onOpenTopic(focus.id) } : lastChat ? { eyebrow: "Pick up where you left off", title: lastChat.title, body: "", cta: "Continue", run: onOpenChat } : { eyebrow: "Start here", title: "Ask anything, get it marked", body: "Your tutor knows your course. Ask a question or paste an answer.", cta: "Ask a question", run: onAsk };
   const lead = courses.find((c) => summaries.find((s) => s.subject === c.id)?.next?.id === focus?.id) ?? courses[0];
   const quick: { v: "exam" | "games" | "notes" | "practice" | "progress"; label: string }[] = [
@@ -95,13 +96,13 @@ export default function StyledHome({
   return (
     <div className="space-y-7">
       <header className="flex items-center justify-between gap-4">
-        <h1 className="min-w-0 text-3xl font-bold leading-tight text-[color:var(--m-heading)] md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-4xl">
+        <h1 className="min-w-0 text-2xl font-bold leading-tight sm:text-3xl text-[color:var(--m-heading)] md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-4xl">
           {greeting}{name ? `, ${name}` : ""}
         </h1>
         <Streak n={streak} />
       </header>
 
-      {askSlot}
+      {!hasProgress && askSlot}
 
       {/* One thing to do now */}
       <section aria-labelledby="today-h" className="rounded-3xl px-5 py-5 sm:px-6" style={{ background: tint(lead?.colour ?? "#6366F1", 13) }}>
@@ -165,6 +166,8 @@ export default function StyledHome({
           ))}
         </ul>
       </section>
+
+      {hasProgress && askSlot}
     </div>
   );
 }
