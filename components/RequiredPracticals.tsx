@@ -19,9 +19,9 @@ export interface RequiredPracticalsProps {
 const C = { bg: "var(--m-canvas)", panel: "var(--m-surface)", line: "var(--m-border-strong)", text: "var(--m-text)", mute: "var(--m-muted)" };
 const ACCENT: Record<Subject, string> = { Biology: "var(--m-accent-text)", Chemistry: "var(--m-good)" };
 
-const card: React.CSSProperties = { background: C.panel, border: `1px solid ${C.line}`, borderRadius: 12, padding: 20, minWidth: 0 };
+const card: React.CSSProperties = { background: C.panel, border: "none", borderRadius: 24, padding: 22, minWidth: 0 };
 const heading: React.CSSProperties = { margin: "0 0 12px", fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" };
-const button: React.CSSProperties = { background: "transparent", color: C.text, border: `1px solid ${C.line}`, borderRadius: 8, padding: "8px 14px", font: "inherit", fontSize: 13, cursor: "pointer" };
+const button: React.CSSProperties = { background: "var(--m-track)", color: "var(--m-heading)", border: "1px solid transparent", borderRadius: 999, padding: "9px 18px", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", minHeight: 40 };
 const list: React.CSSProperties = { margin: 0, paddingLeft: 20, display: "grid", gap: 8 };
 
 /* Escapes all non-maths text before it is inserted as HTML. */
@@ -345,7 +345,7 @@ function PracticalView({ practical }: { practical: RequiredPractical }) {
   const { variables: v } = practical;
 
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto", padding: "24px 16px 112px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+    <div style={{ maxWidth: 1000, margin: 0, padding: "24px 0 112px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
       <header>
         <div style={{ color: accent, fontSize: 12, fontWeight: 600, letterSpacing: "0.08em" }}>{practical.code} · {practical.specRef}</div>
         <h1 style={{ margin: "6px 0 0", fontSize: 24, lineHeight: 1.3, fontWeight: 600 }}>{practical.title}</h1>
@@ -411,7 +411,7 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
         .mrp-root .katex-display{overflow-x:auto;overflow-y:hidden}
         @media (max-width: 767px){ .mrp-fab{ bottom: 88px !important } }
       `}</style>
-      <nav style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: `1px solid ${C.line}`, padding: "12px 16px" }}>
+      <nav style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: "none", padding: "8px 0 4px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           {embedded ? <span /> : <button type="button" style={button} onClick={() => onClose?.()}>← Back to Chat</button>}
           <div style={{ display: followsHeader ? "none" : "flex", gap: 6 }}>
@@ -426,9 +426,9 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
           {items.map((p) => {
             const active = p.id === practical.id;
             return (
-              <button key={p.id} type="button" title={p.title} aria-current={active ? "page" : undefined} onClick={() => setNumber(p.number)} style={{ ...button, flex: "0 0 auto", width: 210, textAlign: "left", borderColor: active ? ACCENT[subject] : C.line, background: active ? C.panel : "transparent" }}>
-                <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: ACCENT[subject] }}>RP{p.number} · {p.code}</span>
-                <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: active ? C.text : C.mute }}>{p.title}</span>
+              <button key={p.id} type="button" title={p.title} aria-current={active ? "page" : undefined} onClick={() => setNumber(p.number)} style={{ ...button, flex: "0 0 auto", maxWidth: 260, textAlign: "left", borderRadius: 20, padding: "8px 16px", background: active ? "rgb(var(--m-primary-rgb))" : "var(--m-track)", color: active ? "#FFFFFF" : "var(--m-heading)" }}>
+                <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: active ? "#FFFFFF" : ACCENT[subject] }}>RP{p.number} · {p.code}</span>
+                <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.title}</span>
               </button>
             );
           })}
