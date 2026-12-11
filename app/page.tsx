@@ -2977,7 +2977,7 @@ export default function Page() {
                   {view === "flashcards" ? "Revise with decks of cards, and make your own." : "Every required practical: method, results, maths and exam questions."}
                 </p>
               </header>
-              {view === "flashcards" ? <FlashcardsGame embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} /> : <RequiredPracticals embedded onClose={() => goView("home")} />}
+              {view === "flashcards" ? <FlashcardsGame embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} /> : <RequiredPracticals embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />}
             </div>
           )}
           {view === "games" && (

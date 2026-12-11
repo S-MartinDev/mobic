@@ -11,6 +11,8 @@ export interface RequiredPracticalsProps {
   onClose?: () => void;
   /** Inside the app shell: no back button, no full-height page. */
   embedded?: boolean;
+  /** Embedded: the course chosen in the app header decides which practicals show. */
+  course?: string;
 }
 
 // All app colours come from the theme variables, so this screen follows light, dark, high contrast and warm.
@@ -343,7 +345,7 @@ function PracticalView({ practical }: { practical: RequiredPractical }) {
   const { variables: v } = practical;
 
   return (
-    <main style={{ maxWidth: 900, margin: "0 auto", padding: "24px 16px 112px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+    <div style={{ maxWidth: 900, margin: "0 auto", padding: "24px 16px 112px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
       <header>
         <div style={{ color: accent, fontSize: 12, fontWeight: 600, letterSpacing: "0.08em" }}>{practical.code} · {practical.specRef}</div>
         <h1 style={{ margin: "6px 0 0", fontSize: 24, lineHeight: 1.3, fontWeight: 600 }}>{practical.title}</h1>
@@ -375,13 +377,17 @@ function PracticalView({ practical }: { practical: RequiredPractical }) {
         Lab Notebook
       </button>
       {open && <LabSheet practical={practical} onClose={close} />}
-    </main>
+    </div>
   );
 }
 
-export default function RequiredPracticals({ onClose, embedded = false }: RequiredPracticalsProps) {
-  const [subject, setSubject] = useState<Subject>("Biology");
+export default function RequiredPracticals({ onClose, embedded = false, course }: RequiredPracticalsProps) {
+  const [picked, setSubject] = useState<Subject>("Biology");
+  const followsHeader = embedded && !!course;
+  const unsupported = followsHeader && course !== "Biology" && course !== "Chemistry";
+  const subject: Subject = followsHeader && !unsupported ? (course as Subject) : picked;
   const [number, setNumber] = useState(1);
+  useEffect(() => setNumber(1), [course]);
   const root = useRef<HTMLDivElement>(null);
   const items = PRACTICALS_BANK.filter((p) => p.subject === subject);
   const practical = items.find((p) => p.number === number) ?? items[0];
@@ -389,6 +395,13 @@ export default function RequiredPracticals({ onClose, embedded = false }: Requir
   useEffect(() => {
     root.current?.scrollTo({ top: 0 });
   }, [practical.id]);
+
+  if (unsupported)
+    return (
+      <p role="status" style={{ color: C.mute, fontSize: 15, lineHeight: 1.6, maxWidth: 560 }}>
+        There are no required practicals to show for {course}. They are available for Biology and Chemistry. Pick one of those courses at the top to see them.
+      </p>
+    );
 
   return (
     <div ref={root} className="mrp-root" style={{ height: embedded ? "auto" : "100%", overflowY: embedded ? "visible" : "auto", background: embedded ? "transparent" : C.bg, color: C.text, fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif", fontSize: 14, lineHeight: 1.65 }}>
@@ -401,7 +414,7 @@ export default function RequiredPracticals({ onClose, embedded = false }: Requir
       <nav style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: `1px solid ${C.line}`, padding: "12px 16px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           {embedded ? <span /> : <button type="button" style={button} onClick={() => onClose?.()}>← Back to Chat</button>}
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: followsHeader ? "none" : "flex", gap: 6 }}>
             {(["Biology", "Chemistry"] as Subject[]).map((s) => (
               <button key={s} type="button" aria-pressed={s === subject} onClick={() => { setSubject(s); setNumber(1); }} style={{ ...button, borderColor: s === subject ? ACCENT[s] : C.line, color: s === subject ? ACCENT[s] : C.mute }}>
                 {s} (12)
