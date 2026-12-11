@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Subject } from "@/types/mobic";
-import { inkOn, type DesignStyle } from "@/lib/designStyle";
 import type { CourseSummary } from "./useSummaries";
 
 export interface HomeCourse {
@@ -81,7 +80,7 @@ export function Streak({ n, size = 28 }: { n: number; size?: number }) {
 
 const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
-export function WeekStrip({ week, variant }: { week: number[]; variant: DesignStyle }) {
+export function WeekStrip({ week }: { week: number[] }) {
   const max = Math.max(1, ...week);
   const today = new Date().getDay();
   const total = week.reduce((a, b) => a + b, 0);
@@ -90,7 +89,7 @@ export function WeekStrip({ week, variant }: { week: number[]; variant: DesignSt
       {week.map((n, i) => (
         <span key={i} className="flex flex-col items-center gap-1">
           <span
-            className={`block w-3.5 ${variant === "tonal" ? "rounded-full" : "rounded-full"}`}
+            className="block w-3.5 rounded-full"
             style={{ height: 6 + (n / max) * 26, background: n ? "var(--m-heading)" : "var(--m-track)" }}
           />
           <span className="text-[10px] font-semibold text-[color:var(--m-muted)]">{DAYS[(today - 6 + i + 14) % 7]}</span>
@@ -103,9 +102,8 @@ export function WeekStrip({ week, variant }: { week: number[]; variant: DesignSt
 const tint = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, var(--m-canvas))`;
 
 export default function StyledHome({
-  variant, name, greeting, courses, summaries, week, streak, papersDone, focus, lastChat, onAsk, onOpenChat, onOpenTopic, onPractise, onManageCourses, onGo, askSlot,
+  name, greeting, courses, summaries, week, streak, papersDone, focus, lastChat, onAsk, onOpenChat, onOpenTopic, onPractise, onManageCourses, onGo, askSlot,
 }: {
-  variant: "tonal" | "editorial";
   name: string;
   greeting: string;
   courses: HomeCourse[];
@@ -123,7 +121,6 @@ export default function StyledHome({
   onGo: (v: "exam" | "games" | "notes" | "practice" | "progress") => void;
   askSlot?: ReactNode;
 }) {
-  const ed = variant === "editorial";
   const hasProgress = summaries.some((x) => x.results > 0);
   const first = focus ? { eyebrow: "Today", title: focus.name, body: focus.why, cta: "See steps", run: () => onOpenTopic(focus.id) } : lastChat ? { eyebrow: "Pick up where you left off", title: lastChat.title, body: "", cta: "Continue", run: onOpenChat } : { eyebrow: "Start here", title: "Ask anything, get it marked", body: "Your tutor knows your course. Ask a question or paste an answer.", cta: "Ask a question", run: onAsk };
   const lead = courses.find((c) => summaries.find((s) => s.subject === c.id)?.next?.id === focus?.id) ?? courses[0];
@@ -164,7 +161,7 @@ export default function StyledHome({
 
       <section aria-labelledby="subj-h">
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h2 id="subj-h" className={ed ? "text-sm font-bold uppercase tracking-widest text-[color:var(--m-heading)]" : "text-xl font-bold text-[color:var(--m-heading)]"}>Your subjects</h2>
+          <h2 id="subj-h" className="text-xl font-bold text-[color:var(--m-heading)]">Your subjects</h2>
           <button onClick={onManageCourses} className="min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">Add or change</button>
         </div>
         <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">

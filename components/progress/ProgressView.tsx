@@ -7,7 +7,6 @@ import { readTarget, writeTarget } from "@/lib/practice";
 import { stepsFor, type Step } from "@/lib/nextSteps";
 import type { Subject } from "@/types/mobic";
 import { useProgress } from "./useProgress";
-import { useDesignStyle } from "@/lib/designStyle";
 import { SUBJECT_LIST } from "@/lib/subjects";
 import StyledProgressTop from "./StyledProgressTop";
 import { WeekStrip } from "@/components/home/StyledHome";
@@ -111,7 +110,6 @@ export default function ProgressView({
   const practised = ranked.filter((t) => t.n > 0 && keep(t));
   const untouched = filter === "all" || filter === "none" ? strengths.filter((t) => t.n === 0) : [];
   const gradeOrder = grade.ready ? grade.order : [];
-  const style = useDesignStyle();
   const scored = strengths.filter((s) => s.pct !== null);
   const avg = scored.length ? Math.round(scored.reduce((a, s) => a + (s.pct as number), 0) / scored.length) : null;
   const sj = SUBJECT_LIST.find((x) => x.id === subject);
@@ -137,17 +135,15 @@ export default function ProgressView({
           </button>
         )}
       </header>
-      {style !== "classic" && (
-        <div className="mt-8">
-          <StyledProgressTop variant={style} colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade as never} target={target} results={total} touched={touched} total={strengths.length} pct={avg} />
+      <div className="mt-8">
+          <StyledProgressTop colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade as never} target={target} results={total} touched={touched} total={strengths.length} pct={avg} />
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <WeekStrip week={week} variant={style} />
+            <WeekStrip week={week} />
             <p className="text-sm text-[color:var(--m-muted)]">
               <strong className="text-lg tabular-nums text-[color:var(--m-heading)]">{week.reduce((a, b) => a + b, 0)}</strong> answered in the last 7 days
             </p>
           </div>
         </div>
-      )}
       </div>
 
       <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
@@ -155,43 +151,15 @@ export default function ProgressView({
         <h2 id="pg-summary" className="sr-only">
           Summary
         </h2>
-        {style !== "classic" ? null : total === 0 ? (
-          <div>
-            <p className="text-lg font-semibold text-[color:var(--m-heading)]">Nothing to show yet</p>
-            <p className="mt-1 text-[15px] text-[color:var(--m-text)]">Your results build up as you practise. Do a few exam questions, play a game, or ask the tutor to mark an answer, then come back.</p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <button onClick={() => actions.onGo("exam")} className="btn-chunk">
-                Do a practice paper
-              </button>
-              <button onClick={() => actions.onGo("games")} className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--m-field)] px-4 text-sm font-semibold hover:border-primary">
-                Play a game
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
-            <div>
-              <p className="text-sm font-medium text-[color:var(--m-muted)]">Early grade estimate</p>
-              {grade.ready ? (
-                <>
-                  <p className="text-3xl font-bold text-[color:var(--m-heading)]">{grade.range}</p>
-                  <p className="mt-1 max-w-md text-xs text-[color:var(--m-muted)]">
-                    From {grade.n} exam-style results ({grade.pct}%). {grade.provisional ? "The grade boundaries for this course are estimates. " : ""}Treat it as a rough guide, not a prediction.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-lg font-semibold text-[color:var(--m-heading)]">Not enough yet</p>
-                  <p className="mt-1 max-w-md text-xs text-[color:var(--m-muted)]">It needs about {grade.need} marked exam questions across a few topics. You have {grade.have}.</p>
-                </>
-              )}
-            </div>
-            <p className="text-sm text-[color:var(--m-muted)]">
-              <strong className="tabular-nums text-[color:var(--m-text)]">{total}</strong> results across <strong className="tabular-nums text-[color:var(--m-text)]">{touched}</strong> of {strengths.length} topics
-            </p>
+        {total === 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <p className="text-[15px] text-[color:var(--m-text)]">Your results build up as you practise.</p>
+            <button onClick={() => actions.onGo("practice")} className="btn-chunk !px-4 !py-2 !text-sm">
+              Start a test
+            </button>
           </div>
         )}
-        <div className="mt-4 border-t border-[color:var(--m-border)] pt-3">
+        <div>
           <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[color:var(--m-muted)]">
             Target grade
             <select

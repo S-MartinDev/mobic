@@ -30,7 +30,6 @@ import TopicPage from "@/components/progress/TopicPage";
 import { allTopics as allTopicsOf, getTopic } from "@/lib/topics";
 import { computeStrengths, rank, why as whyTopic } from "@/lib/strengths";
 import { readEvidence, readRatings } from "@/lib/evidence";
-import { useDesignStyle } from "@/lib/designStyle";
 import StyledHome, { Streak } from "@/components/home/StyledHome";
 import { useSummaries } from "@/components/home/useSummaries";
 import { isContentGame, type ContentGameId } from "@/lib/games";
@@ -599,23 +598,9 @@ function Dashboard({
   onOpenChat: (c: SavedChat) => void;
   onGo: (v: View) => void;
 }) {
-  const style = useDesignStyle();
   const { summaries, week } = useSummaries(courses, stats);
-  const withData = stats.filter((s) => s.n > 0);
-  const best = withData.length ? withData.reduce((a, b) => (b.avg > a.avg ? b : a)) : null;
-  const links: { v: View; label: string; icon: ReactNode }[] = [
-    { v: "exam", label: "Papers", icon: <PaperIcon size={16} /> },
-    { v: "progress", label: "Progress", icon: <ProgressIcon size={16} /> },
-    { v: "notes", label: "Notes", icon: <NotesIcon size={16} /> },
-    { v: "games", label: "Games", icon: <GamesIcon size={16} /> },
-    { v: "flashcards", label: "Flashcards", icon: <CardsIcon size={16} /> },
-    { v: "practicals", label: "Required practicals", icon: <FlaskIcon size={16} /> },
-  ];
-  const rule = "border-[color:var(--m-border)]";
-  if (style !== "classic")
-    return (
+  return (
       <StyledHome
-        variant={style}
         name={name}
         greeting={greeting}
         courses={courses.map((c) => {
@@ -638,133 +623,6 @@ function Dashboard({
         askSlot={askSlot}
       />
     );
-  return (
-    <div className="space-y-10">
-      <header>
-        <h1 className="text-4xl font-bold leading-tight text-[color:var(--m-heading)]">
-          {greeting}
-          {name ? `, ${name}` : ""}
-        </h1>
-        {/* Zeros only discourage a new student: the stats appear once there is something to count. */}
-        {(streak > 0 || papersDone > 0) && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[color:var(--m-muted)]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className={streak > 0 ? "text-orange-600 dark:text-orange-400" : ""}>
-              <FlameIcon size={16} />
-            </span>
-            <strong className="font-semibold tabular-nums text-[color:var(--m-text)]">{streak}</strong> day streak
-          </span>
-          <span>
-            <strong className="font-semibold tabular-nums text-[color:var(--m-text)]">{papersDone}</strong> {papersDone === 1 ? "paper" : "papers"} done
-          </span>
-        </p>
-        )}
-      </header>
-
-      <section aria-label="Continue" className={`flex flex-wrap items-center justify-between gap-4 border-y py-5 ${rule}`}>
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-[color:var(--m-muted)]">{lastChat ? "Pick up where you left off" : "Start your first session"}</p>
-          <p className="mt-0.5 line-clamp-2 text-lg font-semibold leading-snug text-[color:var(--m-heading)]">
-            {lastChat ? lastChat.title : "Ask anything, get it marked"}
-          </p>
-        </div>
-        {lastChat ? (
-          <button onClick={() => onOpenChat(lastChat)} className="btn-chunk shrink-0">
-            Continue
-          </button>
-        ) : (
-          <button onClick={onAsk} className="btn-chunk shrink-0">
-            Ask a question
-          </button>
-        )}
-      </section>
-
-      {focus && (
-        <section aria-labelledby="focus-h" className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b pb-5 -mt-5 ${rule}`}>
-          <div className="min-w-0 flex-1 basis-64">
-            <h2 id="focus-h" className="text-sm font-medium text-[color:var(--m-muted)]">
-              Worth your time today
-            </h2>
-            <p className="mt-0.5 font-semibold leading-snug text-[color:var(--m-heading)]">{focus.name}</p>
-            <p className="text-sm text-[color:var(--m-text)]">{focus.why}</p>
-          </div>
-          <button onClick={() => onOpenTopic(focus.id)} aria-label={`See steps for ${focus.name}`} className="btn-chunk shrink-0 !px-4 !py-2 !text-sm">
-            See steps
-          </button>
-        </section>
-      )}
-
-      <section aria-labelledby="subj-h">
-        <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h2 id="subj-h" className="text-xl font-bold text-[color:var(--m-heading)]">
-            Your subjects
-          </h2>
-          {best && (
-            <p className="text-sm text-[color:var(--m-muted)]">
-              Best so far: <span className="font-semibold text-[color:var(--m-text)]">{best.label} {best.grade}</span>
-            </p>
-          )}
-        </div>
-        <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
-          {stats.map((st) => {
-            const th = SUBJECT_THEME[st.id];
-            const card = SUBJECT_CARDS.find((c) => c.id === st.id)!;
-            return (
-              <li key={st.id} className="flex items-center gap-3 py-1 sm:gap-5">
-                <div className="flex min-h-12 min-w-0 flex-1 items-center gap-3">
-                  <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: th.ring }} />
-                  <span className="min-w-0">
-                    <span className="block font-semibold leading-snug text-[color:var(--m-heading)]">{card.name}</span>
-                    <span className="block text-xs text-[color:var(--m-muted)]">{card.code} · {yearLabel(courses.find((c) => c.subject === st.id)?.year ?? 13)}</span>
-                  </span>
-                </div>
-                <div className={`hidden w-32 shrink-0 ${st.n ? "sm:block" : ""}`} aria-hidden>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--m-track)]">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${st.n ? st.avg : 0}%` }} />
-                  </div>
-                </div>
-                <span className={`shrink-0 text-right text-sm tabular-nums text-[color:var(--m-muted)] sm:w-24 ${st.n ? "" : "max-sm:hidden"}`}>
-                  {st.n ? (
-                    <>
-                      <span className="font-semibold text-[color:var(--m-text)]">{Math.round(st.avg)}%</span> · {st.grade}
-                    </>
-                  ) : (
-                    "No papers"
-                  )}
-                </span>
-                <button
-                  onClick={() => onPractise(st.id)}
-                  aria-label={`Practise ${card.name}`}
-                  className="min-h-12 shrink-0 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline-offset-4 hover:underline"
-                >
-                  Practise
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <button onClick={onManageCourses} className="mt-1 min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
-          Add or change your courses
-        </button>
-      </section>
-
-      <section aria-labelledby="prac-h" className="md:hidden">
-        <h2 id="prac-h" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
-          Practise
-        </h2>
-        <ul className="flex flex-wrap gap-x-6">
-          {links.map((l) => (
-            <li key={l.v}>
-              <button onClick={() => onGo(l.v)} className="flex min-h-12 items-center gap-2 text-sm font-semibold text-[color:var(--m-text)] underline-offset-4 hover:text-[color:var(--m-accent-text)] hover:underline">
-                <span className="text-[color:var(--m-accent-text)]">{l.icon}</span>
-                {l.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
-  );
 }
 
 /* ---------- Shared UI ---------- */
@@ -2937,7 +2795,6 @@ export default function Page() {
   }, [ready, subject, year, view, papers, chats]);
 
 
-  const designStyle = useDesignStyle();
   const askSection = (
     <section aria-labelledby="ask-h">
       <div className="mb-1 flex items-center justify-between">
@@ -3081,11 +2938,9 @@ export default function Page() {
                   New chat
                 </button>
               )}
-              {designStyle !== "classic" && (
-                <span className="sm:hidden">
-                  <Streak n={streak} size={22} />
-                </span>
-              )}
+              <span className="sm:hidden">
+                <Streak n={streak} size={22} />
+              </span>
             </div>
           </div>
         </header>
@@ -3147,7 +3002,7 @@ export default function Page() {
           )}
           {view === "home" && (
             <div className="m-fade mx-auto max-w-5xl 2xl:max-w-6xl">
-              <div className={designStyle === "classic" ? "space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-x-12 xl:space-y-0" : "space-y-8"}>
+              <div className="space-y-8">
                 <Dashboard
                   name={studentName}
                   greeting={greeting}
@@ -3165,28 +3020,6 @@ export default function Page() {
                   onOpenTopic={(id) => openTopic(id, "progress")}
                   askSlot={askSection}
                 />
-                {designStyle === "classic" && (
-                <section aria-labelledby="ask-h" className="xl:pt-3">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 id="ask-h" className="text-xl font-bold text-[color:var(--m-heading)]">Try asking</h2>
-                    <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
-                      </svg>
-                      Shuffle
-                    </button>
-                  </div>
-                  <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
-                    {starters.map((q) => (
-                      <li key={q}>
-                        <button disabled={loading} onClick={() => startWith(q)} className="w-full py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
-                          {q}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-                )}
               </div>
             </div>
           )}

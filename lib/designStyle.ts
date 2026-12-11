@@ -1,21 +1,3 @@
-"use client";
-import { useEffect, useState } from "react";
-
-export type DesignStyle = "classic" | "tonal" | "editorial";
-const KEY = "mobic.style.proto";
-
-/** Prototype switch for comparing visual directions: add ?style=tonal or ?style=editorial (?style=classic to reset). */
-export function useDesignStyle(): DesignStyle {
-  const [s, setS] = useState<DesignStyle>("classic");
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("style");
-    if (q === "tonal" || q === "editorial" || q === "classic") sessionStorage.setItem(KEY, q);
-    const v = sessionStorage.getItem(KEY);
-    setS(v === "tonal" || v === "editorial" ? v : "classic");
-  }, []);
-  return s;
-}
-
 /** Black or white text, whichever reads better on a flat colour (aims for at least 4.5:1). */
 export function inkOn(hex: string): "#0B1020" | "#FFFFFF" {
   const n = parseInt(hex.slice(1), 16);

@@ -1,11 +1,10 @@
 "use client";
-import type { DesignStyle } from "@/lib/designStyle";
 import { inkOn } from "@/lib/designStyle";
 
 const tint = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, var(--m-canvas))`;
 
 /** Grade ladder: every grade a step, the estimate lit, the target marked. */
-function Ladder({ order, lo, hi, target, fill, onFill, label, variant }: { order: string[]; lo: string | null; hi: string | null; target: string | null; fill: string; onFill: string; label: string; variant: DesignStyle }) {
+function Ladder({ order, lo, hi, target, fill, onFill, label }: { order: string[]; lo: string | null; hi: string | null; target: string | null; fill: string; onFill: string; label: string }) {
   const grades = order.filter((g) => g !== "U").slice().reverse();
   const a = hi ? order.indexOf(hi) : -1;
   const b = lo ? order.indexOf(lo) : -1;
@@ -29,9 +28,8 @@ function Ladder({ order, lo, hi, target, fill, onFill, label, variant }: { order
 }
 
 export default function StyledProgressTop({
-  variant, colour, courseName, grade, target, results, touched, total, pct,
+  colour, courseName, grade, target, results, touched, total, pct,
 }: {
-  variant: "tonal" | "editorial";
   colour: string;
   courseName: string;
   grade: { ready: true; range: string; lo: string; hi: string; order: string[]; n: number } | { ready: false; have: number; need: number };
@@ -41,27 +39,25 @@ export default function StyledProgressTop({
   total: number;
   pct: number | null;
 }) {
-  const ed = variant === "editorial";
   const ink = inkOn(colour);
-  const cover = total ? Math.round((touched / total) * 100) : 0;
   const order = grade.ready ? grade.order : ["A*", "A", "B", "C", "D", "E", "U"];
   return (
     <section
       aria-label="Your grade"
-      className={ed ? "rounded-[2rem] px-6 py-8 sm:px-10 sm:py-10" : "rounded-3xl px-6 py-7 sm:px-9"}
-      style={{ background: tint(colour, ed ? 15 : 12) }}
+      className="rounded-3xl px-6 py-7 sm:px-9"
+      style={{ background: tint(colour, 12) }}
     >
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div>
           <p className="text-sm font-bold text-[color:var(--m-muted)]">{courseName} · {grade.ready ? "grade estimate" : "grade estimate (not enough yet)"}</p>
-          <p className={ed ? "mt-1 text-8xl font-extrabold leading-none tracking-tight text-[color:var(--m-heading)] sm:text-9xl" : "mt-1 text-7xl font-bold leading-none tracking-tight text-[color:var(--m-heading)]"}>
+          <p className="mt-1 text-7xl font-bold leading-none tracking-tight text-[color:var(--m-heading)]">
             {grade.ready ? grade.range.replace(" to ", "–") : "–"}
           </p>
           <p className="mt-3 max-w-sm text-sm text-[color:var(--m-text)]">
             {"need" in grade ? `About ${grade.need} marked exam questions across a few topics unlock this. You have ${grade.have}.` : `From ${grade.n} exam-style results. A rough guide, not a prediction.`}
           </p>
         </div>
-        <Ladder order={order} lo={grade.ready ? grade.lo : null} hi={grade.ready ? grade.hi : null} target={target} fill={colour} onFill={inkOn(colour)} label="var(--m-heading)" variant={variant} />
+        <Ladder order={order} lo={grade.ready ? grade.lo : null} hi={grade.ready ? grade.hi : null} target={target} fill={colour} onFill={inkOn(colour)} label="var(--m-heading)" />
       </div>
       <dl className={`mt-8 grid grid-cols-3 gap-3 sm:gap-6 border-t pt-5 border-[color:var(--m-border)]`}>
         {[
@@ -71,11 +67,10 @@ export default function StyledProgressTop({
         ].map(([k, v]) => (
           <div key={k}>
             <dt className="text-xs font-bold text-[color:var(--m-muted)]">{k}</dt>
-            <dd className={`mt-1 font-bold tabular-nums leading-none text-[color:var(--m-heading)] ${ed ? "text-3xl sm:text-5xl" : "text-2xl sm:text-3xl"}`}>{v}</dd>
+            <dd className={`mt-1 font-bold tabular-nums leading-none text-[color:var(--m-heading)] text-2xl sm:text-3xl`}>{v}</dd>
           </div>
         ))}
       </dl>
-      {!ed && <span className="sr-only">{cover}% of topics started</span>}
     </section>
   );
 }
