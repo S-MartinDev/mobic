@@ -42,7 +42,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
           &larr; Back to {from === "notes" ? "Notes" : "Progress"}
         </button>
         <h1 className="mt-1 text-3xl font-bold leading-tight text-[color:var(--m-heading)]">{topic.name}</h1>
-        <p className="mt-1 text-sm text-[color:var(--m-muted)]">{topic.year === 12 ? "Year 12 and Year 13" : "Year 13"}</p>
+        <p className="mt-1 text-sm text-[color:var(--m-muted)]">{topic.unit} · {topic.year === 12 ? "Year 12 and Year 13" : "Year 13"}</p>
       </div>
 
       <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">

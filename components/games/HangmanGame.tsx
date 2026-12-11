@@ -41,7 +41,7 @@ export default function HangmanGame({ subject, courseName, onClose, topicId }: G
 
   const begin = useCallback(() => {
     if (!terms) return;
-    const ok = forTopic(terms.filter((t) => t.term.length <= 26), topicId, 3).items;
+    const ok = forTopic(terms.filter((t) => t.term.length <= 26), topicId, 3, subject).items;
     setDeck(shuffled(ok).slice(0, WORDS));
     setI(0);
     setGuessed([]);

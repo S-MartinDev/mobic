@@ -30,7 +30,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
 
   const begin = () => {
     if (!all) return;
-    const r = shuffled(forTopic(all, topicId, 1).items).slice(0, 5);
+    const r = shuffled(forTopic(all, topicId, 1, subject).items).slice(0, 5);
     setRounds(r);
     setI(0);
     setRows(mix(r[0].steps));

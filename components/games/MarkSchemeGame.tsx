@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import Md from "./Md";
-import { shuffled } from "@/lib/gameContent";
+import { scopeText, shuffled, type Scope } from "@/lib/gameContent";
 import { loadQuestions, type PaperQuestion } from "@/lib/content";
 import { getBest, submitBest } from "@/lib/gameStats";
 import { recordEvidence } from "@/lib/evidence";
-import { getTopic } from "@/lib/topics";
+import { getTopic, siblingIds } from "@/lib/topics";
 import type { GameProps } from "./GameHost";
 
 const ROUNDS = 5;
@@ -54,13 +54,24 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
+  const [scope, setScope] = useState<Scope>("all");
   const [log, setLog] = useState<{ earned: number; max: number; missed: string; q: string }[]>([]);
 
   const begin = () => {
     if (!bank) return;
-    const name = topicId ? getTopic(subject, topicId)?.name : undefined;
-    const mine = name ? bank.filter((q) => q.topic === name) : [];
-    const rounds = mine.length >= 4 ? buildRounds(mine, year, bank) : buildRounds(bank, year);
+    const t = topicId ? getTopic(subject, topicId) : undefined;
+    let pool = bank;
+    let sc: Scope = "all";
+    if (t) {
+      const own = bank.filter((q) => q.topic === t.name);
+      const names = new Set(siblingIds(subject, t.id).map((id) => getTopic(subject, id)?.name));
+      const unit = bank.filter((q) => names.has(q.topic));
+      if (own.length >= 4) [pool, sc] = [own, "topic"];
+      else if (unit.length >= 4) [pool, sc] = [unit, "unit"];
+      else sc = "course";
+    }
+    setScope(sc);
+    const rounds = buildRounds(pool, year, bank);
     setRounds(rounds);
     setI(0);
     setPicked([]);
@@ -132,6 +143,7 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
           <>
             <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
               Question {i + 1} of {rounds.length}. Select the statements that would earn marks.
+              {scope !== "all" ? ` ${scopeText(subject, topicId, scope, "Questions")}` : ""}
             </p>
             <div className="mt-4 border-y border-[color:var(--m-border)] py-4 text-[17px] text-[color:var(--m-heading)]">
               <Md>{r.q.question}</Md>

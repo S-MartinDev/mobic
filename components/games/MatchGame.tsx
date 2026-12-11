@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
-import { forTopic, loadGlossary, shuffled, type Term } from "@/lib/gameContent";
+import { forTopic, loadGlossary, scopeText, shuffled, type Term } from "@/lib/gameContent";
 import { recordEvidence } from "@/lib/evidence";
-import { getTopic } from "@/lib/topics";
 import { getBest, submitBest } from "@/lib/gameStats";
 import type { GameProps } from "./GameHost";
 
@@ -41,7 +40,7 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
   const start = useCallback(() => {
     if (!terms) return;
     slipped.current = new Set();
-    setTiles(deal(forTopic(terms, topicId, 4).items));
+    setTiles(deal(forTopic(terms, topicId, 4, subject).items));
     setSel(null);
     setMatched([]);
     setWrong([]);
@@ -110,7 +109,7 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
     <GameShell title="Match" course={courseName} onClose={onClose}>
       <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
         Tap a term, then its definition. The clock starts on your first tap. Each wrong pair adds {PENALTY_S} second.
-        {topicId && getTopic(subject, topicId) && (terms ? forTopic(terms, topicId, 4).narrowed : true) ? ` Terms from ${getTopic(subject, topicId)!.name}.` : ""}
+        {terms ? ` ${scopeText(subject, topicId, forTopic(terms, topicId, 4, subject).scope, "Terms")}` : ""}
       </p>
       {!terms ? (
         <Loading failed={failed} what="terms" />

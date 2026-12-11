@@ -26,7 +26,7 @@ import GameHost from "@/components/games/GameHost";
 import ProgressView from "@/components/progress/ProgressView";
 import NotesView from "@/components/progress/NotesView";
 import TopicPage from "@/components/progress/TopicPage";
-import { allTopics, getTopic } from "@/lib/topics";
+import { allTopics as allTopicsOf, getTopic } from "@/lib/topics";
 import { computeStrengths, rank, why as whyTopic } from "@/lib/strengths";
 import { readEvidence, readRatings } from "@/lib/evidence";
 import { isContentGame, type ContentGameId } from "@/lib/games";
@@ -1631,10 +1631,16 @@ function ExamView({
     if (!start || !bank) return;
     const t = start;
     onStarted();
-    setSel([t]);
+    // use the topic's own questions; if there are only a few, use the rest of its unit
+    let names = [t];
+    if (pool.filter((q) => q.topic === t).length < 3) {
+      const tp = allTopicsOf(subject).find((x) => x.name === t);
+      if (tp) names = allTopicsOf(subject).filter((x) => x.unit === tp.unit).map((x) => x.name);
+    }
+    setSel(names);
     setAllTopics(false);
     setChemPaper(null);
-    generate(t, 6);
+    generate(names, 6);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, bank]);
 
@@ -1755,13 +1761,14 @@ function ExamView({
     setAllTopics(false);
   };
 
-  const generate = (only?: string, n?: number) => {
-    const p = buildPaper(only ? pool.filter((q) => q.topic === only) : filtered, n ?? count);
+  const generate = (only?: string | string[], n?: number) => {
+    const onlyList = typeof only === "string" ? [only] : only;
+    const p = buildPaper(onlyList ? pool.filter((q) => onlyList.includes(q.topic)) : filtered, n ?? count);
     setPaper(p);
     setMeta({
       subject,
       year,
-      topics: only ? [only] : activePaper || allTopics ? [] : sel,
+      topics: onlyList ?? (activePaper || allTopics ? [] : sel),
       paper: activePaper,
       total: p.reduce((s, q) => s + q.marks, 0),
     });
@@ -2603,7 +2610,7 @@ export default function Page() {
         createdAt: Date.now(),
       };
       if (typeof d.score === "number" && typeof d.maxMarks === "number" && d.maxMarks > 0)
-        recordEvidence({ subject: subj, topic: d.specTag, src: "tutor", got: d.score, max: d.maxMarks, ref: `tutor:${reply.id}` });
+        recordEvidence({ subject: subj, topic: d.specTag, text: `${text} ${d.explanation ?? ""}`, src: "tutor", got: d.score, max: d.maxMarks, ref: `tutor:${reply.id}` });
       const final = [...next, reply];
       saveChat(chatId, final, subj);
       if (activeRef.current === chatId) setMsgs(final);
@@ -2897,7 +2904,7 @@ export default function Page() {
               start={examStart}
               onStarted={() => setExamStart(null)}
               onOpenTopic={(name) => {
-                const t = allTopics(subject).find((x) => x.name === name);
+                const t = allTopicsOf(subject).find((x) => x.name === name);
                 if (t) openTopic(t.id, "progress");
               }}
               onRevise={(t) => {

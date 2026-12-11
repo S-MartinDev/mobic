@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Subject } from "@/types/mobic";
 import { readEvidence, readRatings, type Evidence, type Rating } from "@/lib/evidence";
-import { computeStrengths, predictGrade, rank, type TopicStrength } from "@/lib/strengths";
+import { computeStrengths, computeUnits, predictGrade, rank, type TopicStrength } from "@/lib/strengths";
 import { allTopics, topicsFor } from "@/lib/topics";
 import { loadGlossary, loadSequences } from "@/lib/gameContent";
 import { loadQuestions } from "@/lib/content";
@@ -34,13 +34,21 @@ export function useProgress(subject: Subject, year: 12 | 13) {
       const nm: Record<string, Note> = {};
       topics.forEach((t, i) => (nm[t.id] = n[i]));
       const c: Record<string, TopicContent> = {};
-      for (const t of topics)
+      for (const t of topics) {
+        const sib = new Set(topics.filter((x) => x.unit === t.unit).map((x) => x.id));
+        const sibNames = new Set(topics.filter((x) => x.unit === t.unit).map((x) => x.name));
         c[t.id] = {
           terms: g.filter((x) => x.topic === t.id).length,
           sequences: s.filter((x) => x.topic === t.id).length,
           questions: q.filter((x) => x.topic === t.name).length,
           hasNote: nm[t.id].status !== "blank",
+          unit: {
+            terms: g.filter((x) => x.topic && sib.has(x.topic)).length,
+            sequences: s.filter((x) => x.topic && sib.has(x.topic)).length,
+            questions: q.filter((x) => sibNames.has(x.topic)).length,
+          },
         };
+      }
       setTerms(g);
       setNotes(nm);
       setContent(c);
@@ -53,5 +61,6 @@ export function useProgress(subject: Subject, year: 12 | 13) {
   const strengths: TopicStrength[] = useMemo(() => computeStrengths(subject, year, evidence, ratings), [subject, year, evidence, ratings]);
   const ranked = useMemo(() => rank(strengths), [strengths]);
   const grade = useMemo(() => predictGrade(subject, strengths, evidence), [subject, strengths, evidence]);
-  return { evidence, ratings, strengths, ranked, grade, content, notes, terms, refresh, topics: topicsFor(subject, year) };
+  const units = useMemo(() => computeUnits(strengths, evidence), [strengths, evidence]);
+  return { evidence, ratings, strengths, ranked, units, grade, content, notes, terms, refresh, topics: topicsFor(subject, year) };
 }

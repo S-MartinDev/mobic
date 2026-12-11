@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "validate": "node scripts/validate-content.mjs",
-    "prebuild": "npm run validate"
+    "prebuild": "npm run validate",
+    "coverage": "node scripts/topic-coverage.mjs docs/topic-coverage.md"
   },
   "dependencies": {
     "@google/genai": "^1.20.0",

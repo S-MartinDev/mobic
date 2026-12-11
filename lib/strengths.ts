@@ -13,11 +13,12 @@ export type State = "none" | "thin" | "needs" | "getting" | "strong";
 const WEIGHT: Record<Source, number> = { paper: 1, markscheme: 1, tutor: 1, order: 0.7, daily: 0.6, blitz: 0.6, chess: 0.6, match: 0.4, gravity: 0.4, hangman: 0.4 };
 const EXAM_STYLE: Source[] = ["paper", "markscheme", "tutor"];
 const HALF_LIFE_DAYS = 21;
-const MIN_EVIDENCE = 5; // results before a topic gets a label
+const MIN_EVIDENCE = 3; // results before a topic gets a label
 const DAY = 86_400_000;
 
 export interface TopicStrength {
   topic: Topic;
+  unit: string;
   /** results recorded (a paper question or a game answer is one each) */
   n: number;
   /** recency-weighted percentage, or null with too little evidence */
@@ -64,7 +65,7 @@ export function computeStrengths(subject: Subject, year: 12 | 13, evidence: Evid
     const rating = ratings[`${subject}:${topic.id}`] ?? null;
     const mismatch = rating === "confident" && state === "needs" ? "over" : rating === "shaky" && state === "strong" ? "under" : null;
     const due = (state === "strong" || state === "getting") && idleDays !== null && idleDays >= 14;
-    return { topic, n, pct: pct === null ? null : Math.round(pct), state, lastSeen: last, idleDays, sessions, trend, rating, mismatch, due };
+    return { topic, unit: topic.unit, n, pct: pct === null ? null : Math.round(pct), state, lastSeen: last, idleDays, sessions, trend, rating, mismatch, due };
   });
 }
 
@@ -106,4 +107,34 @@ export function predictGrade(subject: Subject, strengths: TopicStrength[], evide
   const lo = at(pct - 7);
   const hi = at(pct + 7);
   return { ready: true as const, pct: Math.round(pct), range: lo === hi ? lo : `${lo} to ${hi}`, provisional: getSubject(subject).boundariesProvisional, n: exam.length };
+}
+
+export interface UnitStrength {
+  unit: string;
+  topics: TopicStrength[];
+  /** results across all its topics */
+  n: number;
+  pct: number | null;
+  state: State;
+  /** how many of its topics have any results */
+  started: number;
+}
+
+/** Topics grouped by unit (in specification order), with a pooled strength for each unit. */
+export function computeUnits(strengths: TopicStrength[], evidence: Evidence[], now = Date.now()): UnitStrength[] {
+  const out: UnitStrength[] = [];
+  for (const s of strengths) {
+    let u = out.find((x) => x.unit === s.unit);
+    if (!u) out.push((u = { unit: s.unit, topics: [], n: 0, pct: null, state: "none", started: 0 }));
+    u.topics.push(s);
+  }
+  for (const u of out) {
+    const ids = new Set(u.topics.map((t) => t.topic.id));
+    const mine = evidence.filter((e) => e.k && ids.has(e.k));
+    u.n = mine.length;
+    u.started = u.topics.filter((t) => t.n > 0).length;
+    u.pct = mine.length >= MIN_EVIDENCE + 2 ? Math.round(pctOf(mine, now, true)!) : null;
+    u.state = u.n === 0 ? "none" : u.pct === null ? "thin" : u.pct < 50 ? "needs" : u.pct < 75 ? "getting" : "strong";
+  }
+  return out;
 }

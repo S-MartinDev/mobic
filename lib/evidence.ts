@@ -47,6 +47,8 @@ export interface Input {
   subject: Subject;
   /** a topic id, or loose text to resolve */
   topic?: string | null;
+  /** the question text, to help place it when `topic` is only a coarse hint */
+  text?: string;
   src: Source;
   got: number;
   max: number;
@@ -64,7 +66,7 @@ export function recordEvidence(items: Input | Input[]) {
     const now = Date.now();
     for (const i of list) {
       if (!(i.max > 0)) continue;
-      cur.push({ t: now, s: i.subject, k: resolveTopic(i.subject, i.topic ?? null), src: i.src, got: Math.max(0, Math.min(i.got, i.max)), max: i.max, ref: i.ref });
+      cur.push({ t: now, s: i.subject, k: resolveTopic(i.subject, i.topic ?? null, i.text ?? ""), src: i.src, got: Math.max(0, Math.min(i.got, i.max)), max: i.max, ref: i.ref });
     }
     write(cur);
   } catch {

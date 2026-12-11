@@ -11,7 +11,7 @@
    "tRNA molecules bring amino acids that match each codon",
    "Peptide bonds form between amino acids to build the polypeptide"
   ],
-  "topic": "3-4-genetic-information-variation-and-relationships-between-organisms"
+  "topic": "3-4-2-dna-and-protein-synthesis"
  },
  {
   "id": "aqa-biology-seq-2",
@@ -24,7 +24,7 @@
    "Telophase: nuclear envelopes reform around each set of chromosomes",
    "Cytokinesis: the cytoplasm divides to form two daughter cells"
   ],
-  "topic": "3-2-cells"
+  "topic": "3-2-2-all-cells-arise-from-other-cells"
  },
  {
   "id": "aqa-biology-seq-3",
@@ -37,7 +37,7 @@
    "Plasma cells secrete large amounts of antibody",
    "Memory cells remain to give a faster response to a second infection"
   ],
-  "topic": "3-2-cells"
+  "topic": "3-2-4-cell-recognition-and-the-immune-system"
  },
  {
   "id": "aqa-biology-seq-4",
@@ -51,7 +51,7 @@
    "Potassium ions leave and the membrane repolarises",
    "The sodium-potassium pump restores the resting potential"
   ],
-  "topic": "3-6-organisms-respond-to-changes-in-their-internal-and-external-environments"
+  "topic": "3-6-2-nervous-coordination"
  },
  {
   "id": "aqa-biology-seq-5",
@@ -63,7 +63,7 @@
    "Each cycle doubles the number of DNA copies",
    "Repeat the cycle many times"
   ],
-  "topic": "3-8-the-control-of-gene-expression"
+  "topic": "3-8-4-gene-technologies-allow-the-study-and-alteration-of-gene-function-allowing-a-better-understanding-of-organism-function-and-the-design-of-new-industrial-and-medical-processes"
  },
  {
   "id": "aqa-biology-seq-6",
@@ -76,6 +76,6 @@
    "Oxidative phosphorylation: electrons pass down the electron transport chain",
    "Oxygen is the final electron acceptor, forming water, and ATP is made"
   ],
-  "topic": "3-5-energy-transfers-in-and-between-organisms"
+  "topic": "3-5-2-respiration"
  }
 ]

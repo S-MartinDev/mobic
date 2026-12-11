@@ -9,7 +9,7 @@ Everything a teacher or editor might change lives here as plain JSON. No code ed
 | `questions/<subject>.json` | Exam questions with model answers and mark schemes, one file per subject. Loaded only when that subject's papers are opened |
 | `glossary/<subject>.json` | Key terms and definitions (50 per subject) for Match, Gravity, Key Term Hangman and the Daily Challenge. A definition must not contain its own term |
 | `sequences/<subject>.json` | Ordered steps of processes and methods for Order the Steps (6 per subject, 4 to 8 steps each) |
-| `topics/<subject>.json` | The topic map: every topic's id, name and year. Questions, terms, processes, notes, progress and the games all point at these ids |
+| `topics/<subject>.json` | The topic map at the specification's numbered level: id, code (e.g. `3.1.2`), name, unit, year, keywords. Questions, terms, processes, notes, progress and the games all point at these ids |
 | `notes/<subject>/<topic id>.md` | Revision notes, one Markdown file per topic. An empty file shows "Notes coming soon". Put `<!-- reviewed: Name, date -->` on the first line once a teacher has checked it. Maths and chemistry can use `$...$` |
 | `games.json` | The games list on the Games page: title, blurb, length, which subjects, available or coming soon |
 
@@ -17,6 +17,7 @@ Everything a teacher or editor might change lives here as plain JSON. No code ed
 
 ```
 npm run validate
+npm run coverage   # writes docs/topic-coverage.md: content per topic
 ```
 
 It lists every problem (missing fields, duplicate ids, marks out of range, unmatched `$` in maths, boundaries that don't fall, unknown subjects). It also runs automatically before `npm run build`, so a broken file cannot ship.

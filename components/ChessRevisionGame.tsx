@@ -2971,7 +2971,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     const mover = gameRef.current.turn();
     const correct = index === question.correctIndex;
     const course = subjectFromGameWord(question.subject);
-    if (course) recordEvidence({ subject: course, topic: (question as { topic?: string }).topic, src: "chess", got: correct ? 1 : 0, max: 1 });
+    if (course) recordEvidence({ subject: course, topic: (question as { topic?: string }).topic, text: String((question as { prompt?: string; question?: string }).prompt ?? (question as { question?: string }).question ?? ""), src: "chess", got: correct ? 1 : 0, max: 1 });
     setPicked(index);
     setPhase("resolving");
     setStats((current) => ({
