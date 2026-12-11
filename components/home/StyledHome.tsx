@@ -51,7 +51,7 @@ export function WeekStrip({ week, variant }: { week: number[]; variant: DesignSt
 const tint = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, var(--m-canvas))`;
 
 export default function StyledHome({
-  variant, name, greeting, courses, summaries, week, streak, papersDone, focus, lastChat, onAsk, onOpenChat, onOpenTopic, onPractise, onManageCourses, onGo,
+  variant, name, greeting, courses, summaries, week, streak, papersDone, focus, lastChat, onAsk, onOpenChat, onOpenTopic, onPractise, onManageCourses, onGo, askSlot,
 }: {
   variant: "tonal" | "editorial";
   name: string;
@@ -69,6 +69,7 @@ export default function StyledHome({
   onPractise: (s: Subject) => void;
   onManageCourses: () => void;
   onGo: (v: "exam" | "games" | "notes" | "practice" | "progress") => void;
+  askSlot?: ReactNode;
 }) {
   const ed = variant === "editorial";
   const first = focus ? { eyebrow: "Today", title: focus.name, body: focus.why, cta: "See steps", run: () => onOpenTopic(focus.id) } : lastChat ? { eyebrow: "Pick up where you left off", title: lastChat.title, body: "", cta: "Continue", run: onOpenChat } : { eyebrow: "Start here", title: "Ask anything, get it marked", body: "Your tutor knows your course. Ask a question or paste an answer.", cta: "Ask a question", run: onAsk };
@@ -78,44 +79,35 @@ export default function StyledHome({
   ];
 
   return (
-    <div className={ed ? "space-y-12" : "space-y-8"}>
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <div className="min-w-0">
-          {!ed && <p className="mb-1 text-sm text-[color:var(--m-muted)]">{streak > 0 ? `${streak} day streak${papersDone ? ` · ${papersDone} ${papersDone === 1 ? "paper" : "papers"} done` : ""}` : "Ready when you are"}</p>}
-          <h1 className={ed ? "text-5xl font-extrabold leading-[1.02] tracking-tight text-[color:var(--m-heading)] sm:text-7xl" : "text-4xl font-bold leading-tight text-[color:var(--m-heading)]"}>
-            {greeting}{name ? `, ${name}` : ""}
-          </h1>
-        </div>
-        <div className="flex items-end gap-6">
+    <div className="space-y-7">
+      <header className="space-y-4">
+        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)] md:overflow-hidden md:text-ellipsis md:whitespace-nowrap md:text-4xl">
+          {greeting}{name ? `, ${name}` : ""}
+        </h1>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
           <WeekStrip week={week} variant={variant} />
-          {ed && streak > 0 && (
-            <div className="text-right">
-              <p className="text-5xl font-extrabold leading-none tabular-nums text-[color:var(--m-heading)]">{streak}</p>
-              <p className="mt-1 text-xs font-bold uppercase tracking-widest text-[color:var(--m-muted)]">day streak</p>
-            </div>
-          )}
+          <p className="text-sm text-[color:var(--m-muted)]">
+            <strong className="text-2xl font-bold tabular-nums text-[color:var(--m-heading)]">{streak}</strong> day streak
+            {papersDone > 0 && <span> · {papersDone} {papersDone === 1 ? "paper" : "papers"} done</span>}
+          </p>
         </div>
       </header>
 
+      {askSlot}
+
       {/* One thing to do now */}
-      <section
-        aria-labelledby="today-h"
-        className={ed ? "rounded-[2rem] px-6 py-8 sm:px-10 sm:py-12" : "rounded-3xl px-6 py-7 sm:px-9 sm:py-9"}
-        style={{ background: tint(lead?.colour ?? "#6366F1", ed ? 16 : 13) }}
-      >
-        <p id="today-h" className={`text-sm font-bold ${ed ? "uppercase tracking-widest" : ""}`} style={{ color: "var(--m-muted)" }}>
+      <section aria-labelledby="today-h" className="rounded-3xl px-5 py-5 sm:px-6" style={{ background: tint(lead?.colour ?? "#6366F1", 13) }}>
+        <p id="today-h" className="text-xs font-semibold text-[color:var(--m-muted)]">
           {first.eyebrow}{focus && lead ? ` · ${lead.name}` : ""}
         </p>
-        <p className={ed ? "mt-3 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight text-[color:var(--m-heading)] sm:text-6xl" : "mt-2 max-w-2xl text-3xl font-bold leading-tight text-[color:var(--m-heading)] sm:text-4xl"}>
-          {first.title}
-        </p>
-        {first.body && <p className="mt-3 max-w-xl text-base text-[color:var(--m-text)]">{first.body}</p>}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button onClick={first.run} className="btn-chunk">{first.cta}</button>
+        <p className="mt-1 max-w-2xl text-xl font-bold leading-snug text-[color:var(--m-heading)] sm:text-2xl">{first.title}</p>
+        {first.body && <p className="mt-1 max-w-xl text-sm text-[color:var(--m-text)]">{first.body}</p>}
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <button onClick={first.run} className="btn-chunk !px-4 !py-2 !text-sm">{first.cta}</button>
           {focus && (
             <button
               onClick={() => lead && onPractise(lead.id)}
-              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
+              className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
               style={{ background: tint(lead?.colour ?? "#6366F1", 26) }}
             >
               Practise this subject

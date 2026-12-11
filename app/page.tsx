@@ -581,10 +581,11 @@ const FlameIcon = ({ size = 20 }: { size?: number }) => (
 );
 
 function Dashboard({
-  name, greeting, stats, courses, streak, papersDone, lastChat, onAsk, onPractise, onOpenChat, onGo, onManageCourses, focus, onOpenTopic,
+  name, greeting, stats, courses, streak, papersDone, lastChat, onAsk, onPractise, onOpenChat, onGo, onManageCourses, focus, onOpenTopic, askSlot,
 }: {
   focus: { id: string; name: string; why: string } | null;
   onOpenTopic: (id: string) => void;
+  askSlot?: ReactNode;
   name: string;
   greeting: string;
   stats: { id: Subject; label: string; n: number; avg: number; grade: string }[];
@@ -634,6 +635,7 @@ function Dashboard({
         onPractise={onPractise}
         onManageCourses={onManageCourses}
         onGo={onGo}
+        askSlot={askSlot}
       />
     );
   return (
@@ -2928,6 +2930,27 @@ export default function Page() {
   }, [ready, subject, year, view, papers, chats]);
 
 
+  const designStyle = useDesignStyle();
+  const askSection = (
+    <section aria-labelledby="ask-h">
+      <div className="mb-1 flex items-center justify-between">
+        <h2 id="ask-h" className="text-base font-bold text-[color:var(--m-heading)]">Try asking</h2>
+        <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
+          Shuffle
+        </button>
+      </div>
+      <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
+        {starters.slice(0, 3).map((q) => (
+          <li key={q}>
+            <button disabled={loading} onClick={() => startWith(q)} className="w-full py-2.5 text-left text-sm leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
+              {q}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   const sidebar = (
     <aside
       inert={covered}
@@ -3115,7 +3138,7 @@ export default function Page() {
           )}
           {view === "home" && (
             <div className="m-fade mx-auto max-w-5xl 2xl:max-w-6xl">
-              <div className="space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-x-12 xl:space-y-0">
+              <div className={designStyle === "classic" ? "space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start xl:gap-x-12 xl:space-y-0" : "space-y-8"}>
                 <Dashboard
                   name={studentName}
                   greeting={greeting}
@@ -3131,7 +3154,9 @@ export default function Page() {
                   onGo={goView}
                   focus={focus}
                   onOpenTopic={(id) => openTopic(id, "progress")}
+                  askSlot={askSection}
                 />
+                {designStyle === "classic" && (
                 <section aria-labelledby="ask-h" className="xl:pt-3">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 id="ask-h" className="text-xl font-bold text-[color:var(--m-heading)]">Try asking</h2>
@@ -3152,6 +3177,7 @@ export default function Page() {
                     ))}
                   </ul>
                 </section>
+                )}
               </div>
             </div>
           )}
