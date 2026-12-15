@@ -3103,7 +3103,7 @@ export default function Page() {
             </div>
           )}
 
-          <div className={`mx-auto max-w-3xl flex-col gap-7 ${view === "chat" ? "m-fade flex" : "hidden"}`}>
+          <div className={`m-page ${view === "chat" ? "" : "hidden"}`}><div className={`max-w-3xl flex-col gap-7 ${view === "chat" ? "m-fade flex" : "hidden"}`}>
             {msgs.length === 0 && (
               <div className="space-y-8">
                 <header>
@@ -3180,12 +3180,12 @@ export default function Page() {
               </div>
             )}
             <div ref={endRef} />
-          </div>
+          </div></div>
         </div>
 
         {view === "chat" && (
-          <div className="shrink-0 px-4 pb-20 pt-2 md:pb-4 print:hidden">
-            <div className="mx-auto max-w-3xl space-y-2.5">
+          <div className="shrink-0 px-4 pb-20 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
+            <div className="m-page"><div className="max-w-3xl space-y-2.5">
               {/* Problems with the draft (an unreadable photo) stay by the composer; a failed reply shows under its question. */}
               {error && !sendFailed && (
                 <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
@@ -3269,7 +3269,7 @@ export default function Page() {
                   Send
                 </button>
               </div>
-            </div>
+            </div></div>
           </div>
         )}
       </main>
