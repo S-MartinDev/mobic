@@ -28,7 +28,7 @@ function Ladder({ order, lo, hi, target, fill, onFill, label }: { order: string[
 }
 
 export default function StyledProgressTop({
-  colour, courseName, grade, target, results, touched, total, pct, targetSlot,
+  colour, courseName, grade, target, results, touched, total, pct,
 }: {
   colour: string;
   courseName: string;
@@ -38,7 +38,6 @@ export default function StyledProgressTop({
   touched: number;
   total: number;
   pct: number | null;
-  targetSlot?: React.ReactNode;
 }) {
   const ink = inkOn(colour);
   const order = grade.ready ? grade.order : ["A*", "A", "B", "C", "D", "E", "U"];
@@ -57,7 +56,6 @@ export default function StyledProgressTop({
           <p className="mt-3 max-w-sm text-sm text-[color:var(--m-text)]">
             {"need" in grade ? `About ${grade.need} marked exam questions across a few topics unlock this. You have ${grade.have}.` : `From ${grade.n} exam-style results. A rough guide, not a prediction.`}
           </p>
-          {targetSlot && <div className="mt-4">{targetSlot}</div>}
         </div>
         <Ladder order={order} lo={grade.ready ? grade.lo : null} hi={grade.ready ? grade.hi : null} target={target} fill={colour} onFill={inkOn(colour)} label="var(--m-heading)" />
       </div>

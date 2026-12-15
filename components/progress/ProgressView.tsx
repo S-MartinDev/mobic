@@ -136,8 +136,30 @@ export default function ProgressView({
         )}
       </header>
       <div className="mt-8">
-          <StyledProgressTop colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade as never} target={target} results={total} touched={touched} total={strengths.length} pct={avg} targetSlot={
-<div>
+          <StyledProgressTop colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade as never} target={target} results={total} touched={touched} total={strengths.length} pct={avg} />
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <WeekStrip week={week} />
+            <p className="text-sm text-[color:var(--m-muted)]">
+              <strong className="text-lg tabular-nums text-[color:var(--m-heading)]">{week.reduce((a, b) => a + b, 0)}</strong> answered in the last 7 days
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
+      <section aria-labelledby="pg-summary" className={`border-y py-5 ${rule}`}>
+        <h2 id="pg-summary" className="sr-only">
+          Summary
+        </h2>
+        {total === 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <p className="text-[15px] text-[color:var(--m-text)]">Your results build up as you practise.</p>
+            <button onClick={() => actions.onGo("practice")} className="btn-chunk !px-4 !py-2 !text-sm">
+              Start a test
+            </button>
+          </div>
+        )}
+        <div>
           <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[color:var(--m-muted)]">
             Target grade
             <select
@@ -147,7 +169,7 @@ export default function ProgressView({
                 setTarget(v);
                 writeTarget(subject, v);
               }}
-              className="min-h-11 rounded-full border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-3 text-[color:var(--m-text)]"
+              className="min-h-11 rounded-lg border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-2 text-[color:var(--m-text)]"
             >
               <option value="">Not set</option>
               {(grade.ready ? grade.order.filter((g) => g !== "U") : ["A*", "A", "B", "C", "D", "E"]).map((g) => (
@@ -159,31 +181,8 @@ export default function ProgressView({
           </label>
           {target && grade.ready && <p className="mt-1 text-sm text-[color:var(--m-text)]">{targetGap(gradeOrder, grade.hi, target)}</p>}
           {target && !grade.ready && <p className="mt-1 text-xs text-[color:var(--m-muted)]">We&apos;ll compare your estimate with {target} once there are enough marked questions.</p>}
-</div>
-} />
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <WeekStrip week={week} />
-            <p className="text-sm text-[color:var(--m-muted)]">
-              <strong className="text-lg tabular-nums text-[color:var(--m-heading)]">{week.reduce((a, b) => a + b, 0)}</strong> answered in the last 7 days
-            </p>
-          </div>
         </div>
-      </div>
-
-      <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
-      {total === 0 && <section aria-labelledby="pg-summary" className={`border-y py-5 ${rule}`}>
-        <h2 id="pg-summary" className="sr-only">
-          Summary
-        </h2>
-        {(
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-[15px] text-[color:var(--m-text)]">Your results build up as you practise.</p>
-            <button onClick={() => actions.onGo("practice")} className="btn-chunk !px-4 !py-2 !text-sm">
-              Start a test
-            </button>
-          </div>
-        )}
-      </section>}
+      </section>
 
       {focus.length > 0 && total > 0 && (
         <section aria-labelledby="pg-next">
