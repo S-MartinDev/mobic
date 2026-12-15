@@ -3429,7 +3429,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
       </header>
 
       {screen === "lobby" && (
-        <main style={{ maxWidth: 780, margin: "0 auto", padding: "28px 16px 40px", animation: "mcFade 0.2s ease-out" }}>
+        <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 16px 40px", animation: "mcFade 0.2s ease-out" }}>
           <div style={{ marginBottom: 24 }}>
             <h1 style={{ margin: 0, fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 700, letterSpacing: "-0.01em" }}>
               Chess Revision

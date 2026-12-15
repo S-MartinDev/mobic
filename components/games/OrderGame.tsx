@@ -137,7 +137,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
                       )}
                     </span>
                     {!checked && (
-                      <span className="flex shrink-0 flex-col gap-1">
+                      <span className="flex shrink-0 gap-1.5">
                         <button
                           data-key={`${r.id}-up`}
                           onClick={() => move(k, -1)}

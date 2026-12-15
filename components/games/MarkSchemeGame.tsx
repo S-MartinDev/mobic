@@ -161,7 +161,7 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
                       role="checkbox"
                       aria-checked={on}
                       onClick={() => toggle(o.id)}
-                      className={`flex w-full items-start gap-3 rounded-lg border-2 p-3 text-left text-[15px] leading-snug transition ${
+                      className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left text-[15px] leading-snug transition ${
                         checked
                           ? o.correct
                             ? "border-[color:var(--m-good)] bg-[color:var(--m-surface)]"
@@ -169,11 +169,11 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
                               ? "border-[color:var(--m-bad)] bg-[color:var(--m-error-bg)]"
                               : "border-[color:var(--m-border)] opacity-70"
                           : on
-                            ? "border-primary bg-primary/10"
+                            ? "border-primary bg-primary/10 ring-2 ring-primary/40"
                             : "border-[color:var(--m-field)] bg-[color:var(--m-surface)] hover:border-primary"
                       }`}
                     >
-                      <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 text-xs font-bold ${on ? "border-primary bg-primary text-white" : "border-[color:var(--m-field)]"}`}>
+                      <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 text-xs font-bold ${on ? "border-primary bg-primary text-white" : "border-[color:var(--m-field)]"}`}>
                         {on ? "✓" : ""}
                       </span>
                       <span className="min-w-0 flex-1">

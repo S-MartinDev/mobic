@@ -125,7 +125,7 @@ export default function DailyGame({ subject, courseName, subjectName, onClose }:
                     <button
                       onClick={() => choose(k)}
                       aria-disabled={done}
-                      className={`flex w-full items-start gap-3 rounded-lg border-2 p-3 text-left text-[15px] leading-snug transition ${
+                      className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left text-[15px] leading-snug transition ${
                         done
                           ? right
                             ? "border-[color:var(--m-good)] bg-[color:var(--m-surface)]"

@@ -121,7 +121,7 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
             </span>
             <span className="text-lg font-semibold tabular-nums text-[color:var(--m-heading)]">{elapsed.toFixed(1)}s</span>
           </div>
-          <div role="group" aria-label="Terms and definitions" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div role="group" aria-label="Terms and definitions" className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {tiles.map((t) => {
               const isMatched = matched.includes(t.pair);
               const isSel = sel === t.id;
@@ -132,13 +132,13 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
                   onClick={() => click(t)}
                   aria-pressed={isSel}
                   disabled={isMatched}
-                  className={`min-h-[5.5rem] rounded-lg border-2 p-2.5 text-left text-[13.5px] leading-snug sm:p-3 sm:text-[15px] transition ${
+                  className={`min-h-[5.5rem] rounded-2xl border p-3 text-left text-[13.5px] leading-snug sm:p-4 sm:text-[15px] transition ${
                     isMatched
                       ? "border-transparent bg-[color:var(--m-box)] text-[color:var(--m-muted)] line-through opacity-60"
                       : isWrong
                         ? "border-[color:var(--m-bad)] bg-[color:var(--m-error-bg)] text-[color:var(--m-text)]"
                         : isSel
-                          ? "border-primary bg-primary/10 text-[color:var(--m-heading)]"
+                          ? "border-primary bg-primary/10 text-[color:var(--m-heading)] ring-2 ring-primary/40"
                           : "border-[color:var(--m-field)] bg-[color:var(--m-surface)] text-[color:var(--m-text)] hover:border-primary"
                   } ${t.kind === "term" ? "font-semibold" : ""}`}
                 >

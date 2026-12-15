@@ -182,7 +182,7 @@ export default function HangmanGame({ subject, courseName, onClose, topicId }: G
                       onClick={() => guess(l)}
                       disabled={used}
                       aria-label={used ? `${l}, ${hit ? "in the term" : "not in the term"}` : l}
-                      className={`h-11 rounded-lg border text-sm font-bold ${
+                      className={`h-11 rounded-xl border text-sm font-bold ${
                         used
                           ? hit
                             ? "border-[color:var(--m-good)] bg-[color:var(--m-box)] text-[color:var(--m-good)]"

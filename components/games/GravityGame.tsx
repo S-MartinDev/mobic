@@ -187,7 +187,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
               {paused ? "Resume" : "Pause"}
             </button>
           </div>
-          <div className="relative mt-1 overflow-hidden border-x border-t border-[color:var(--m-border)] bg-[color:var(--m-surface)]" style={{ height: AREA }} aria-hidden>
+          <div className="relative mt-1 overflow-hidden rounded-t-3xl border border-b-0 border-[color:var(--m-border)] bg-[color:var(--m-surface)]" style={{ height: AREA }} aria-hidden>
             {!paused &&
               s.items.map((it) => {
                 const p = Math.min(1, Math.max(0, (t - it.born) / it.life));
@@ -195,7 +195,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
                 return (
                   <div
                     key={it.id}
-                    className={`absolute inset-x-2 overflow-hidden rounded-lg border-2 bg-[color:var(--m-canvas)] p-2.5 text-sm leading-snug text-[color:var(--m-text)] ${p > 0.75 ? "border-[color:var(--m-bad)]" : "border-[color:var(--m-field)]"}`}
+                    className={`absolute inset-x-3 overflow-hidden rounded-xl border-2 bg-[color:var(--m-canvas)] p-2.5 text-sm leading-snug text-[color:var(--m-text)] ${p > 0.75 ? "border-[color:var(--m-bad)]" : "border-[color:var(--m-field)]"}`}
                     style={{ height: CARD, top: p * (AREA - CARD - 4) + 2 }}
                   >
                     {it.term.definition}
@@ -205,7 +205,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
               })}
             {paused && <p className="p-6 text-center text-[15px] text-[color:var(--m-muted)]">Paused. The definitions are hidden until you resume.</p>}
           </div>
-          <div className="h-1.5 bg-[color:var(--m-bad)]" aria-hidden />
+          <div className="h-1.5 rounded-b-full bg-[color:var(--m-bad)]" aria-hidden />
           <form onSubmit={submit} className="mt-3 flex gap-2">
             <label className="sr-only" htmlFor="grav-in">
               Type the key term
@@ -220,7 +220,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
               autoCapitalize="off"
               spellCheck={false}
               placeholder="Type the key term"
-              className="min-h-11 min-w-0 flex-1 rounded-lg border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-3 text-base text-[color:var(--m-text)] outline-none focus:border-primary"
+              className="min-h-11 min-w-0 flex-1 rounded-full border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-5 text-base text-[color:var(--m-text)] outline-none focus:border-primary"
             />
             <button type="submit" disabled={paused} className="btn-chunk shrink-0 !px-4">
               Answer
