@@ -102,7 +102,7 @@ export default function RootLayout({
     <html lang="en-GB" className={`${display.variable} ${body.variable} ${atkinson.variable} ${lexend.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets the saved theme before first paint so there is no flash of the wrong colours. */}
-        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body className="bg-canvas text-ink antialiased">
         <script

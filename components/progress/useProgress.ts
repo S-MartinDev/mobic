@@ -15,8 +15,10 @@ import type { TopicContent } from "@/lib/nextSteps";
 export function useProgress(subject: Subject, year: 12 | 13) {
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [ratings, setRatings] = useState<Record<string, Rating>>({});
-  const [content, setContent] = useState<Record<string, TopicContent> | null>(null);
-  const [notes, setNotes] = useState<Record<string, Note> | null>(null);
+  const [loaded, setLoaded] = useState<{ subject: Subject; content: Record<string, TopicContent>; notes: Record<string, Note> } | null>(null);
+  // Content from another course is ignored, so switching course never pairs new strengths with old topics.
+  const content = loaded && loaded.subject === subject ? loaded.content : null;
+  const notes = loaded && loaded.subject === subject ? loaded.notes : null;
   const [readMap, setReadMap] = useState<Record<string, string>>({});
   const [terms, setTerms] = useState<{ term: string; definition: string; topic?: string }[]>([]);
 
@@ -29,8 +31,6 @@ export function useProgress(subject: Subject, year: 12 | 13) {
 
   useEffect(() => {
     let live = true;
-    setContent(null);
-    setNotes(null);
     const topics = allTopics(subject);
     Promise.all([loadGlossary(subject), loadSequences(subject), loadQuestions(subject), Promise.all(topics.map((t) => loadNote(subject, t.id)))]).then(([g, s, q, n]) => {
       if (!live) return;
@@ -53,8 +53,7 @@ export function useProgress(subject: Subject, year: 12 | 13) {
         };
       }
       setTerms(g);
-      setNotes(nm);
-      setContent(c);
+      setLoaded({ subject, content: c, notes: nm });
     });
     return () => {
       live = false;

@@ -18,8 +18,11 @@ export interface TopicContent {
   unit: { terms: number; sequences: number; questions: number };
 }
 
-export function stepsFor(s: TopicStrength, c0: TopicContent): Step[] {
-  let c = c0;
+const NO_CONTENT: TopicContent = { terms: 0, sequences: 0, questions: 0, hasNote: false, unit: { terms: 0, sequences: 0, questions: 0 } };
+
+export function stepsFor(s: TopicStrength, c0?: TopicContent): Step[] {
+  // A topic can have no content entry yet; treat it as empty so the page still shows the tutor step.
+  let c = c0 ?? NO_CONTENT;
   const out: Step[] = [];
   const notes: Step = { kind: "notes", label: "Read the notes", detail: "A few minutes, then try the questions." };
   const terms: Step = { kind: "match", label: "Learn the key terms: play Match", detail: `${Math.min(c.terms, 6)} terms against the clock.` };
