@@ -1743,11 +1743,11 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
   ──────────────────────────────────────────────────────────────────────── */
 
   const decksView = (
-    <div style={{ maxWidth: 1080, margin: "0 auto", padding: embedded ? "20px 0 60px" : "28px 20px 60px" }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em", color: C.text }}>{subject}</h2>
+    <div style={{ maxWidth: embedded ? "none" : 1080, margin: embedded ? 0 : "0 auto", padding: embedded ? "8px 0 60px" : "28px 20px 60px" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
+        {!embedded && <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em", color: C.text }}>{subject}</h2>}
         <span style={{ color: C.dim, fontSize: 13.5 }}>
-          {counts[subject].decks} topic deck{counts[subject].decks === 1 ? "" : "s"}, {counts[subject].cards} cards
+          {counts[subject].decks} deck{counts[subject].decks === 1 ? "" : "s"} · {counts[subject].cards} card{counts[subject].cards === 1 ? "" : "s"}
         </span>
       </div>
 
@@ -1768,7 +1768,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 14 }}>
         {subjectDecks.map((deck) => (
           <div key={deck.id} style={{ ...panelStyle, display: "flex", flexDirection: "column", gap: 14 }}>
             <div>
@@ -1780,10 +1780,10 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
             <div style={{ display: "flex", gap: 6 }}>
               {deck.cards.slice(0, 6).map((c) => {
                 const t = getTheme(c.themeId);
-                return <div key={c.id} style={{ width: 22, height: 14, borderRadius: 3, background: t.bg, border: "1px solid " + t.border, boxSizing: "border-box" }} />;
+                return <div key={c.id} aria-hidden="true" style={{ width: 26, height: 17, borderRadius: 5, background: t.bg, border: "1px solid " + t.border, boxSizing: "border-box" }} />;
               })}
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: "auto" }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: "auto" }}>
               <button
                 type="button"
                 className="mfc-btn"
@@ -1796,11 +1796,17 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
               </button>
               <button type="button" className="mfc-btn" style={btn("ghost")} onClick={() => openEditDeck(deck)}>
                 <Icon name="edit" size={14} />
-                Edit / Add Cards
+                Edit cards
               </button>
-              <button type="button" className="mfc-btn" style={btn("danger")} onClick={() => deleteDeck(deck)}>
-                <Icon name="trash" size={14} />
-                Delete
+              <button
+                type="button"
+                className="mfc-btn"
+                aria-label={"Delete deck " + deck.title}
+                title="Delete deck"
+                style={btn("danger", { marginLeft: "auto", padding: "0 12px", minWidth: 40 })}
+                onClick={() => deleteDeck(deck)}
+              >
+                <Icon name="trash" size={15} />
               </button>
             </div>
           </div>
@@ -1814,7 +1820,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
   ──────────────────────────────────────────────────────────────────────── */
 
   const editorView = editor ? (
-    <div style={{ maxWidth: 1180, margin: "0 auto", padding: embedded ? "20px 0 70px" : "28px 20px 70px" }}>
+    <div style={{ maxWidth: embedded ? "none" : 1180, margin: embedded ? 0 : "0 auto", padding: embedded ? "8px 0 70px" : "28px 20px 70px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em" }}>{editor.deckId ? "Edit Deck" : "New Deck"}</h2>
         <span style={{ color: C.dim, fontSize: 13.5 }}>Deck Studio</span>
