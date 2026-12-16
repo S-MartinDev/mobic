@@ -691,7 +691,7 @@ const mdComponents: Components = {
 
 const Md = ({ children, className = "" }: { children: string; className?: string }) => (
   <div className={`md space-y-5 font-normal !text-[17px] !leading-[1.8] !text-[color:var(--m-text)] ${className}`}>
-    <ReactMarkdown
+    <ReactMarkdown disallowedElements={["img"]}
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
       components={mdComponents}
@@ -725,7 +725,7 @@ const PaperMd = ({
   leading?: string;
 }) => (
   <div className={`md font-sans !font-normal !text-neutral-950 ${leading} ${size} ${className}`}>
-    <ReactMarkdown
+    <ReactMarkdown disallowedElements={["img"]}
       remarkPlugins={[remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
       components={paperComponents}

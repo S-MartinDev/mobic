@@ -551,8 +551,8 @@ function MathText({ text }: { text: string }) {
 /* ================================================================== */
 
 /** Edit this if your route expects a different request body. */
-function buildChatBody(prompt: string) {
-  return { messages: [{ role: "user", content: prompt }] };
+function buildChatBody(prompt: string, subject?: string) {
+  return { messages: [{ role: "user", content: prompt }], ...(subject ? { subject } : {}) };
 }
 
 function extractText(data: unknown): string | null {
@@ -586,11 +586,12 @@ async function requestExplanation(
   prompt: string,
   signal: AbortSignal,
   onText: (text: string) => void,
+  subject?: string,
 ): Promise<string> {
   const response = await fetch(CHAT_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(buildChatBody(prompt)),
+    body: JSON.stringify(buildChatBody(prompt, subject)),
     signal,
   });
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
@@ -3194,8 +3195,11 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     const update = (reply: AiReply) => setAiReplies((current) => ({ ...current, [record.key]: reply }));
     update({ status: "loading", text: "" });
     try {
-      const text = await requestExplanation(prompt, controller.signal, (partial) =>
-        update({ status: "loading", text: partial }),
+      const text = await requestExplanation(
+        prompt,
+        controller.signal,
+        (partial) => update({ status: "loading", text: partial }),
+        subjectFromGameWord(record.subject) ?? undefined,
       );
       update({ status: "done", text });
     } catch {

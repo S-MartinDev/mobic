@@ -1,0 +1,12 @@
+const B='http://localhost:3111';let f=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)f++};
+const hit=(p,b,ip)=>fetch(B+p,{method:'POST',headers:{'content-type':'application/json','x-forwarded-for':ip},body:JSON.stringify(b)});
+const chat={subject:'aqa-biology',messages:[{role:'user',content:'hi'}]};
+let codes=[];for(let i=0;i<14;i++)codes.push((await hit('/api/chat',chat,'172.16.0.1')).status);
+ok(codes.slice(0,12).every(c=>c===200)&&codes[12]===429,'chat: 12 per minute then 429 ('+codes.join(',')+')');
+const r=await hit('/api/chat',chat,'172.16.0.1');ok(r.headers.get('retry-after')>0,'chat: Retry-After header set');
+ok((await hit('/api/chat',chat,'172.16.0.2')).status===200,'chat: a different address is unaffected');
+const mk={subject:'aqa-biology',question:'q',answer:'a',marks:1,markScheme:['p']};
+codes=[];for(let i=0;i<22;i++)codes.push((await hit('/api/mark',mk,'172.16.1.1')).status);
+ok(codes.slice(0,20).every(c=>c===200)&&codes[20]===429,'mark: 20 per minute then 429');
+ok((await hit('/api/mark',{...mk,answer:''},'172.16.1.9')).status===400,'mark: invalid requests do not need a key and are rejected first');
+console.log(f?f+' FAILED':'ALL PASS');

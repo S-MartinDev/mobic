@@ -11,7 +11,7 @@ import { fixTex, katexOpts } from "@/lib/tex";
 export default function Md({ children, className = "" }: { children: string; className?: string }) {
   return (
     <div className={`break-words leading-relaxed [&_p]:my-1.5 [&>:first-child]:mt-0 [&>:last-child]:mb-0 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 ${className}`}>
-      <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[[rehypeKatex, katexOpts]]}>
+      <ReactMarkdown disallowedElements={["img"]} remarkPlugins={[remarkMath]} rehypePlugins={[[rehypeKatex, katexOpts]]}>
         {fixTex(children)}
       </ReactMarkdown>
     </div>
