@@ -2935,7 +2935,7 @@ export default function Page() {
         </NavItem>
       </nav>
 
-      <section aria-label="Recent chats" className="space-y-6 border-t border-[color:var(--m-divider)] px-5 py-5">
+      <section aria-label="Recent chats" className="space-y-6 border-t border-[color:var(--m-divider)] px-7 py-5">
         <div>
           <div className="mb-2 flex items-center justify-between">
             <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>
@@ -2976,11 +2976,11 @@ export default function Page() {
       </section>
       </div>
 
-      <div className="shrink-0 border-t border-[color:var(--m-divider)] px-3 py-2">
+      <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-2">
         <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
-        <p className="px-2 pb-1 pt-1 text-[11px] text-[color:var(--m-faint)] [@media(max-height:560px)]:hidden">Built and managed by Omar Hawamda</p>
+        <p className="px-3 pb-1 pt-1 text-[11px] text-[color:var(--m-faint)] [@media(max-height:560px)]:hidden">Built and managed by Omar Hawamda</p>
       </div>
     </aside>
   );
