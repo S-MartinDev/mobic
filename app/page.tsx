@@ -1080,10 +1080,10 @@ function CourseSwitcher({
         btnRef.current?.focus();
       }
     };
-    document.addEventListener("mousedown", onDown);
+    document.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("pointerdown", onDown);
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
@@ -1115,8 +1115,11 @@ function CourseSwitcher({
         </svg>
       </button>
       {open && (
-        <div id="course-menu" className="absolute left-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] p-1 shadow-xl">
-          <ul>
+        <>
+        {/* Catches the tap that closes the menu, so it never also presses whatever is underneath. */}
+        <div aria-hidden className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+        <div id="course-menu" className="absolute left-0 top-full z-30 mt-1 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-2rem)] flex-col rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] p-1 shadow-xl">
+          <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {courses.map((c) => {
               const k = SUBJECT_CARDS.find((x) => x.id === c.subject);
               const on = c.subject === subject;
@@ -1147,7 +1150,7 @@ function CourseSwitcher({
               );
             })}
           </ul>
-          <div className="mt-1 border-t border-[color:var(--m-divider)] pt-1">
+          <div className="mt-1 shrink-0 border-t border-[color:var(--m-divider)] pt-1">
             <button
               onClick={() => {
                 setOpen(false);
@@ -1159,6 +1162,7 @@ function CourseSwitcher({
             </button>
           </div>
         </div>
+        </>
       )}
     </div>
   );
@@ -2890,12 +2894,14 @@ export default function Page() {
         nav ? "translate-x-0" : "-translate-x-full"
       }`}
     >
-      <div className="px-5 py-4">
+      <div className="shrink-0 px-5 py-4">
         <button onClick={() => goView("home")} className="group flex cursor-pointer items-center gap-3 text-left" aria-label="Mobic AI home">
           <Brand theme={resolved} />
         </button>
       </div>
 
+      {/* One scroll area for the links and the recent chats, so a short screen never gets two nested scrollbars; the logo above and Settings below stay put. */}
+      <div tabIndex={0} role="region" aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <nav aria-label="Main" className="space-y-0.5 px-4 pb-4">
         <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={16} />}>
           Home
@@ -2929,7 +2935,7 @@ export default function Page() {
         </NavItem>
       </nav>
 
-      <div tabIndex={0} role="region" aria-label="Recent chats" className="flex-1 space-y-6 overflow-y-auto border-t border-[color:var(--m-divider)] px-5 py-5">
+      <section aria-label="Recent chats" className="space-y-6 border-t border-[color:var(--m-divider)] px-5 py-5">
         <div>
           <div className="mb-2 flex items-center justify-between">
             <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>
@@ -2967,14 +2973,14 @@ export default function Page() {
             </ul>
           )}
         </div>
-
+      </section>
       </div>
 
-      <div className="border-t border-[color:var(--m-divider)] px-3 py-2">
+      <div className="shrink-0 border-t border-[color:var(--m-divider)] px-3 py-2">
         <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
-        <p className="px-2 pb-1 pt-1 text-[11px] text-[color:var(--m-faint)]">Built and managed by Omar Hawamda</p>
+        <p className="px-2 pb-1 pt-1 text-[11px] text-[color:var(--m-faint)] [@media(max-height:560px)]:hidden">Built and managed by Omar Hawamda</p>
       </div>
     </aside>
   );
