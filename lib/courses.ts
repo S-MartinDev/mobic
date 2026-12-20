@@ -24,6 +24,8 @@ export function readCourses(valid: readonly string[]): Course[] | null {
     const seen = new Set<string>();
     const out: Course[] = [];
     for (const c of list as Partial<Course>[]) {
+      // Preserve the course selection when the Economics specification changes.
+      if (typeof c?.subject === "string" && c.subject.endsWith("-economics")) c.subject = "aqa-economics";
       if (!c || typeof c.subject !== "string" || !valid.includes(c.subject) || seen.has(c.subject)) continue;
       if (c.year !== 12 && c.year !== 13) continue;
       seen.add(c.subject);

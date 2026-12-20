@@ -26,7 +26,7 @@ It lists every problem (missing fields, duplicate ids, marks out of range, unmat
 
 - **Biology, Chemistry, Maths**: original banks.
 - All glossary terms and step sequences are DRAFT too: have a teacher check them.
-- **Physics (AQA 7408), Further Maths (Edexcel 9FM0), Computer Science (OCR H446), Economics (Edexcel 9EC0)**: DRAFT. Written from the published specifications, not copied from past papers. 24 questions each. A teacher must check every answer, mark scheme and AO split before release.
+- **Physics (AQA 7408), Further Maths (Edexcel 9FM0), Computer Science (OCR H446), Economics (AQA 7136)**: DRAFT. Written from the published specifications, not copied from past papers. 24 questions each. A teacher must check every answer, mark scheme and AO split before release.
 - Grade boundaries with `"boundariesProvisional": true` are estimates. Replace them with the published boundaries.
 
 ## Add a subject

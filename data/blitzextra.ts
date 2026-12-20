@@ -123,6 +123,6 @@ export const BLITZ_EXTRA: BlitzQuestion[] = [
   { id: "blitz-econ-026", subject: "Economics", topic: "Labour markets", question: "Demand for labour is an example of:", options: ["Composite demand", "Competitive demand", "Derived demand", "Joint demand"], correctIndex: 2 },
   { id: "blitz-econ-027", subject: "Economics", topic: "Labour markets", question: "A national minimum wage set above equilibrium is an example of a:", options: ["Price floor", "Price ceiling", "Subsidy", "Tax"], correctIndex: 0 },
   { id: "blitz-econ-028", subject: "Economics", topic: "International economics", question: "A country has a comparative advantage when it has a lower:", options: ["Wage", "Opportunity cost", "Absolute cost", "Price level"], correctIndex: 1 },
-  { id: "blitz-econ-029", subject: "Economics", topic: "International economics", question: "What is the formula for the terms of trade?", options: ["Exports plus imports", "Import price index / export price index x 100", "Export price index / import price index x 100", "Exports minus imports"], correctIndex: 2 },
+  { id: "blitz-econ-029", subject: "Economics", topic: "International economics", question: "What is comparative advantage?", options: ["Higher productivity", "Lower money costs", "Lower opportunity cost", "Higher tariffs"], correctIndex: 2 },
   { id: "blitz-econ-030", subject: "Economics", topic: "International economics", question: "A tariff is a:", options: ["Ban on imports", "Limit on import quantity", "Subsidy on exports", "Tax on imports"], correctIndex: 3 },
 ];

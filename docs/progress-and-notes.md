@@ -12,7 +12,7 @@ Every scored thing a student does is a small **result** against a **topic**. Fro
 | AQA Chemistry 7405 | 34 | 3.1.1 to 3.3.16 |
 | AQA Physics 7408 | 18 | 3.1.1 to 3.8.1 (AQA's broad sections such as 3.4.1 Force, energy and momentum are single topics) |
 | OCR Computer Science H446 | 24 | 1.1.1 to 2.3.1 |
-| Edexcel Economics A 9EC0 | 87 | 1.1.1 to 4.5.4 |
+| AQA Economics 7136 | 79 | 4.1.1.1 to 4.2.6.5 |
 | Edexcel Mathematics 9MA0 | 89 | Pure 1.1 to 10.5, Stats 1.1 to 5.3, Mech 6.1 to 9.1 (Edexcel numbers content areas and points, not x.x.x) |
 | Edexcel Further Maths 9FM0 | 104 | Core 1.1 to 9.9, then each optional paper's topics (FP1, FP2, Stats1, Stats2, Mech1, Mech2, Dec1, Dec2) |
 

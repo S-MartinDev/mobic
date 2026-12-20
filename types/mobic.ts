@@ -7,7 +7,7 @@ export type Subject =
   | "aqa-physics"
   | "edexcel-further-maths"
   | "ocr-computer-science"
-  | "edexcel-economics";
+  | "aqa-economics";
 export type Mode = "tutor" | "grader";
 export type Role = "user" | "assistant";
 export type ModelId = "gemini-3.5-flash-lite" | "gemini-3.8-flash";
@@ -37,6 +37,7 @@ export interface ChatMessage {
 }
 
 export interface ChatRequest {
+  year?: 12 | 13;
   messages: Pick<ChatMessage, "role" | "content">[];
   subject: Subject;
   mode: Mode;

@@ -108,15 +108,15 @@
   }
  },
  {
-  "id": "edexcel-economics",
+  "id": "aqa-economics",
   "name": "Economics",
-  "fullName": "Edexcel A-Level Economics A (9EC0)",
-  "code": "Edexcel 9EC0",
-  "specLabel": "Edexcel Specification",
+  "fullName": "AQA A-Level Economics (7136)",
+  "code": "AQA 7136",
+  "specLabel": "AQA Specification",
   "colour": "#F43F5E",
   "examTitle": {
-   "12": "EDEXCEL AS ECONOMICS A (8EC0)",
-   "13": "EDEXCEL A-LEVEL ECONOMICS A (9EC0)"
+   "12": "AQA AS ECONOMICS (7135)",
+   "13": "AQA A-LEVEL ECONOMICS (7136)"
   },
   "boundaries": [["A*", 77], ["A", 64], ["B", 52], ["C", 40], ["D", 29], ["E", 18]],
   "boundariesProvisional": true,
