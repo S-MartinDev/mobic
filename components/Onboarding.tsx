@@ -76,11 +76,11 @@ export default function Onboarding({
   const h1 = "text-[1.75rem] font-bold leading-tight text-[color:var(--m-heading)] outline-none sm:text-5xl";
   const lead = "mt-3 max-w-xl text-base text-[color:var(--m-text)] sm:text-lg";
   /** Stays at the bottom of the screen on every step, so the action is always in reach. */
-  const bar = "sticky bottom-0 z-10 -mx-5 mt-auto flex items-center gap-2 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-10 sm:mt-6 sm:flex-wrap sm:gap-3 sm:border-0 sm:px-10 sm:pb-4";
+  const bar = "sticky bottom-0 z-10 -mx-5 mt-auto flex items-center gap-2 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-5 pb-[max(0.75rem,var(--sab))] pt-3 sm:-mx-10 sm:mt-6 sm:flex-wrap sm:gap-3 sm:border-0 sm:px-10 sm:pb-4";
 
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[color:var(--m-canvas)] print:hidden" data-onboarding="">
-      <div role="dialog" aria-modal="true" aria-labelledby="ob-title" className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-5 pt-5 sm:px-10 sm:py-10">
+      <div role="dialog" aria-modal="true" aria-labelledby="ob-title" className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-5 pt-[max(1.25rem,var(--sat))] sm:px-10 sm:py-10">
         {/* Brand and progress */}
         <div className="flex items-center justify-between gap-4">
           <span className="font-display text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">

@@ -80,14 +80,14 @@ export default function CoursesModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 pb-[max(1rem,calc(var(--sab)/var(--zoom)))] pt-[max(1rem,calc(var(--sat)/var(--zoom)))] print:hidden"
       onClick={(e) => e.target === e.currentTarget && canClose && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="courses-title"
-        className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
       >
         <div className="shrink-0 border-b border-[color:var(--m-divider)] px-5 py-4">
           {firstRun && <p className="mb-1 text-xs font-semibold text-[color:var(--m-accent-text)]">Step 2 of 2</p>}

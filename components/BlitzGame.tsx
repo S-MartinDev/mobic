@@ -2544,7 +2544,7 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
         unlock();
       }}
       style={{ colorScheme: "dark", color: "#f1f5f9" }}
-      className="blitz-root fixed inset-0 z-[100] overflow-hidden bg-slate-950 font-mono text-slate-100 outline-none"
+      className="blitz-root fixed inset-0 z-[100] overflow-hidden bg-slate-950 pt-[var(--sat)] font-mono text-slate-100 outline-none"
     >
       <style>{GAME_CSS}</style>
       <PixelSubjectBackdrop
