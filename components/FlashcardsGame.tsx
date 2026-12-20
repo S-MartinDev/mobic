@@ -1768,7 +1768,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(340px, 100%), 1fr))", gap: 14 }}>
         {subjectDecks.map((deck) => (
           <div key={deck.id} style={{ ...panelStyle, display: "flex", flexDirection: "column", gap: 14 }}>
             <div>

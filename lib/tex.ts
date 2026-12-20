@@ -90,8 +90,31 @@ const fixDisplay = (span: string): string =>
     .replace(/\\text\{([^{}]*)\}/g, (_m, inner: string) => `\\text{${inner.replace(/(?<!\\)\$/g, "")}}`);
 
 /** Restores LaTeX commands eaten by JSON escapes and turns literal "\n" text into real line breaks. */
-export const fixTex = (s: string): string =>
+/** Code (fenced and inline) is split out so the maths clean-up never touches it. */
+const CODE_SPLIT = /(```[\s\S]*?```|`[^`\n]+`)/g;
+/**
+ * "$5 to $10" is money, not maths. A "$" is treated as a price when it starts a plain number that is followed by the end of
+ * a clause or an ordinary word ("$5 to", "$10.", "$3,000 million"), but not by a unit or function name ("$3 cm$", "$2 sin x$").
+ */
+const CURRENCY =
+  /(^|[\s(\[])\$(?=\d[\d,]*(?:\.\d+)?(?:\s*(?:million|billion|thousand|bn|m|k)\b)?(?:[.,;:!?)\]]|\s+(?!(?:cm|mm|km|kg|mol|dm|ms|Hz|eV|Pa|mg|ml|mL|cos|sin|tan|ln|log|sqrt)\b)[A-Za-z]{2,}\b|$))/gm;
+
+/** Models sometimes write maths as \( ... \) and \[ ... \]; Markdown would eat the backslashes, so use $ ... $ and $$ ... $$. */
+const normaliseMathMarkup = (s: string): string =>
   s
+    .split(CODE_SPLIT)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part
+            .replace(/(?<!\\)\\\[([\s\S]+?)(?<!\\)\\\]/g, (_m, b: string) => "$$" + b.trim() + "$$")
+            .replace(/(?<!\\)\\\(([\s\S]+?)(?<!\\)\\\)/g, (_m, b: string) => "$" + b.trim() + "$")
+            .replace(CURRENCY, "$1\\$"),
+    )
+    .join("");
+
+export const fixTex = (input: string): string =>
+  normaliseMathMarkup(input)
     // control characters left behind by JSON escapes: put back the backslash AND the swallowed letter
     .replace(/\t(?=ext\{|imes|heta|ilde|riangle|au(?![a-z])|an(?![a-z])|o(?![a-z]))/g, "\\t")
     .replace(/\f(?=rac|orall|lat)/g, "\\f")

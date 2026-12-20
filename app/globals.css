@@ -106,3 +106,10 @@ html[data-motion=reduce] .m-flame { animation: none; }
 @media (min-width: 1440px) { .m-game { zoom: 1.2; } }
 @media (min-width: 1800px) { .m-game { zoom: 1.4; } }
 @media (min-width: 2300px) { .m-game { zoom: 1.7; } }
+
+/* The app is a fixed-height layout with its own scroll areas, so the page itself must never scroll or rubber-band.
+   Positioned hidden text (sr-only) inside a scroller would otherwise stretch the document and add a blank scroll. */
+html { overscroll-behavior: none; }
+body { overscroll-behavior: none; }
+body:has([data-mobic]) { overflow: hidden; }
+.m-scroll { position: relative; overscroll-behavior-y: contain; }

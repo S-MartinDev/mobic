@@ -424,7 +424,7 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
         .mrp-root *{box-sizing:border-box}
         .mrp-root button:focus-visible,.mrp-root a:focus-visible,.mrp-root textarea:focus-visible{outline:2px solid ${ACCENT[subject]};outline-offset:2px}
         .mrp-root .katex-display{overflow-x:auto;overflow-y:hidden}
-        @media (max-width: 767px){ .mrp-fab{ bottom: 88px !important } }
+        @media (max-width: 767px){ .mrp-fab{ bottom: 72px !important } }
         @media (max-width: 640px){ .mrp-var{ grid-template-columns: minmax(0, 1fr) !important } }
       `}</style>
       <nav style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: "none", padding: "8px 0 4px" }}>
@@ -438,11 +438,11 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
             ))}
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", marginTop: 12, paddingBottom: 6 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(190px, 100%), 1fr))", gap: 8, marginTop: 12 }}>
           {items.map((p) => {
             const active = p.id === practical.id;
             return (
-              <button key={p.id} type="button" title={p.title} aria-current={active ? "page" : undefined} onClick={() => setNumber(p.number)} style={{ ...button, flex: "0 0 auto", maxWidth: 260, textAlign: "left", borderRadius: 20, padding: "8px 16px", background: active ? "rgb(var(--m-primary-rgb))" : "var(--m-track)", color: active ? "#FFFFFF" : "var(--m-heading)" }}>
+              <button key={p.id} type="button" title={p.title} aria-current={active ? "page" : undefined} onClick={() => setNumber(p.number)} style={{ ...button, minWidth: 0, textAlign: "left", borderRadius: 20, padding: "8px 16px", background: active ? "rgb(var(--m-primary-rgb))" : "var(--m-track)", color: active ? "#FFFFFF" : "var(--m-heading)" }}>
                 <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: active ? "#FFFFFF" : ACCENT[subject] }}>RP{p.number} · {p.code}</span>
                 <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.title}</span>
               </button>
