@@ -97,8 +97,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
-  // the page draws under the status bar and the browser toolbar; the app pads itself with the safe-area values (see globals.css)
-  viewportFit: "cover",
+  // Not "cover": with it iOS Safari 26 draws its own fade and blur over the status-bar area. Without it the page sits between the bars and stays crisp.
 };
 
 export default function RootLayout({

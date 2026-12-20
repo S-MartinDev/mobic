@@ -57,7 +57,7 @@ function Section({ title, accent, items, ordered }: { title: string; accent: str
       <h2 style={{ ...heading, color: accent }}>{title}</h2>
       <Tag style={{ ...list, listStyle: ordered ? "decimal" : "disc" }}>
         {items.map((item, i) => (
-          <li key={i} style={{ overflowWrap: "anywhere" }}>
+          <li key={i} tabIndex={item.includes("$") ? 0 : undefined} style={{ overflowWrap: "anywhere" }}>
             <Rich text={item} />
           </li>
         ))}
@@ -407,8 +407,14 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
   const items = PRACTICALS_BANK.filter((p) => p.subject === subject);
   const practical = items.find((p) => p.number === number) ?? items[0];
 
+  // Phone: the practical list is a collapsible picker, closed again once one is chosen.
+  const [listOpen, setListOpen] = useState(false);
+  const first = useRef(true);
   useEffect(() => {
     root.current?.scrollTo({ top: 0 });
+    // choosing a practical brings it to the top of the screen (on a phone the page scrolls, not this box)
+    if (first.current) first.current = false;
+    else root.current?.scrollIntoView({ block: "start" });
   }, [practical.id]);
 
   if (unsupported)
@@ -424,10 +430,17 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
         .mrp-root *{box-sizing:border-box}
         .mrp-root button:focus-visible,.mrp-root a:focus-visible,.mrp-root textarea:focus-visible{outline:2px solid ${ACCENT[subject]};outline-offset:2px}
         .mrp-root .katex-display{overflow-x:auto;overflow-y:hidden}
-        @media (max-width: 767px){ .mrp-fab{ bottom: 72px !important } }
+        /* long equations (a full reaction in a list item) may break after a + or an arrow instead of pushing the page sideways */
+        .mrp-root .katex, .mrp-root .katex-html{white-space:normal}
+        .mrp-root li{min-width:0}
+        /* an equation that cannot break scrolls inside its own list item, never the whole page */
+        .mrp-root li:has(.katex), .mrp-root p:has(.katex){overflow-x:auto;overflow-y:hidden}
+        @media (max-width: 767px){ .mrp-fab{ bottom: 72px !important } .mrp-nav{ position: static !important } }
+        .mrp-pick-phone{ display: none }
+        @media (max-width: 639px){ .mrp-pick-grid{ display: none !important } .mrp-pick-phone{ display: block } }
         @media (max-width: 640px){ .mrp-var{ grid-template-columns: minmax(0, 1fr) !important } }
       `}</style>
-      <nav style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: "none", padding: "8px 0 4px" }}>
+      <nav className="mrp-nav" style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: "none", padding: "8px 0 4px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           {embedded ? <span /> : <button type="button" style={button} onClick={() => onClose?.()}>← Back to Chat</button>}
           <div style={{ display: followsHeader ? "none" : "flex", gap: 6 }}>
@@ -438,7 +451,39 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
             ))}
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(190px, 100%), 1fr))", gap: 8, marginTop: 12 }}>
+        <div className="mrp-pick-phone" style={{ marginTop: 12 }}>
+          <button
+            type="button"
+            aria-expanded={listOpen}
+            aria-controls="mrp-list"
+            onClick={() => setListOpen((v) => !v)}
+            style={{ ...button, width: "100%", minWidth: 0, display: "flex", alignItems: "center", gap: 10, textAlign: "left", borderRadius: 20, padding: "8px 16px", background: "rgb(var(--m-primary-rgb))", color: "#FFFFFF", borderColor: "transparent" }}
+          >
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <span style={{ display: "block", fontSize: 11, fontWeight: 700 }}>RP{practical.number} · {practical.code} · tap to change</span>
+              <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{practical.title}</span>
+            </span>
+            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, transform: listOpen ? "rotate(180deg)" : "none" }}>
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          {listOpen && (
+            <ul id="mrp-list" style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "grid", gap: 6 }}>
+              {items.map((p) => {
+                const active = p.id === practical.id;
+                return (
+                  <li key={p.id}>
+                    <button type="button" aria-current={active ? "page" : undefined} onClick={() => { setNumber(p.number); setListOpen(false); }} style={{ ...button, width: "100%", minWidth: 0, textAlign: "left", borderRadius: 16, padding: "8px 14px", background: active ? "var(--m-box)" : "var(--m-track)", color: "var(--m-heading)", borderColor: active ? "rgb(var(--m-primary-rgb))" : "transparent" }}>
+                      <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: ACCENT[subject] }}>RP{p.number} · {p.code}</span>
+                      <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.title}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        <div className="mrp-pick-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(190px, 100%), 1fr))", gap: 8, marginTop: 12 }}>
           {items.map((p) => {
             const active = p.id === practical.id;
             return (
