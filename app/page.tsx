@@ -3033,6 +3033,8 @@ export default function Page() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-[#1E40AF] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
         Skip to main content
       </a>
+      {/* Safari 26 tints and blurs the status-bar area from what is drawn there. An opaque strip in the page colour keeps it the same colour as the app and stops content showing blurred under the clock. Zero height where there is no safe area. */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[35] bg-[color:var(--m-canvas)] print:hidden" style={{ height: "calc(var(--sat) / var(--zoom))" }} />
       {sidebar}
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
 
