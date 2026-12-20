@@ -13,6 +13,7 @@ import {
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
+import LegalLinks from "@/components/LegalLinks";
 import ChatHistory from "@/components/ChatHistory";
 import InstallApp, { OfflineNotice } from "@/components/InstallApp";
 import rehypeKatex from "rehype-katex";
@@ -3031,6 +3032,7 @@ export default function Page() {
         <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
+        <div className="px-2"><LegalLinks /></div>
       </div>
     </aside>
   );
