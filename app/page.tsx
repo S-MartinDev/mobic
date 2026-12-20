@@ -3412,7 +3412,7 @@ export default function Page() {
       {showWelcome && (
         <Onboarding
           options={SUBJECT_CARDS.map((c) => ({ id: c.id, name: c.name, code: c.code, colour: SUBJECT_THEME[c.id].ring }) as OnboardingOption)}
-          onDone={({ name, courses: chosen }) => {
+          onDone={({ name, courses: chosen, start }) => {
             try {
               localStorage.setItem(NAME_KEY, name);
             } catch {}
@@ -3420,6 +3420,10 @@ export default function Page() {
             writeCourses(chosen);
             changeCourses(chosen);
             setShowWelcome(false);
+            if (start === "chat") {
+              goView("chat");
+              focusComposer();
+            } else if (start === "practice") goView("practice");
           }}
         />
       )}
