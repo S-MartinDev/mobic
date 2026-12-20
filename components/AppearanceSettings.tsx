@@ -225,7 +225,7 @@ export default function AppearanceSettings({
 
       <section aria-labelledby="set-font">
         <Heading id="set-font">Reading font</Heading>
-        <div role="group" aria-label="Reading font" className="grid gap-2">
+        <div role="group" aria-label="Reading font" className="grid grid-cols-[minmax(0,1fr)] gap-2">
           {FONTS.map((f) => {
             const on = appearance.font === f.id;
             return (
@@ -234,7 +234,7 @@ export default function AppearanceSettings({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange({ font: f.id })}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left transition ${
+                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left transition ${
                   on ? "border-primary bg-primary/10" : "border-[color:var(--m-field)] bg-[color:var(--m-surface)] hover:border-primary-light"
                 }`}
               >

@@ -15,3 +15,11 @@
 - **Live App:** [mobicai.vercel.app](https://mobicai.vercel.app)
 - **Founder:** Omar Hawamda — [LinkedIn](https://www.linkedin.com/in/omarhawamda/) · [GitHub](https://github.com/omarhawamda9)
 - **Also developed by:** Samuel Martin — [GitHub](https://github.com/S-MartinDev)
+
+## Installable app (PWA)
+
+Mobic can be installed from the browser (Settings → Install the app; on iPhone, Share → Add to Home Screen).
+
+- `app/manifest.ts` and `public/icons/` describe the app and its icons.
+- `public/sw.js` is a small hand-written service worker, registered in production only (`components/PwaRegister.tsx`). Pages are fetched network-first with the last copy as a fallback, built files are cached, and `/api/` is never cached. Notes, flashcards, saved chats and papers live on the device, so they open offline; the tutor and marking need a connection.
+- To ship a change to the worker's behaviour, bump `VERSION` in `public/sw.js`. Test it with `npm run build && npm start`, not `next dev`.

@@ -400,8 +400,10 @@ export function applyToDocument(a: Appearance, theme: ResolvedTheme, reduceMotio
   el.dataset.motion = reduceMotion ? "reduce" : "full";
   el.style.colorScheme = BASE[theme].colorScheme;
   el.style.backgroundColor = BASE[theme]["--m-canvas"];
+  // Colour the browser bar and the area revealed by pulling past the end to match the theme.
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", BASE[theme]["--m-canvas"]));
   el.style.setProperty("--m-zoom", String(TEXT_ZOOM[a.textSize]));
 }
 
 /** Tiny blocking script for <head>: sets the theme colour before first paint so there is no flash. */
-export const BOOT_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(APPEARANCE_KEY)})||"null")||{};var t=s.theme||"auto";var m=window.matchMedia;if(t==="auto"){t=m&&m("(prefers-contrast: more)").matches?"contrast":(m&&m("(prefers-color-scheme: dark)").matches?"dark":"light")}var C={dark:"#0B1226",light:"#F4F6FB",contrast:"#000000",warm:"#FBF4E6"};var e=document.documentElement;e.dataset.theme=t;e.style.backgroundColor=C[t]||C.light;e.style.colorScheme=(t==="dark"||t==="contrast")?"dark":"light";if(s.textSize)e.style.setProperty("--m-zoom",String([1,1.15,1.3,1.5][s.textSize]||1));if(s.font&&s.font!=="default")e.dataset.font=s.font}catch(_){}})();`;
+export const BOOT_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(APPEARANCE_KEY)})||"null")||{};var t=s.theme||"auto";var m=window.matchMedia;if(t==="auto"){t=m&&m("(prefers-contrast: more)").matches?"contrast":(m&&m("(prefers-color-scheme: dark)").matches?"dark":"light")}var C={dark:"#0B1226",light:"#F4F6FB",contrast:"#000000",warm:"#FBF4E6"};var e=document.documentElement;e.dataset.theme=t;e.style.backgroundColor=C[t]||C.light;document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.setAttribute("content",C[t]||C.light)});e.style.colorScheme=(t==="dark"||t==="contrast")?"dark":"light";if(s.textSize)e.style.setProperty("--m-zoom",String([1,1.15,1.3,1.5][s.textSize]||1));if(s.font&&s.font!=="default")e.dataset.font=s.font}catch(_){}})();`;

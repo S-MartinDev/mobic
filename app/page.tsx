@@ -12,6 +12,9 @@ import {
 } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
+import remarkGfm from "remark-gfm";
+import ChatHistory from "@/components/ChatHistory";
+import InstallApp, { OfflineNotice } from "@/components/InstallApp";
 import rehypeKatex from "rehype-katex";
 import "katex/contrib/mhchem";
 import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
@@ -162,6 +165,15 @@ const THEME_CSS = `
 [data-mobic] .md code { background: var(--m-code-bg) !important; color: var(--m-text) !important; border: 1px solid var(--m-divider); border-radius: 6px; padding: 0.1em 0.35em; font-size: 0.88em; }
 [data-mobic] .md pre { background: var(--m-code-bg) !important; border: 1px solid var(--m-divider); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
 [data-mobic] .md pre code { background: transparent !important; border: 0; padding: 0; }
+  [data-mobic] .md pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  [data-mobic] .md .md-table { overflow-x: auto; border: 1px solid var(--m-border); border-radius: 12px; }
+  [data-mobic] .md .md-table table { width: 100%; border-collapse: collapse; font-size: 0.92em; line-height: 1.5; }
+  [data-mobic] .md .md-table :is(th, td) { padding: 8px 12px; text-align: left; vertical-align: top; min-width: 3.5em; overflow-wrap: normal; word-break: normal; border-top: 1px solid var(--m-border); }
+  [data-mobic] .md .md-table tr:first-child :is(th, td) { border-top: 0; }
+  [data-mobic] .md .md-table th { background: var(--m-track); font-weight: 600; color: var(--m-heading) !important; }
+  [data-mobic] .md .md-table :is(th, td) + :is(th, td) { border-left: 1px solid var(--m-border); }
+  [data-mobic] .md :is(ul, ol).contains-task-list { list-style: none; padding-left: 0; }
+  [data-mobic] .md li.task-list-item input { margin-right: 0.5em; }
 [data-mobic] .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 [data-mobic] .paper, [data-mobic] .paper .font-sans { font-family: Arial, Helvetica, sans-serif; }
 [data-mobic] .paper .md :is(p, li, strong, em, del, blockquote, th, td, a, h4, .katex) { color: #0a0a0a !important; }
@@ -679,6 +691,11 @@ const Heading = ({ children }: { children?: ReactNode }) => (
   <h4 className="!mb-3 !mt-8 !text-[20px] font-semibold leading-snug !text-[color:var(--m-heading)] first:!mt-0">{children}</h4>
 );
 const mdComponents: Components = {
+  table: ({ children }) => (
+    <div className="md-table !mt-5 first:!mt-0">
+      <table>{children}</table>
+    </div>
+  ),
   h1: ({ children }) => <Heading>{children}</Heading>,
   h2: ({ children }) => <Heading>{children}</Heading>,
   h3: ({ children }) => <Heading>{children}</Heading>,
@@ -692,7 +709,7 @@ const mdComponents: Components = {
 const Md = ({ children, className = "" }: { children: string; className?: string }) => (
   <div className={`md space-y-5 font-normal !text-[17px] !leading-[1.8] !text-[color:var(--m-text)] ${className}`}>
     <ReactMarkdown disallowedElements={["img"]}
-      remarkPlugins={[remarkMath]}
+      remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
       components={mdComponents}
     >
@@ -703,6 +720,11 @@ const Md = ({ children, className = "" }: { children: string; className?: string
 
 /** Exam-sheet Markdown: always dark sans-serif ink on white, whatever the app theme. */
 const paperComponents: Components = {
+  table: ({ children }) => (
+    <div className="md-table !mt-2 overflow-x-auto first:!mt-0">
+      <table>{children}</table>
+    </div>
+  ),
   h1: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
   h2: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
   h3: ({ children }) => <h4 className="!mb-1 !mt-3 font-bold">{children}</h4>,
@@ -726,7 +748,7 @@ const PaperMd = ({
 }) => (
   <div className={`md font-sans !font-normal !text-neutral-950 ${leading} ${size} ${className}`}>
     <ReactMarkdown disallowedElements={["img"]}
-      remarkPlugins={[remarkMath]}
+      remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[[rehypeKatex, katexOpts]]}
       components={paperComponents}
     >
@@ -1310,6 +1332,8 @@ function SettingsModal({
           </section>
 
           <AppearanceSettings appearance={appearance} resolved={resolved} onChange={onChange} />
+
+          <InstallApp />
 
           <section aria-labelledby="set-tour">
             <h3 id="set-tour" className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">
@@ -2351,6 +2375,19 @@ export default function Page() {
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [nav, setNav] = useState(false);
+  /** The chat history sheet (phones and narrow windows; wide screens show it as a column). */
+  const [histSheet, setHistSheet] = useState(false);
+  useEffect(() => {
+    if (viewW >= 1024) setHistSheet(false);
+  }, [viewW]);
+  useEffect(() => {
+    if (!histSheet) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setHistSheet(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [histSheet]);
   const [studentName, setStudentName] = useState("");
   const [greeting, setGreeting] = useState("Hello");
   useEffect(() => {
@@ -2685,6 +2722,12 @@ export default function Page() {
     setError(null);
     setActive(c.id);
     setNav(false);
+    setHistSheet(false);
+  };
+
+  const openById = (id: string) => {
+    const c = chats.find((x) => x.id === id);
+    if (c) openChat(c);
   };
 
   /** Deleting is one click and can be undone for a few seconds (no confirm dialog). */
@@ -2815,7 +2858,7 @@ export default function Page() {
   const canRetry = sendFailed && retryable;
   /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
   const gameOpen = view === "blitz" || view === "chess" || isContentGame(view);
-  const covered = gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome || tourOpen;
+  const covered = histSheet || gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome || tourOpen;
 
   /** Remember what had focus before a modal opened, and give it back when the modal closes (WCAG 2.4.3). */
   const lastFocus = useRef<HTMLElement | null>(null);
@@ -2900,7 +2943,7 @@ export default function Page() {
         </button>
       </div>
 
-      {/* One scroll area for the links and the recent chats, so a short screen never gets two nested scrollbars; the logo above and Settings below stay put. */}
+      {/* Chat history lives on the Chat screen, so this is just the links. On a very short window they scroll here, under the logo and above Settings. */}
       <div tabIndex={0} role="region" aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <nav aria-label="Main" className="space-y-0.5 px-4 pb-4">
         <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={16} />}>
@@ -2935,45 +2978,6 @@ export default function Page() {
         </NavItem>
       </nav>
 
-      <section aria-label="Recent chats" className="space-y-6 border-t border-[color:var(--m-divider)] px-7 py-5">
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>
-          </div>
-          {chats.length === 0 ? (
-            <div className="text-xs text-[color:var(--m-faint)]">Your conversations will appear here.</div>
-          ) : (
-            <ul>
-              {chats.map((c) => (
-                <li key={c.id} className="group relative">
-                  <button
-                    onClick={() => openChat(c)}
-                    aria-current={c.id === activeId ? "true" : undefined}
-                    className={`w-full border-l-[3px] py-2 pl-3 pr-8 text-left transition ${
-                      c.id === activeId ? "border-primary bg-primary/10" : "border-transparent hover:bg-[color:var(--m-surface)]"
-                    }`}
-                  >
-                    <div className="truncate text-[13px] text-[color:var(--m-text)]">{c.title}</div>
-                    <div className="truncate text-[11px] text-[color:var(--m-faint)]">
-                      {SUBJECTS.find((s) => s.id === c.subject)?.label} ·{" "}
-                      {new Date(c.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => deleteChat(c.id)}
-                    aria-label={`Delete chat: ${c.title}`}
-                    className="absolute right-1 top-1 rounded p-1.5 text-[color:var(--m-faint)] transition hover:text-[color:var(--m-text)] focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                      <path d="M6 6l12 12M18 6 6 18" />
-                    </svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
       </div>
 
       <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-2">
@@ -3007,8 +3011,13 @@ export default function Page() {
           <div className="m-page flex h-14 items-center gap-2 sm:gap-3">
             <CourseSwitcher courses={courses} subject={subject} year={year} onPick={pick} onManage={() => setCoursesOpen(true)} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
+              {view === "chat" && (
+                <button onClick={() => setHistSheet(true)} aria-haspopup="dialog" className="min-h-8 whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] lg:hidden">
+                  History
+                </button>
+              )}
               {view === "chat" && msgs.length > 0 && (
-                <button onClick={newChat} className="min-h-8 whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]">
+                <button onClick={newChat} className="min-h-8 lg:hidden whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]">
                   New chat
                 </button>
               )}
@@ -3018,8 +3027,16 @@ export default function Page() {
             </div>
           </div>
         </header>
+        <OfflineNotice />
 
-        <div ref={scrollRef} className="m-scroll flex-1 overflow-y-auto px-4 py-8 max-md:pb-24 md:px-8 xl:px-10">
+        <div className="flex min-h-0 flex-1">
+        {view === "chat" && (
+          <aside aria-label="Chat history" className="hidden w-[272px] shrink-0 flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] lg:flex print:hidden">
+            <ChatHistory chats={chats} activeId={activeId} headingId="hist-col" onOpen={openById} onDelete={deleteChat} onNew={newChat} />
+          </aside>
+        )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 py-8 max-md:pb-6 md:px-8 xl:px-10 ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
           <div className={view === "exam" ? "m-fade" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
@@ -3190,7 +3207,7 @@ export default function Page() {
         </div>
 
         {view === "chat" && (
-          <div className="shrink-0 px-4 pb-20 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
+          <div className="shrink-0 px-4 pb-2 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
             <div className="m-page"><div className="max-w-3xl space-y-2.5">
               {/* Problems with the draft (an unreadable photo) stay by the composer; a failed reply shows under its question. */}
               {error && !sendFailed && (
@@ -3199,7 +3216,21 @@ export default function Page() {
                 </div>
               )}
 
-              <div role="group" aria-labelledby="marks-l" className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,#000_88%,transparent)]">
+              <label className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--m-muted)] sm:hidden">
+                Marks
+                <select
+                  value={marks}
+                  onChange={(e) => setMarks(Number(e.target.value))}
+                  className="min-h-9 rounded-full border-0 bg-[color:var(--m-track)] px-3 text-xs font-medium text-[color:var(--m-heading)]"
+                >
+                  {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>
+                      {n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div role="group" aria-labelledby="marks-l" className="hidden flex-wrap items-center gap-1.5 sm:flex">
                 <span id="marks-l" className="mr-1 shrink-0 text-[13px] font-semibold text-[color:var(--m-muted)]">Marks</span>
                 {[0, 1, 2, 3, 4, 5, 6].map((n) => (
                   <button
@@ -3238,7 +3269,7 @@ export default function Page() {
                 </div>
               )}
 
-              <div className="flex items-end gap-2 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-2 shadow-lg shadow-black/10 transition-all duration-200 focus-within:border-primary/70 focus-within:ring-4 focus-within:ring-primary/20">
+              <div className="flex items-end gap-1.5 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-1.5 shadow-lg shadow-black/10 sm:gap-2 sm:p-2 transition-all duration-200 focus-within:border-primary/70 focus-within:ring-4 focus-within:ring-primary/20">
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
                 <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -3261,12 +3292,12 @@ export default function Page() {
                   rows={1}
                   aria-label="Your question or answer"
                   placeholder={viewW < 640 ? "Ask or paste a question…" : "Ask a question, paste an exam question, or add your answer to get it marked…"}
-                  className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
+                  className="max-h-40 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
                 />
                 <button
                   onClick={() => send()}
                   disabled={loading || pending > 0 || !hasContent}
-                  className={`rounded-xl border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
+                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition sm:px-5 sm:py-2.5 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
                     hasContent
                       ? "border-primary bg-primary text-white hover:brightness-90"
                       : "border-[color:var(--m-border)] bg-[color:var(--m-btn)] text-[color:var(--m-btn-text)]"
@@ -3278,8 +3309,9 @@ export default function Page() {
             </div></div>
           </div>
         )}
-      </main>
-      <nav aria-label="Quick navigation" inert={covered} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
+        </div>
+        </div>
+      <nav aria-label="Quick navigation" inert={covered} className="grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         {([
           ["home", "Home", <HomeIcon key="h" size={20} />],
           ["chat", "Chat", <ChatIcon key="c" size={20} />],
@@ -3299,6 +3331,7 @@ export default function Page() {
           More
         </button>
       </nav>
+      </main>
       {view === "blitz" && (
         <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
           <BlitzGame
@@ -3309,7 +3342,7 @@ export default function Page() {
         </div>
       )}
       {view === "chess" && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
+        <div className="fixed inset-0 z-50 overflow-hidden bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
           <ChessRevisionGame
             initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}
@@ -3379,7 +3412,7 @@ export default function Page() {
       {showWelcome && (
         <Onboarding
           options={SUBJECT_CARDS.map((c) => ({ id: c.id, name: c.name, code: c.code, colour: SUBJECT_THEME[c.id].ring }) as OnboardingOption)}
-          onDone={({ name, courses: chosen }) => {
+          onDone={({ name, courses: chosen, start }) => {
             try {
               localStorage.setItem(NAME_KEY, name);
             } catch {}
@@ -3387,8 +3420,21 @@ export default function Page() {
             writeCourses(chosen);
             changeCourses(chosen);
             setShowWelcome(false);
+            if (start === "chat") {
+              goView("chat");
+              focusComposer();
+            } else if (start === "practice") goView("practice");
           }}
         />
+      )}
+      {histSheet && (
+        <div className="fixed inset-0 z-50 lg:hidden print:hidden">
+          <div className="absolute inset-0 bg-black/55" onClick={() => setHistSheet(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="hist-sheet" className="absolute inset-x-0 bottom-0 top-16 flex flex-col rounded-t-2xl border-t border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] shadow-2xl">
+            <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[color:var(--m-border)]" />
+            <ChatHistory chats={chats} activeId={activeId} headingId="hist-sheet" sheet onClose={() => setHistSheet(false)} onOpen={openById} onDelete={deleteChat} onNew={() => { newChat(); setHistSheet(false); }} />
+          </div>
+        </div>
       )}
       {tourOpen && <NameWelcomeModal mode="tour" onSave={() => setTourOpen(false)} />}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-16 z-[60] flex justify-center px-4 print:hidden">
