@@ -116,3 +116,11 @@ html { overscroll-behavior: none; }
 body { overscroll-behavior: none; }
 body:has([data-mobic]) { overflow: hidden; }
 .m-scroll { position: relative; overscroll-behavior-y: contain; }
+
+/* The composer's own box shows focus (solid border and ring around the whole field), so the browser-style ring on the text area inside it is dropped. */
+#composer:focus-visible { outline: none !important; box-shadow: none !important; }
+
+/* iOS Safari zooms the page in when a field with text smaller than 16px is focused. Keep every field at 16px on touch screens. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: 16px !important; }
+}

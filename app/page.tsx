@@ -2377,6 +2377,36 @@ export default function Page() {
   const [nav, setNav] = useState(false);
   /** The chat history sheet (phones and narrow windows; wide screens show it as a column). */
   const [histSheet, setHistSheet] = useState(false);
+  /** True while the on-screen keyboard is up (touch screens). The app then fits the space above the keyboard, so the composer rides on top of it. */
+  const [kbd, setKbd] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const touch = window.matchMedia("(pointer: coarse)");
+    const root = document.documentElement.style;
+    const sync = () => {
+      const open = touch.matches && window.innerHeight - vv.height > 120;
+      setKbd(open);
+      if (open) {
+        root.setProperty("--vv-h", `${vv.height}px`);
+        root.setProperty("--vv-top", `${vv.offsetTop}px`);
+        // iOS scrolls the page to reveal the field; the app is pinned to the visible area instead
+        if (window.scrollY) window.scrollTo(0, 0);
+      } else {
+        root.removeProperty("--vv-h");
+        root.removeProperty("--vv-top");
+      }
+    };
+    vv.addEventListener("resize", sync);
+    vv.addEventListener("scroll", sync);
+    sync();
+    return () => {
+      vv.removeEventListener("resize", sync);
+      vv.removeEventListener("scroll", sync);
+      root.removeProperty("--vv-h");
+      root.removeProperty("--vv-top");
+    };
+  }, []);
   useEffect(() => {
     if (viewW >= 1024) setHistSheet(false);
   }, [viewW]);
@@ -2996,7 +3026,7 @@ export default function Page() {
       data-theme={resolved}
       data-cb={appearance.colourSafe ? "on" : "off"}
       data-narrow={narrow ? "true" : "false"}
-      style={{ ...(buildVars(appearance, resolved) as CSSProperties), zoom, height: `calc(100dvh / ${zoom})` }}
+      style={{ ...(buildVars(appearance, resolved) as CSSProperties), zoom, ...(kbd ? { position: "fixed", left: 0, right: 0, top: `calc(var(--vv-top) / ${zoom})`, height: `calc(var(--vv-h) / ${zoom})` } : { height: `calc(100dvh / ${zoom})` }) }}
       className="flex bg-[color:var(--m-canvas)] text-[color:var(--m-text)]"
     >
       <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
@@ -3273,7 +3303,7 @@ export default function Page() {
                 </div>
               )}
 
-              <div className="flex items-end gap-1.5 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-1.5 shadow-lg shadow-black/10 sm:gap-2 sm:p-2 transition-all duration-200 focus-within:border-primary/70 focus-within:ring-4 focus-within:ring-primary/20">
+              <div className="flex items-end gap-1.5 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-1.5 shadow-lg shadow-black/10 sm:gap-2 sm:p-2 transition-all duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/25">
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
                 <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -3315,7 +3345,7 @@ export default function Page() {
         )}
         </div>
         </div>
-      <nav aria-label="Quick navigation" inert={covered} className="grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
+      <nav aria-label="Quick navigation" inert={covered} className={`${kbd ? "!hidden" : ""} grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden`}>
         {([
           ["home", "Home", <HomeIcon key="h" size={20} />],
           ["chat", "Chat", <ChatIcon key="c" size={20} />],
