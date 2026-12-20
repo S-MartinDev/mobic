@@ -110,7 +110,7 @@ export default function RootLayout({
         {/* Sets the saved theme before first paint so there is no flash of the wrong colours. */}
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
-      <body className="bg-canvas text-ink antialiased">
+      <body className="bg-transparent text-ink antialiased">
         <PwaRegister />
         <script
           type="application/ld+json"

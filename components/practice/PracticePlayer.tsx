@@ -13,10 +13,10 @@ const clean = (s: string) => s.replace(/\s*\((?:\d+)\)\s*/g, " ").replace(/\s+([
 
 /** Turns what the server or the network said into something a student can act on. */
 function markError(code: string | undefined, message: string | undefined): string {
-  if (code === "RATE_LIMITED") return message || "The marker is busy. Wait a minute and try again, or mark yourself.";
-  if (code === "SERVER_ERROR" && /api[_ ]?key|missing/i.test(message ?? "")) return "Marking isn't available right now. View the answer and mark yourself instead.";
+  if (code === "RATE_LIMITED") return message || "The AI marker is busy. Wait a minute and try again, or mark yourself against the mark scheme.";
+  if (code === "SERVER_ERROR" && /api[_ ]?key|missing/i.test(message ?? "")) return "The AI marker isn't available right now. Check against the mark scheme and mark yourself instead.";
   if (code === "BAD_REQUEST" && /too long/i.test(message ?? "")) return "That answer is too long to mark. Keep it under 4,000 characters.";
-  return "Couldn't mark that just now. Try again, or view the answer and mark yourself.";
+  return "Couldn't mark that just now. Try again, or mark yourself against the mark scheme.";
 }
 
 export default function PracticePlayer({
@@ -86,9 +86,9 @@ export default function PracticePlayer({
         setError(markError(r.error.code, r.error.message));
         return;
       }
-      record(r.score, "tutor", { feedback: r.feedback, improve: r.improve, points: r.points.map((p) => ({ awarded: p.awarded, comment: p.comment })) });
+      record(r.score, "tutor", { selfGot: at.by === "self" ? at.got : at.selfGot, feedback: r.feedback, improve: r.improve, points: r.points.map((p) => ({ awarded: p.awarded, comment: p.comment })) });
     } catch {
-      setError("You seem to be offline. Check your connection and try again, or view the answer and mark yourself.");
+      setError("You seem to be offline. Check your connection and try again, or mark yourself against the mark scheme. That works offline.");
     } finally {
       setBusy(false);
     }
@@ -160,6 +160,11 @@ export default function PracticePlayer({
 
   const isSaved = saved.includes(q.id);
   const marked = at.got !== undefined;
+  // the tick boxes: what the student ticked, or (once the AI has marked) nothing until they open them
+  const ticked = at.ticks ?? [];
+  const selfScore = Math.min(ticked.length, q.marks);
+  const selfSaved = marked && at.by === "self" && at.got === selfScore;
+  const toggleTick = (n: number) => patch({ ticks: ticked.includes(n) ? ticked.filter((x) => x !== n) : [...ticked, n].sort((a, b) => a - b) });
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -227,30 +232,84 @@ export default function PracticePlayer({
         />
       </div>
 
-      <section aria-label="Marking" className="space-y-3">
+      <section aria-label="Marking" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold text-[color:var(--m-muted)]" role="status">
             {marked ? (
               <>
                 Score <span className="text-lg tabular-nums text-[color:var(--m-heading)]">{at.got} / {q.marks}</span>{" "}
-                <span className="font-normal">({at.by === "tutor" ? "marked by the tutor" : "marked by you"})</span>
+                <span className="font-normal">({at.by === "tutor" ? "marked by AI" : "marked by you"})</span>
               </>
             ) : (
-              <>How did you do? <span className="tabular-nums">— / {q.marks}</span></>
+              <>Not marked yet <span className="tabular-nums">— / {q.marks}</span></>
             )}
           </p>
-          <button onClick={mark} disabled={!at.answer.trim() || busy} className="btn-chunk disabled:opacity-40">
-            {busy ? "Marking..." : marked ? "Mark again" : "Mark my answer"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={() => (setShowAnswer((v) => !v), patch({ viewed: true }))} aria-expanded={showAnswer} className={showAnswer || marked ? btn2 : "btn-chunk"}>
+              {showAnswer ? "Hide mark scheme" : "Check against the mark scheme"}
+            </button>
+            <button onClick={mark} disabled={!at.answer.trim() || busy} className={btn2 + " disabled:opacity-40"}>
+              {busy ? "Marking..." : at.by === "tutor" ? "Ask AI again" : "Ask AI to mark it"}
+            </button>
+          </div>
         </div>
-        <p className="text-xs text-[color:var(--m-muted)]">Your answer is sent to Google&apos;s Gemini AI to be marked. Don&apos;t put personal details in it.</p>
+        {!showAnswer && !marked && <p className="text-xs text-[color:var(--m-muted)]">Wrote it on paper? You can go straight to the mark scheme. &ldquo;Ask AI to mark it&rdquo; sends what you typed to Google&apos;s Gemini, so keep personal details out of it.</p>}
         {error && (
           <p role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
             {error}
           </p>
         )}
+
+        {showAnswer && (
+          <div className="space-y-4 border-y border-[color:var(--m-border)] py-4">
+            <div>
+              <h3 id="pp-scheme" className="text-base font-bold text-[color:var(--m-heading)]">
+                Mark yourself
+              </h3>
+              <p className="mt-0.5 text-sm text-[color:var(--m-muted)]">Tick each point your answer made. Be honest: your mark feeds your Progress page.</p>
+              <ul aria-labelledby="pp-scheme" className="mt-2 space-y-0.5">
+                {q.markScheme.map((pt, n) => (
+                  <li key={n}>
+                    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg py-2 hover:bg-[color:var(--m-surface)]">
+                      <input type="checkbox" checked={ticked.includes(n)} onChange={() => toggleTick(n)} className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--m-primary-rgb))]" />
+                      <span className="min-w-0 flex-1 text-[15px] leading-snug text-[color:var(--m-text)]">
+                        <Md>{clean(pt)}</Md>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <p aria-live="polite" className="text-sm font-semibold text-[color:var(--m-heading)]">
+                  <span className="tabular-nums">{selfScore}</span> out of {q.marks}
+                  {ticked.length > q.marks && <span className="font-normal text-[color:var(--m-muted)]"> (only {q.marks} marks are available)</span>}
+                </p>
+                <button onClick={() => record(selfScore, "self", { ticks: ticked, feedback: undefined, improve: undefined, points: undefined, selfGot: undefined })} disabled={selfSaved} className="btn-chunk !min-h-11 !px-5 !py-2 !text-sm disabled:opacity-60">
+                  {selfSaved ? "Mark saved" : "Save my mark"}
+                </button>
+              </div>
+            </div>
+            {q.modelAnswer && (
+              <div>
+                <h3 className="text-sm font-semibold text-[color:var(--m-muted)]">Model answer</h3>
+                <div className="mt-1 text-[15px] text-[color:var(--m-text)]">
+                  <Md>{q.modelAnswer}</Md>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {marked && at.by === "tutor" && (
           <div className="border-l-[3px] border-primary pl-4">
+            {at.selfGot !== undefined && at.selfGot !== at.got && (
+              <p className="mb-2 text-sm text-[color:var(--m-text)]">
+                You gave <strong>{at.selfGot}</strong>, the AI gave <strong>{at.got}</strong>. The AI&apos;s mark is the one saved.{" "}
+                <button onClick={() => record(at.selfGot as number, "self", { ticks: at.ticks, feedback: undefined, improve: undefined, points: undefined, selfGot: undefined })} className="min-h-11 font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
+                  Use my mark instead
+                </button>
+              </p>
+            )}
             {at.feedback && <p className="text-[15px] leading-relaxed text-[color:var(--m-text)]">{at.feedback}</p>}
             {at.improve && (
               <p className="mt-1 text-[15px] leading-relaxed text-[color:var(--m-text)]">
@@ -275,58 +334,13 @@ export default function PracticePlayer({
             )}
           </div>
         )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => onAsk(`Help me with this exam question. Don't give the full answer straight away: start with a hint.\n\n${q.question}`)} className={btn2}>
+            Ask about question
+          </button>
+        </div>
       </section>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => (setShowAnswer((v) => !v), patch({ viewed: true }))} aria-expanded={showAnswer} className={btn2}>
-          {showAnswer ? "Hide answer" : "View answer"}
-        </button>
-        <button onClick={() => onAsk(`Help me with this exam question. Don't give the full answer straight away: start with a hint.\n\n${q.question}`)} className={btn2}>
-          Ask about question
-        </button>
-      </div>
-
-      {showAnswer && (
-        <section aria-label="Answer" className="space-y-4 border-y border-[color:var(--m-border)] py-4">
-          <div>
-            <h3 className="text-sm font-semibold text-[color:var(--m-muted)]">Mark scheme</h3>
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-[15px] leading-snug text-[color:var(--m-text)]">
-              {q.markScheme.map((p, n) => (
-                <li key={n}>
-                  <Md>{p}</Md>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {q.modelAnswer && (
-            <div>
-              <h3 className="text-sm font-semibold text-[color:var(--m-muted)]">Model answer</h3>
-              <div className="mt-1 text-[15px] text-[color:var(--m-text)]">
-                <Md>{q.modelAnswer}</Md>
-              </div>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="pp-self" className="text-sm font-semibold text-[color:var(--m-muted)]">
-              Mark yourself
-            </label>
-            <select
-              id="pp-self"
-              value={at.got !== undefined && at.by === "self" ? String(at.got) : ""}
-              onChange={(e) => e.target.value !== "" && record(Number(e.target.value), "self", { feedback: undefined, improve: undefined, points: undefined })}
-              className="min-h-11 rounded-lg border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-2 text-[color:var(--m-text)]"
-            >
-              <option value="">-</option>
-              {Array.from({ length: q.marks + 1 }, (_, k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-            <span className="text-sm text-[color:var(--m-muted)]">out of {q.marks}. Be honest: it feeds your Progress page.</span>
-          </div>
-        </section>
-      )}
 
       <div className="flex flex-wrap justify-between gap-3 border-t border-[color:var(--m-border)] pt-4">
         <button onClick={() => go(i - 1)} disabled={i === 0} className={btn2}>

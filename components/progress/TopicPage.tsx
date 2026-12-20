@@ -23,7 +23,16 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
   const topic = getTopic(subject, topicId);
   const s = strengths.find((x) => x.topic.id === topicId);
   const [saidSaved, setSaid] = useState("");
-  if (!topic || !s) return null;
+  if (!topic)
+    return (
+      <div className="m-page space-y-3">
+        <h1 className="text-2xl font-bold text-[color:var(--m-heading)]">That topic isn't in this course</h1>
+        <button type="button" onClick={onBack} className="min-h-11 rounded-full border-2 border-[color:var(--m-field)] px-4 text-sm font-semibold text-[color:var(--m-text)]">
+          Go back
+        </button>
+      </div>
+    );
+  if (!s) return null;
 
   const note = notes?.[topicId];
   const steps = content ? stepsFor(s, content[topicId]) : [];

@@ -9,15 +9,16 @@ function Ladder({ order, lo, hi, target, fill, onFill, label }: { order: string[
   const a = hi ? order.indexOf(hi) : -1;
   const b = lo ? order.indexOf(lo) : -1;
   return (
-    <ol className="flex items-end gap-1.5" aria-label="Grade ladder">
+    <ol className="flex w-full items-end gap-1.5 sm:w-auto" aria-label="Grade ladder">
       {grades.map((g, i) => {
         const idx = order.indexOf(g);
         const lit = a >= 0 && idx <= b && idx >= a;
         const h = 28 + i * 14;
+        const hPhone = 22 + i * 9;
         return (
-          <li key={g} className="flex flex-col items-center gap-1">
+          <li key={g} className="flex flex-1 flex-col items-center gap-1 sm:flex-none">
             {target === g && <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: label }}>Target</span>}
-            <span className={`grid w-9 place-items-end pb-1.5 text-sm font-bold sm:w-14 ${"rounded-t-xl"}`} style={{ height: h, background: lit ? fill : "var(--m-track)", color: lit ? onFill : "var(--m-text)", outline: target === g ? `3px solid ${label}` : undefined, outlineOffset: 2 }}>
+            <span className="grid h-[var(--hp)] w-full place-items-end rounded-t-xl pb-1.5 text-sm font-bold sm:h-[var(--hd)] sm:w-14" style={{ ["--hp" as string]: `${hPhone}px`, ["--hd" as string]: `${h}px`, background: lit ? fill : "var(--m-track)", color: lit ? onFill : "var(--m-text)", outline: target === g ? `3px solid ${label}` : undefined, outlineOffset: 2 }}>
               <span className="w-full text-center">{g}</span>
             </span>
           </li>
@@ -44,13 +45,13 @@ export default function StyledProgressTop({
   return (
     <section
       aria-label="Your grade"
-      className="rounded-3xl px-6 py-7 sm:px-9"
+      className="rounded-3xl px-5 py-5 sm:px-9 sm:py-7"
       style={{ background: tint(colour, 12) }}
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 sm:gap-y-6">
         <div>
           <p className="text-sm font-bold text-[color:var(--m-muted)]">{courseName} · {grade.ready ? "grade estimate" : "grade estimate (not enough yet)"}</p>
-          <p className="mt-1 text-7xl font-bold leading-none tracking-tight text-[color:var(--m-heading)]">
+          <p className="mt-1 text-6xl font-bold leading-none tracking-tight text-[color:var(--m-heading)] sm:text-7xl">
             {grade.ready ? grade.range.replace(" to ", "–") : "–"}
           </p>
           <p className="mt-3 max-w-sm text-sm text-[color:var(--m-text)]">
@@ -59,7 +60,7 @@ export default function StyledProgressTop({
         </div>
         <Ladder order={order} lo={grade.ready ? grade.lo : null} hi={grade.ready ? grade.hi : null} target={target} fill={colour} onFill={inkOn(colour)} label="var(--m-heading)" />
       </div>
-      <dl className={`mt-8 grid grid-cols-3 gap-3 sm:gap-6 border-t pt-5 border-[color:var(--m-border)]`}>
+      <dl className={`mt-6 sm:mt-8 grid grid-cols-3 gap-3 sm:gap-6 border-t pt-5 border-[color:var(--m-border)]`}>
         {[
           ["Topics", `${touched}/${total}`],
           ["Results", String(results)],

@@ -10,7 +10,7 @@ import { getSubject } from "@/lib/subjects";
 export type State = "none" | "thin" | "needs" | "getting" | "strong";
 
 /** Exam-style work counts for more than quick games. */
-const WEIGHT: Record<Source, number> = { paper: 1, practice: 1, selfmark: 0.8, markscheme: 1, tutor: 1, order: 0.7, daily: 0.6, blitz: 0.6, chess: 0.6, match: 0.4, gravity: 0.4, hangman: 0.4 };
+const WEIGHT: Record<Source, number> = { paper: 1, practice: 1, selfmark: 1, markscheme: 1, tutor: 1, order: 0.7, daily: 0.6, blitz: 0.6, chess: 0.6, match: 0.4, gravity: 0.4, hangman: 0.4 };
 const EXAM_STYLE: Source[] = ["paper", "practice", "selfmark", "markscheme", "tutor"];
 const HALF_LIFE_DAYS = 21;
 const MIN_EVIDENCE = 3; // results before a topic gets a label
