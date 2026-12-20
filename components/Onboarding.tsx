@@ -110,10 +110,10 @@ export default function Onboarding({
                   id="ob-name"
                   type="text"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => setName(e.target.value.replace(/\p{L}/u, letter => letter.toUpperCase()))}
                   maxLength={MAX_NAME_LENGTH}
                   autoComplete="given-name"
-                  autoCapitalize="words"
+                  autoCapitalize="sentences"
                   spellCheck={false}
                   enterKeyHint="next"
                   placeholder="Your first name"
