@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible, Bricolage_Grotesque, Instrument_Sans, Lexend } from "next/font/google";
+import PwaRegister from "@/components/PwaRegister";
 import { BOOT_SCRIPT } from "@/lib/appearance";
 import "./globals.css";
 
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
   description:
     "Step-by-step UK A-Level AI tutor and custom AQA & Edexcel past-paper generator founded by Omar Hawamda, featuring mark schemes, model answers, and 2026 grade boundaries for Biology (7402), Chemistry (7405), and Mathematics (9MA0).",
   applicationName: "Mobic AI",
+  appleWebApp: { capable: true, title: "Mobic AI", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
   keywords: [
     "Mobic",
     "Mobic AI",
@@ -108,6 +111,7 @@ export default function RootLayout({
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body className="bg-canvas text-ink antialiased">
+        <PwaRegister />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

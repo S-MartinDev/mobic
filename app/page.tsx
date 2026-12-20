@@ -14,6 +14,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import ChatHistory from "@/components/ChatHistory";
+import InstallApp, { OfflineNotice } from "@/components/InstallApp";
 import rehypeKatex from "rehype-katex";
 import "katex/contrib/mhchem";
 import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
@@ -1331,6 +1332,8 @@ function SettingsModal({
           </section>
 
           <AppearanceSettings appearance={appearance} resolved={resolved} onChange={onChange} />
+
+          <InstallApp />
 
           <section aria-labelledby="set-tour">
             <h3 id="set-tour" className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">
@@ -3024,6 +3027,7 @@ export default function Page() {
             </div>
           </div>
         </header>
+        <OfflineNotice />
 
         <div className="flex min-h-0 flex-1">
         {view === "chat" && (
