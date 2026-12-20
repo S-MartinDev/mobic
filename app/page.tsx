@@ -13,6 +13,7 @@ import {
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
+import ChatHistory from "@/components/ChatHistory";
 import rehypeKatex from "rehype-katex";
 import "katex/contrib/mhchem";
 import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
@@ -2371,6 +2372,19 @@ export default function Page() {
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [nav, setNav] = useState(false);
+  /** The chat history sheet (phones and narrow windows; wide screens show it as a column). */
+  const [histSheet, setHistSheet] = useState(false);
+  useEffect(() => {
+    if (viewW >= 1024) setHistSheet(false);
+  }, [viewW]);
+  useEffect(() => {
+    if (!histSheet) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setHistSheet(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [histSheet]);
   const [studentName, setStudentName] = useState("");
   const [greeting, setGreeting] = useState("Hello");
   useEffect(() => {
@@ -2705,6 +2719,12 @@ export default function Page() {
     setError(null);
     setActive(c.id);
     setNav(false);
+    setHistSheet(false);
+  };
+
+  const openById = (id: string) => {
+    const c = chats.find((x) => x.id === id);
+    if (c) openChat(c);
   };
 
   /** Deleting is one click and can be undone for a few seconds (no confirm dialog). */
@@ -2835,7 +2855,7 @@ export default function Page() {
   const canRetry = sendFailed && retryable;
   /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
   const gameOpen = view === "blitz" || view === "chess" || isContentGame(view);
-  const covered = gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome || tourOpen;
+  const covered = histSheet || gameOpen || settingsOpen || coursesOpen || !!historyOpen || showWelcome || tourOpen;
 
   /** Remember what had focus before a modal opened, and give it back when the modal closes (WCAG 2.4.3). */
   const lastFocus = useRef<HTMLElement | null>(null);
@@ -2920,7 +2940,7 @@ export default function Page() {
         </button>
       </div>
 
-      {/* One scroll area for the links and the recent chats, so a short screen never gets two nested scrollbars; the logo above and Settings below stay put. */}
+      {/* Chat history lives on the Chat screen, so this is just the links. On a very short window they scroll here, under the logo and above Settings. */}
       <div tabIndex={0} role="region" aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <nav aria-label="Main" className="space-y-0.5 px-4 pb-4">
         <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={16} />}>
@@ -2955,45 +2975,6 @@ export default function Page() {
         </NavItem>
       </nav>
 
-      <section aria-label="Recent chats" className="space-y-6 border-t border-[color:var(--m-divider)] px-7 py-5">
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-[13px] font-semibold text-[color:var(--m-muted)]">Recent chats</div>
-          </div>
-          {chats.length === 0 ? (
-            <div className="text-xs text-[color:var(--m-faint)]">Your conversations will appear here.</div>
-          ) : (
-            <ul>
-              {chats.map((c) => (
-                <li key={c.id} className="group relative">
-                  <button
-                    onClick={() => openChat(c)}
-                    aria-current={c.id === activeId ? "true" : undefined}
-                    className={`w-full border-l-[3px] py-2 pl-3 pr-8 text-left transition ${
-                      c.id === activeId ? "border-primary bg-primary/10" : "border-transparent hover:bg-[color:var(--m-surface)]"
-                    }`}
-                  >
-                    <div className="truncate text-[13px] text-[color:var(--m-text)]">{c.title}</div>
-                    <div className="truncate text-[11px] text-[color:var(--m-faint)]">
-                      {SUBJECTS.find((s) => s.id === c.subject)?.label} ·{" "}
-                      {new Date(c.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => deleteChat(c.id)}
-                    aria-label={`Delete chat: ${c.title}`}
-                    className="absolute right-1 top-1 rounded p-1.5 text-[color:var(--m-faint)] transition hover:text-[color:var(--m-text)] focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                      <path d="M6 6l12 12M18 6 6 18" />
-                    </svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
       </div>
 
       <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-2">
@@ -3027,8 +3008,13 @@ export default function Page() {
           <div className="m-page flex h-14 items-center gap-2 sm:gap-3">
             <CourseSwitcher courses={courses} subject={subject} year={year} onPick={pick} onManage={() => setCoursesOpen(true)} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
+              {view === "chat" && (
+                <button onClick={() => setHistSheet(true)} aria-haspopup="dialog" className="min-h-8 whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] lg:hidden">
+                  History
+                </button>
+              )}
               {view === "chat" && msgs.length > 0 && (
-                <button onClick={newChat} className="min-h-8 whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]">
+                <button onClick={newChat} className="min-h-8 lg:hidden whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]">
                   New chat
                 </button>
               )}
@@ -3039,6 +3025,13 @@ export default function Page() {
           </div>
         </header>
 
+        <div className="flex min-h-0 flex-1">
+        {view === "chat" && (
+          <aside aria-label="Chat history" className="hidden w-[272px] shrink-0 flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] lg:flex print:hidden">
+            <ChatHistory chats={chats} activeId={activeId} headingId="hist-col" onOpen={openById} onDelete={deleteChat} onNew={newChat} />
+          </aside>
+        )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 py-8 max-md:pb-6 md:px-8 xl:px-10 ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
           <div className={view === "exam" ? "m-fade" : "hidden"}>
             <ExamView
@@ -3312,6 +3305,8 @@ export default function Page() {
             </div></div>
           </div>
         )}
+        </div>
+        </div>
       <nav aria-label="Quick navigation" inert={covered} className="grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         {([
           ["home", "Home", <HomeIcon key="h" size={20} />],
@@ -3423,6 +3418,15 @@ export default function Page() {
             setShowWelcome(false);
           }}
         />
+      )}
+      {histSheet && (
+        <div className="fixed inset-0 z-50 lg:hidden print:hidden">
+          <div className="absolute inset-0 bg-black/55" onClick={() => setHistSheet(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="hist-sheet" className="absolute inset-x-0 bottom-0 top-16 flex flex-col rounded-t-2xl border-t border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] shadow-2xl">
+            <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[color:var(--m-border)]" />
+            <ChatHistory chats={chats} activeId={activeId} headingId="hist-sheet" sheet onClose={() => setHistSheet(false)} onOpen={openById} onDelete={deleteChat} onNew={() => { newChat(); setHistSheet(false); }} />
+          </div>
+        </div>
       )}
       {tourOpen && <NameWelcomeModal mode="tour" onSave={() => setTourOpen(false)} />}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-16 z-[60] flex justify-center px-4 print:hidden">
