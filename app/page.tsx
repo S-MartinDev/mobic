@@ -112,6 +112,7 @@ const samplePrompts = (bank: string[], avoid: string[]): string[] => {
   return pool.slice(0, PROMPTS_SHOWN);
 };
 const IMAGE_ONLY_PROMPT = "Here is my image. Answer the question in it, or mark my work if it shows my own attempt.";
+const HISTORY_HIDDEN_KEY = "mobic.chatHistoryHidden.v1";
 const CHATS_KEY = "mobic.chats.v1";
 const SETTINGS_KEY = "mobic.settings.v1";
 const PAPERS_KEY = "mobic_paper_history_v1";
@@ -2388,6 +2389,15 @@ export default function Page() {
   const [ready, setReady] = useState(false);
   const [nav, setNav] = useState(false);
   /** The chat history sheet (phones and narrow windows; wide screens show it as a column). */
+  const [historyHidden, setHistoryHidden] = useState(false);
+  const toggleHistory = () => {
+    setHistoryHidden(!historyHidden);
+    try {
+      localStorage.setItem(HISTORY_HIDDEN_KEY, String(!historyHidden));
+    } catch {
+      // The toggle still works for this visit if storage is unavailable.
+    }
+  };
   const [histSheet, setHistSheet] = useState(false);
   /** True while the on-screen keyboard is up (touch screens). The app then fits the space above the keyboard, so the composer rides on top of it. */
   const [kbd, setKbd] = useState(false);
@@ -2464,6 +2474,9 @@ export default function Page() {
 
   // Load everything from localStorage after mount (SSR-safe).
   useEffect(() => {
+    try {
+      setHistoryHidden(localStorage.getItem(HISTORY_HIDDEN_KEY) === "true");
+    } catch {}
     try {
       const p = JSON.parse(localStorage.getItem(PAPERS_KEY) ?? "[]");
       if (Array.isArray(p)) {
@@ -3031,7 +3044,6 @@ export default function Page() {
         <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
-        <p className="px-3 pb-1 pt-1 text-[11px] text-[color:var(--m-faint)] [@media(max-height:560px)]:hidden">Built and managed by Omar Hawamda</p>
       </div>
     </aside>
   );
@@ -3059,12 +3071,28 @@ export default function Page() {
             <CourseSwitcher courses={courses} subject={subject} year={year} onPick={pick} onManage={() => setCoursesOpen(true)} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {view === "chat" && (
+                <button
+                  type="button"
+                  aria-expanded={!historyHidden}
+                  aria-controls="chat-history-panel"
+                  onClick={toggleHistory}
+                  className="hidden min-h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs font-semibold text-[color:var(--m-text)] transition hover:bg-[color:var(--m-track)] lg:flex"
+                >
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <path d="M9 4v16" />
+                    <path d={historyHidden ? "m14 9 3 3-3 3" : "m17 9-3 3 3 3"} />
+                  </svg>
+                  {historyHidden ? "Show chats" : "Hide chats"}
+                </button>
+              )}
+              {view === "chat" && (
                 <button onClick={() => setHistSheet(true)} aria-haspopup="dialog" className="min-h-8 whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)] lg:hidden">
                   History
                 </button>
               )}
               {view === "chat" && msgs.length > 0 && (
-                <button onClick={newChat} className="min-h-8 lg:hidden whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]">
+                <button onClick={newChat} className={`min-h-8 ${historyHidden ? "" : "lg:hidden"} whitespace-nowrap rounded-lg border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]`}>
                   New chat
                 </button>
               )}
@@ -3078,7 +3106,7 @@ export default function Page() {
 
         <div className="flex min-h-0 flex-1">
         {view === "chat" && (
-          <aside aria-label="Chat history" className="hidden w-[272px] shrink-0 flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] lg:flex print:hidden">
+          <aside id="chat-history-panel" aria-label="Chat history" className={`hidden w-[272px] shrink-0 flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] ${historyHidden ? "" : "lg:flex"} print:hidden`}>
             <ChatHistory chats={chats} activeId={activeId} headingId="hist-col" onOpen={openById} onDelete={deleteChat} onNew={newChat} />
           </aside>
         )}
