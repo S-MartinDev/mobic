@@ -102,6 +102,7 @@ export default function ProgressView({
   const rule = "border-[color:var(--m-border)]";
   const total = evidence.length;
   const touched = strengths.filter((s) => s.n > 0).length;
+  const selfN = evidence.filter((e) => e.src === "selfmark").length;
   const focus = ranked.filter((s) => s.state !== "strong" || s.due).slice(0, 3);
   const [filter, setFilter] = useState<"all" | State | "due">("all");
   const [target, setTarget] = useState<string | null>(null);
@@ -128,14 +129,14 @@ export default function ProgressView({
       <div className="space-y-8 xl:col-span-2">
       <header>
         <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Progress</h1>
-        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Where you are strong, where to work next, and what to do about it. It updates every time you practise.</p>
+        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]"><span className="sm:hidden">Where you are strong and what to work on next.</span><span className="max-sm:hidden">Where you are strong, where to work next, and what to do about it. It updates every time you practise.</span></p>
         {actions.onHistory && (
           <button onClick={actions.onHistory} className="mt-2 min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
             View paper history
           </button>
         )}
       </header>
-      <div className="mt-8">
+      <div className="mt-5 sm:mt-8">
           <StyledProgressTop colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade as never} target={target} results={total} touched={touched} total={strengths.length} pct={avg} />
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
             <WeekStrip week={week} />
@@ -236,7 +237,17 @@ export default function ProgressView({
             ))}
           </div>
         </div>
-        <div role="group" aria-label="Show topics" className="mb-2 flex flex-wrap gap-1.5">
+        <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-[color:var(--m-muted)] sm:hidden">
+          Show
+          <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} className="min-h-11 min-w-0 flex-1 rounded-lg border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-2 font-medium text-[color:var(--m-text)]">
+            {([["all", "All topics"], ["needs", "Needs work"], ["getting", "Getting there"], ["strong", "Strong"], ["due", "Worth a refresh"], ["none", "Not started"]] as [typeof filter, string][]).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div role="group" aria-label="Show topics" className="mb-2 hidden flex-wrap gap-1.5 sm:flex">
           {([["all", "All"], ["needs", "Needs work"], ["getting", "Getting there"], ["strong", "Strong"], ["due", "Worth a refresh"], ["none", "Not started"]] as [typeof filter, string][]).map(([k, label]) => (
             <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`min-h-9 rounded-full px-3.5 text-xs font-semibold ${filter === k ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}>
               {label}
@@ -288,7 +299,8 @@ export default function ProgressView({
           </div>
         )}
         <p className="mt-3 text-xs text-[color:var(--m-muted)]">
-          A topic needs 3 results before it gets a label. Papers and tutor marking count most; quick games count less. Everything is stored on this device only.
+          A topic needs 3 results before it gets a label. Practice and paper answers count most; quick games count less.
+          {selfN > 0 ? ` ${selfN} of your ${total} results ${selfN === 1 ? "was" : "were"} marked by you, so they are only as accurate as your marking.` : ""} Everything is stored on this device only.
         </p>
         {total > 0 &&
           (confirmClear ? (

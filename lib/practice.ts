@@ -10,7 +10,12 @@ export const lengthOf = (marks: number): Length => (marks <= 3 ? "short" : marks
 export interface Attempt {
   answer: string;
   got?: number;
+  /** Who marked it: "self" is the student with the tick boxes, "tutor" is the AI. */
   by?: "tutor" | "self";
+  /** Which mark-scheme points the student ticked (indexes), so the boxes come back as they left them. */
+  ticks?: number[];
+  /** The student's own mark when the AI was asked for a second opinion afterwards. */
+  selfGot?: number;
   feedback?: string;
   improve?: string;
   points?: { awarded: boolean; comment: string }[];

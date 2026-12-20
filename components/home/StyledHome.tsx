@@ -115,7 +115,8 @@ export default function StyledHome({
   lastChat: { title: string } | null;
   onAsk: () => void;
   onOpenChat: () => void;
-  onOpenTopic: (id: string) => void;
+  /** Open a topic. Say which course it belongs to when it is not the active one: topic ids repeat across subjects. */
+  onOpenTopic: (id: string, subject?: Subject) => void;
   onPractise: (s: Subject) => void;
   onManageCourses: () => void;
   onGo: (v: "exam" | "games" | "notes" | "practice" | "progress" | "flashcards") => void;
@@ -171,7 +172,7 @@ export default function StyledHome({
             const s = summaries.find((x) => x.subject === c.id);
             const coverage = Math.round((s?.coverage ?? 0) * 100);
             const big = s?.grade ? s.grade.replace(" to ", "–") : c.papers.n ? c.papers.grade : null;
-            const go = () => (s?.next ? onOpenTopic(s.next.id) : onPractise(c.id));
+            const go = () => (s?.next ? onOpenTopic(s.next.id, c.id) : onPractise(c.id));
             return (
               <li key={c.id}>
                 <button onClick={go} className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl px-2 py-4 text-left hover:bg-[color:var(--m-surface)] sm:grid-cols-[auto_minmax(0,1fr)_7rem_minmax(0,1.2fr)_auto] sm:gap-x-6">

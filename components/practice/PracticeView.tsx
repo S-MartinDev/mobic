@@ -129,14 +129,8 @@ export default function PracticeView({
     return { n: qs.length, done, got, max };
   };
 
-  const setup = (
-    <section aria-labelledby="pr-setup" className="space-y-5">
-      <h2 id="pr-setup" className="text-xl font-bold text-[color:var(--m-heading)]">
-        Build a test
-      </h2>
-      <p className="text-[15px] text-[color:var(--m-muted)]">
-        {picked.length ? `${picked.length} ${picked.length === 1 ? "topic" : "topics"} chosen.` : "Choose topics from the list, or leave it empty for the whole course."} {available} questions match.
-      </p>
+  const options = (
+    <>
       <fieldset>
         <legend className="text-sm font-semibold text-[color:var(--m-muted)]">Question length</legend>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -164,6 +158,18 @@ export default function PracticeView({
           Saved questions only ({saved.length})
         </label>
       </div>
+    </>
+  );
+
+  const setup = (
+    <section aria-labelledby="pr-setup" className="space-y-5 max-sm:hidden">
+      <h2 id="pr-setup" className="text-xl font-bold text-[color:var(--m-heading)]">
+        Build a test
+      </h2>
+      <p className="text-[15px] text-[color:var(--m-muted)]">
+        {picked.length ? `${picked.length} ${picked.length === 1 ? "topic" : "topics"} chosen.` : "Choose topics from the list, or leave it empty for the whole course."} {available} questions match.
+      </p>
+      <div className="space-y-5 max-sm:hidden">{options}</div>
       <div className="flex flex-wrap items-center gap-3">
         <button onClick={() => start(names, { lengths, savedOnly })} disabled={available === 0} className="btn-chunk disabled:opacity-40">
           Start test
@@ -229,12 +235,44 @@ export default function PracticeView({
     <PracticeShell>
       <div className={wide ? "grid grid-cols-[21rem_minmax(0,1fr)] gap-x-10" : "space-y-8"}>
         <div className={wide ? "max-h-[calc(100dvh-14rem)] self-start overflow-y-auto pr-2" : ""}>
+          {/* Phone: the test options sit above the topic list, and Start is pinned to the bottom of the screen, so choosing topics never means scrolling to the end. */}
+          <details className="mb-4 rounded-2xl bg-[color:var(--m-surface)] px-4 sm:hidden">
+            <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-[color:var(--m-heading)]">
+              <span>Test options</span>
+              <span className="text-xs font-normal text-[color:var(--m-muted)]">
+                {count} questions · {lengths.length ? lengths.map((l) => LENGTH_LABEL[l]).join(", ") : "all lengths"}
+              </span>
+            </summary>
+            <div className="space-y-5 pb-4 pt-1">{options}</div>
+          </details>
           <h2 className="mb-2 text-sm font-semibold text-[color:var(--m-muted)]">Topics</h2>
           <TopicTree units={units} mode="multi" selected={picked} onToggle={toggle} counts={counts} countLabel="questions" heading="Choose topics to practise" />
         </div>
         <div className="space-y-8">
           {setup}
           {list}
+        </div>
+      </div>
+
+      <div className="sticky -bottom-6 z-10 -mx-4 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-4 pb-3 pt-3 sm:hidden">
+        {say && (
+          <p role="status" className="mb-2 text-[13px] text-[color:var(--m-error-text)]">
+            {say}
+          </p>
+        )}
+        <div className="flex items-center gap-3">
+          <p aria-live="polite" className="min-w-0 flex-1 text-[13px] leading-snug text-[color:var(--m-muted)]">
+            <strong className="block text-sm text-[color:var(--m-heading)]">{picked.length ? `${picked.length} ${picked.length === 1 ? "topic" : "topics"} chosen` : "Whole course"}</strong>
+            {available} questions match
+          </p>
+          {picked.length > 0 && (
+            <button onClick={() => setPicked([])} className="min-h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-[color:var(--m-muted)]">
+              Clear
+            </button>
+          )}
+          <button onClick={() => start(names, { lengths, savedOnly })} disabled={available === 0} className="btn-chunk !min-h-11 shrink-0 !px-5 !py-2 !text-sm disabled:opacity-40">
+            Start test
+          </button>
         </div>
       </div>
     </PracticeShell>

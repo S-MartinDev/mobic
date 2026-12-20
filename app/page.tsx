@@ -600,7 +600,7 @@ function Dashboard({
   name, greeting, stats, courses, streak, papersDone, lastChat, onAsk, onPractise, onOpenChat, onGo, onManageCourses, focus, onOpenTopic, askSlot,
 }: {
   focus: { id: string; name: string; why: string } | null;
-  onOpenTopic: (id: string) => void;
+  onOpenTopic: (id: string, subject?: Subject) => void;
   askSlot?: ReactNode;
   name: string;
   greeting: string;
@@ -3006,7 +3006,7 @@ export default function Page() {
       {sidebar}
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
 
-      <main id="main" tabIndex={-1} inert={covered} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
+      <main id="main" tabIndex={-1} inert={covered || nav} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
         <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 md:px-8 xl:px-10 print:hidden">
           <div className="m-page flex h-14 items-center gap-2 sm:gap-3">
             <CourseSwitcher courses={courses} subject={subject} year={year} onPick={pick} onManage={() => setCoursesOpen(true)} />
@@ -3119,7 +3119,11 @@ export default function Page() {
                   onOpenChat={openChat}
                   onGo={goView}
                   focus={focus}
-                  onOpenTopic={(id) => openTopic(id, "progress")}
+                  onOpenTopic={(id, sj) => {
+                    // a course row that is not the active one: switch to it first, or its topic id points at the wrong subject
+                    if (sj && sj !== subject) pick(sj);
+                    openTopic(id, "progress");
+                  }}
                   askSlot={askSection}
                 />
               </div>
