@@ -1,6 +1,6 @@
 # New subjects: what a teacher must check before students use them
 
-Added: **Physics (AQA 7408)**, **Further Maths (Edexcel 9FM0)**, **Computer Science (OCR H446)**, **Economics A (Edexcel 9EC0)**.
+Added: **Physics (AQA 7408)**, **Further Maths (Edexcel 9FM0)**, **Computer Science (OCR H446)**, **Economics (AQA 7136)**.
 
 All content below was drafted from the published specifications, not copied from past papers or official mark schemes, and is
 marked `DRAFT, REVIEW BEFORE RELEASE` in its source file. Every numerical answer was recomputed by script and every code

@@ -137,7 +137,7 @@ const MAX_PAPERS = 500;
 const SUBJECTS: { id: Subject; label: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, label: s.name }));
 /** The names Flashcards uses for each course. */
 const FLASHCARD_SUBJECT: Record<Subject, "Biology" | "Chemistry" | "Mathematics" | "Physics" | "Further Maths" | "Computer Science" | "Economics"> = {
-  "aqa-biology": "Biology", "aqa-chemistry": "Chemistry", "edexcel-maths": "Mathematics", "aqa-physics": "Physics", "edexcel-further-maths": "Further Maths", "ocr-computer-science": "Computer Science", "edexcel-economics": "Economics",
+  "aqa-biology": "Biology", "aqa-chemistry": "Chemistry", "edexcel-maths": "Mathematics", "aqa-physics": "Physics", "edexcel-further-maths": "Further Maths", "ocr-computer-science": "Computer Science", "aqa-economics": "Economics",
 };
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, name: s.name, code: s.code }));
 const SUBJECT_THEME = Object.fromEntries(SUBJECT_LIST.map((s) => [s.id, { ring: s.colour }])) as Record<Subject, { ring: string }>;
@@ -256,10 +256,19 @@ const titleFrom = (msgs: UIMsg[]) => {
   return t.length > 60 ? t.slice(0, 57) + "..." : t || "New chat";
 };
 const stripImages = (msgs: UIMsg[]): UIMsg[] => msgs.map((m) => (m.images ? { ...m, images: undefined } : m));
+// Keep retired courses on the device, separate from the active course's history.
+function saveHistory(key: string, current: unknown[]) {
+  const previous = JSON.parse(localStorage.getItem(key) ?? "[]");
+  const retired = Array.isArray(previous)
+    ? previous.filter(x => typeof x?.subject === "string" && x.subject.endsWith("-economics") && x.subject !== "aqa-economics")
+    : [];
+  localStorage.setItem(key, JSON.stringify([...current, ...retired]));
+}
+
 const persistChats = (list: SavedChat[]) => {
   for (const n of [MAX_CHATS, 20, 8, 3]) {
     try {
-      localStorage.setItem(CHATS_KEY, JSON.stringify(list.slice(0, n)));
+      saveHistory(CHATS_KEY, list.slice(0, n));
       return;
     } catch {}
   }
@@ -1802,7 +1811,8 @@ function ExamView({
         body: JSON.stringify({
           messages: msgs.map(({ role, content }) => ({ role, content })),
           subject,
-          marks: Math.min(20, q.marks),
+          year,
+          marks: q.marks,
           images: [],
         }),
       });
@@ -2331,10 +2341,12 @@ export default function Page() {
   const [focus, setFocus] = useState<{ id: string; name: string; why: string } | null>(null);
   const year: Year = courses.find((c) => c.subject === subject)?.year ?? 13;
   const [view, setView] = useState<View>("home");
-  const [marks, setMarks] = useState(0);
+  const [selectedMarks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
   const [shuffle, setShuffle] = useState(0);
   const [appearance, setAppearance] = useState<Appearance>(DEFAULT_APPEARANCE);
+  const markOptions = subject === "aqa-economics" ? (year === 12 ? [0, 1, 3, 4, 10, 25] : [0, 1, 2, 4, 9, 10, 15, 25]) : [0, 1, 2, 3, 4, 5, 6];
+  const marks = markOptions.includes(selectedMarks) ? selectedMarks : 0;
   const [sys, setSys] = useState({ dark: false, moreContrast: false, reduceMotion: false });
   const resolved: ResolvedTheme = resolveTheme(appearance.theme, sys.dark, sys.moreContrast);
   const reduceMotion = appearance.motion === "reduce" || (appearance.motion === "system" && sys.reduceMotion);
@@ -2477,7 +2489,7 @@ export default function Page() {
       if (Array.isArray(c))
         setChats(
           c
-            .filter((x) => x && typeof x.id === "string" && Array.isArray(x.messages))
+            .filter((x) => x && SUBJECTS.some(s => s.id === x.subject) && typeof x.id === "string" && Array.isArray(x.messages))
             .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)),
         );
     } catch {}
@@ -2490,7 +2502,7 @@ export default function Page() {
         savedSubject = s.subject;
         savedYear = s.year;
         legacyTheme = s.theme;
-        if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 20) setMarks(s.marks);
+        if (typeof s.marks === "number" && s.marks >= 0 && s.marks <= 25) setMarks(s.marks);
       }
     } catch {}
     // Courses: the subjects this student studies and their year in each. Students who used the app before this existed
@@ -2530,7 +2542,7 @@ export default function Page() {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(PAPERS_KEY, JSON.stringify(papers.slice(0, MAX_PAPERS)));
+      saveHistory(PAPERS_KEY, papers.slice(0, MAX_PAPERS));
     } catch {}
   }, [papers, ready]);
   useEffect(() => {
@@ -2565,8 +2577,12 @@ export default function Page() {
   }, []);
   // Sampled after mount only, so server and client render the same HTML (no hydration mismatch).
   useEffect(() => {
-    if (ready) setStarters((prev) => samplePrompts(starterPrompts(subject), prev));
-  }, [subject, shuffle, ready]);
+    if (!ready) return;
+    const prompts = subject === "aqa-economics" && year === 12
+      ? starterPrompts(subject).filter(p => !/15 mark|comparative advantage|minimum wage|competition policy|perfect competition/i.test(p))
+      : starterPrompts(subject);
+    setStarters((prev) => samplePrompts(prompts, prev));
+  }, [subject, year, shuffle, ready]);
   // Escape closes the mobile menu.
   useEffect(() => {
     if (!nav) return;
@@ -2817,6 +2833,7 @@ export default function Page() {
         body: JSON.stringify({
           messages: payload,
           subject: subj,
+          year,
           marks,
           images: im.map(toInline).filter(Boolean),
         }),
@@ -3257,7 +3274,7 @@ export default function Page() {
                   onChange={(e) => setMarks(Number(e.target.value))}
                   className="min-h-9 rounded-full border-0 bg-[color:var(--m-track)] px-3 text-xs font-medium text-[color:var(--m-heading)]"
                 >
-                  {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                  {markOptions.map((n) => (
                     <option key={n} value={n}>
                       {n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}
                     </option>
@@ -3266,7 +3283,7 @@ export default function Page() {
               </label>
               <div role="group" aria-labelledby="marks-l" className="hidden flex-wrap items-center gap-1.5 sm:flex">
                 <span id="marks-l" className="mr-1 shrink-0 text-[13px] font-semibold text-[color:var(--m-muted)]">Marks</span>
-                {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                {markOptions.map((n) => (
                   <button
                     key={n}
                     onClick={() => setMarks(n)}

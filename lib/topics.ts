@@ -9,12 +9,13 @@ import maths from "@/content/topics/edexcel-maths.json";
 import phys from "@/content/topics/aqa-physics.json";
 import fm from "@/content/topics/edexcel-further-maths.json";
 import cs from "@/content/topics/ocr-computer-science.json";
-import econ from "@/content/topics/edexcel-economics.json";
+import econ from "@/content/topics/aqa-economics.json";
 
 export interface Topic {
   id: string;
   /** The specification number, e.g. "3.1.2" (Edexcel Maths and Further Maths use "Pure 2.3", "Core 4.1"). */
   code: string;
+  asName?: string;
   /** Code and title together. Matches the `topic` on exam questions. */
   name: string;
   /** The group it sits in, e.g. "3.1 Biological molecules". */
@@ -34,7 +35,7 @@ const ALL: Record<Subject, Topic[]> = {
   "aqa-physics": phys as Topic[],
   "edexcel-further-maths": fm as Topic[],
   "ocr-computer-science": cs as Topic[],
-  "edexcel-economics": econ as Topic[],
+  "aqa-economics": econ as Topic[],
 };
 
 /** Topics a student of this year has met (Year 13 students have met them all). */
@@ -70,13 +71,13 @@ export function resolveTopic(subject: Subject, hint: string | null | undefined, 
   const list = ALL[subject];
   const h = norm(hint ?? "");
   if (hint) {
-    const exact = list.find((x) => x.id === hint || norm(x.name) === h);
+    const exact = list.find((x) => x.id === hint || norm(x.name) === h || (x.asName && norm(x.asName) === h));
     if (exact) return exact.id;
   }
   let pool: Topic[] = [];
   if (hint) {
     // a specification number, e.g. "3.4.2 DNA and protein synthesis" or just "3.4"
-    const num = /\b((?:Pure|Stats|Mech|Core|FP|Dec)\d*\s+\d+(?:\.\d+)?|\d+(?:\.\d+){1,2})(?![\d.]*\d)/.exec(hint)?.[1]?.trim();
+    const num = /\b((?:Pure|Stats|Mech|Core|FP|Dec)\d*\s+\d+(?:\.\d+)?|\d+(?:\.\d+){1,3})(?![\d.]*\d)/.exec(hint)?.[1]?.trim();
     if (num) {
       const exactCode = list.find((x) => x.code.toLowerCase() === num.toLowerCase());
       if (exactCode) return exactCode.id;

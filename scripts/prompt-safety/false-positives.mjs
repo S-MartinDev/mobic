@@ -2,7 +2,7 @@ import fs from 'node:fs';
 const R=process.cwd();
 const src=fs.readFileSync(R+'/app/api/chat/route.ts','utf8');
 const re={};for(const m of src.matchAll(/const (OFFSPEC_[A-Z]+) =\s*\n?\s*(\/(?:\\.|[^\/\n])+\/[a-z]*);/g))re[m[1]]=eval(m[2]);
-const kindOf={'aqa-biology':'OFFSPEC_BIOLOGY','aqa-chemistry':'OFFSPEC_CHEMISTRY','edexcel-maths':'OFFSPEC_MATHS','aqa-physics':'OFFSPEC_PHYSICS','edexcel-further-maths':'OFFSPEC_FURTHERMATHS','ocr-computer-science':'OFFSPEC_COMPSCI','edexcel-economics':'OFFSPEC_ECONOMICS'};
+const kindOf={'aqa-biology':'OFFSPEC_BIOLOGY','aqa-chemistry':'OFFSPEC_CHEMISTRY','edexcel-maths':'OFFSPEC_MATHS','aqa-physics':'OFFSPEC_PHYSICS','edexcel-further-maths':'OFFSPEC_FURTHERMATHS','ocr-computer-science':'OFFSPEC_COMPSCI','aqa-economics':'OFFSPEC_ECONOMICS'};
 const subs=JSON.parse(fs.readFileSync(R+'/content/subjects.json','utf8'));
 const readJ=p=>{try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch{return null}};
 const strs=(o,out=[])=>{if(typeof o==='string')out.push(o);else if(Array.isArray(o))o.forEach(x=>strs(x,out));else if(o&&typeof o==='object')Object.values(o).forEach(x=>strs(x,out));return out};
