@@ -1,5 +1,6 @@
 "use client";
 
+import LegalLinks from "@/components/LegalLinks";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Subject } from "@/types/mobic";
 import { yearLabel, type Course, type CourseYear } from "@/lib/courses";
@@ -119,6 +120,7 @@ export default function Onboarding({
                   placeholder="Your first name"
                   className="mt-6 block h-14 w-full max-w-lg rounded-2xl border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-4 text-lg text-[color:var(--m-heading)] outline-none transition placeholder:text-[color:var(--m-faint)] focus:border-primary sm:mt-8 sm:h-16 sm:px-5 sm:text-xl"
                 />
+                <div className="mt-3"><LegalLinks /></div>
               </div>
               <div className={bar}>
                 <button type="submit" className={primary} disabled={!cleaned}>
