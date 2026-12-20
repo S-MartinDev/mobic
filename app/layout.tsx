@@ -97,6 +97,8 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  // the page draws under the status bar and the browser toolbar; the app pads itself with the safe-area values (see globals.css)
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

@@ -1282,14 +1282,14 @@ function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 pb-[max(1rem,calc(var(--sab)/var(--zoom)))] pt-[max(1rem,calc(var(--sat)/var(--zoom)))] print:hidden"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3.5">
           <h2 id="settings-title" className="text-base font-semibold text-[color:var(--m-heading)]">
@@ -1433,14 +1433,14 @@ function HistoryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 pb-[max(1rem,calc(var(--sab)/var(--zoom)))] pt-[max(1rem,calc(var(--sat)/var(--zoom)))] print:hidden"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="history-title"
-        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3.5">
           <h2 id="history-title" className="text-base font-semibold text-[color:var(--m-heading)]">
@@ -2963,7 +2963,7 @@ export default function Page() {
   const sidebar = (
     <aside
       inert={covered}
-      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 print:hidden ${
+      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col pt-[var(--sat)] pb-[var(--sab)] pl-[var(--sal)] border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 print:hidden ${
         nav ? "translate-x-0" : "-translate-x-full"
       }`}
     >
@@ -3026,7 +3026,7 @@ export default function Page() {
       data-theme={resolved}
       data-cb={appearance.colourSafe ? "on" : "off"}
       data-narrow={narrow ? "true" : "false"}
-      style={{ ...(buildVars(appearance, resolved) as CSSProperties), zoom, ...(kbd ? { position: "fixed", left: 0, right: 0, top: `calc(var(--vv-top) / ${zoom})`, height: `calc(var(--vv-h) / ${zoom})` } : { height: `calc(100dvh / ${zoom})` }) }}
+      style={{ ...(buildVars(appearance, resolved) as CSSProperties), ["--zoom" as string]: zoom, zoom, paddingTop: `calc(var(--sat) / ${zoom})`, paddingLeft: `calc(var(--sal) / ${zoom})`, paddingRight: `calc(var(--sar) / ${zoom})`, ...(kbd ? { position: "fixed", left: 0, right: 0, top: `calc(var(--vv-top) / ${zoom})`, height: `calc(var(--vv-h) / ${zoom})` } : { height: `calc(100dvh / ${zoom})` }) }}
       className="flex bg-[color:var(--m-canvas)] text-[color:var(--m-text)]"
     >
       <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
@@ -3345,7 +3345,7 @@ export default function Page() {
         )}
         </div>
         </div>
-      <nav aria-label="Quick navigation" inert={covered} className={`${kbd ? "!hidden" : ""} grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden`}>
+      <nav aria-label="Quick navigation" inert={covered} className={`${kbd ? "!hidden" : ""} grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] md:hidden print:hidden`}>
         {([
           ["home", "Home", <HomeIcon key="h" size={20} />],
           ["chat", "Chat", <ChatIcon key="c" size={20} />],
@@ -3367,7 +3367,7 @@ export default function Page() {
       </nav>
       </main>
       {view === "blitz" && (
-        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] text-slate-100">
+        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] pt-[var(--sat)] text-slate-100">
           <BlitzGame
             initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}
@@ -3376,7 +3376,7 @@ export default function Page() {
         </div>
       )}
       {view === "chess" && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
+        <div className="fixed inset-0 z-50 overflow-hidden bg-[color:var(--m-canvas)] pt-[var(--sat)] text-[color:var(--m-text)]">
           <ChessRevisionGame
             initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}
@@ -3464,7 +3464,7 @@ export default function Page() {
       {histSheet && (
         <div className="fixed inset-0 z-50 lg:hidden print:hidden">
           <div className="absolute inset-0 bg-black/55" onClick={() => setHistSheet(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="hist-sheet" className="absolute inset-x-0 bottom-0 top-16 flex flex-col rounded-t-2xl border-t border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] pb-[env(safe-area-inset-bottom)] shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="hist-sheet" className="absolute inset-x-0 bottom-0 top-[max(4rem,calc(var(--sat)+1rem))] flex flex-col rounded-t-2xl border-t border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] shadow-2xl">
             <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[color:var(--m-border)]" />
             <ChatHistory chats={chats} activeId={activeId} headingId="hist-sheet" sheet onClose={() => setHistSheet(false)} onOpen={openById} onDelete={deleteChat} onNew={() => { newChat(); setHistSheet(false); }} />
           </div>

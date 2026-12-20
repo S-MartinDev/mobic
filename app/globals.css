@@ -34,6 +34,8 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
 @media (prefers-reduced-motion: reduce) { .tick-draw { animation: none; } }
 /* Focus ring (WCAG 2.4.7 / 1.4.11): dark-blue on light surfaces (8:1), yellow on dark ones (13:1).
    !important so it also beats the inline `outline: none` used by a few form fields. */
+:root { --zoom: 1; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+
 :focus-visible:not([tabindex="-1"]) { outline: 3px solid #1E40AF !important; outline-offset: 2px !important; box-shadow: 0 0 0 2px #fff; }
 [data-theme="dark"] :focus-visible:not([tabindex="-1"]),
 [data-theme="contrast"] :focus-visible:not([tabindex="-1"]),

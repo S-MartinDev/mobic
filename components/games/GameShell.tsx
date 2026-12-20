@@ -68,7 +68,7 @@ export default function GameShell({
   }, [onClose]);
   return (
     <div role="region" aria-label={title} className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
-      <div className="m-game mx-auto max-w-3xl px-4 pb-10 pt-5">
+      <div className="m-game mx-auto max-w-3xl px-4 pb-[max(2.5rem,var(--sab))] pt-[max(1.25rem,var(--sat))]">
         <div className="flex items-center justify-between gap-3">
           <button onClick={onClose} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
             &larr; {backLabel}
