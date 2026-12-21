@@ -26,6 +26,11 @@ export function Ring({ s, size = 22 }: { s: { state: State; pct: number | null; 
   );
 }
 
+/** With a checkbox beside it, a ring would be a second circle to decode: show the topic's state as a small dot instead. */
+function Dot({ s }: { s: { state: State } }) {
+  return <span aria-hidden className="mx-1 size-2 shrink-0 rounded-full" style={{ background: s.state === "none" ? "transparent" : RING[s.state] }} />;
+}
+
 /**
  * The course's units and topics as one list with progress rings. Used by Notes and Practice.
  * mode "single": pick one topic. mode "multi": tick several (and whole units).
@@ -93,7 +98,7 @@ export default function TopicTree({
                 />
               )}
               <button onClick={toggleUnit} aria-expanded={open} className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-2 text-left transition-colors hover:bg-[color:var(--m-track)]">
-                <Ring s={u} size={26} />
+                {mode === "multi" ? <Dot s={u} /> : <Ring s={u} size={26} />}
                 <span className="min-w-0 flex-1">
                   <span title={u.unit} className="block font-semibold leading-snug text-[color:var(--m-heading)]">{unitLabel(u.unit)}</span>
                   <span className="block text-xs text-[color:var(--m-muted)]">
@@ -125,7 +130,7 @@ export default function TopicTree({
                           mode === "single" && on ? "bg-primary/10 font-semibold text-[color:var(--m-heading)]" : "text-[color:var(--m-text)] hover:bg-[color:var(--m-surface)]"
                         }`}
                       >
-                        <Ring s={t} />
+                        {mode === "multi" ? <Dot s={t} /> : <Ring s={t} />}
                         <span className="min-w-0 flex-1">{t.topic.name}</span>
                         {c && countLabel === "questions" && c.questions > 0 && <span className="shrink-0 text-xs tabular-nums text-[color:var(--m-muted)]">{c.questions}</span>}
                         {c?.read && (
