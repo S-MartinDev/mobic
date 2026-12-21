@@ -1956,7 +1956,7 @@ const GLOBAL_CSS = `
 .mc-answer:disabled { opacity: 1; }
 .mc-arena { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px; }
 .mc-board-column { width: min(92vw, 440px); max-width: 100%; flex: 0 0 auto; }
-@media (min-width: 900px) { .mc-board-column { width: min(76vh, 640px); } }
+@media (min-width: 900px) { .mc-board-column { width: min(max(300px, calc(100dvh / var(--zoom, 1) - 14rem)), 640px, 54%); } }
 .mc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; cursor: pointer; margin: 0; }
 .mc-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--m-track); }
 .mc-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--m-track); }
@@ -3414,7 +3414,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
         ...gameStyle(boardSubject),
         position: "relative",
         width: "100%",
-        height: "100dvh",
+        height: "100%",
         minWidth: 0,
         overflowY: "auto",
         overflowX: "hidden",

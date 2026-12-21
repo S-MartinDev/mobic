@@ -131,7 +131,7 @@ export default function StyledHome({
   ];
 
   return (
-    <div className="m-dashboard grid min-w-0 grid-cols-1 items-start gap-7 lg:pt-4">
+    <div className="m-dashboard grid min-w-0 grid-cols-1 items-start gap-5 lg:pt-2">
       {/* The streak sits beside the greeting; on a phone it lives in the top bar instead. */}
       <header className="flex items-center justify-between gap-4">
         <Greeting greeting={greeting} name={name} />
@@ -161,7 +161,7 @@ export default function StyledHome({
           </div>
         </section>
       ) : (
-        <button onClick={onAsk} aria-label="Ask a question" className="group flex w-full items-center justify-between gap-4 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-5 py-5 text-left transition-colors hover:border-[color:var(--m-field)]">
+        <button onClick={onAsk} aria-label="Ask a question" className="group flex w-full items-center justify-between gap-4 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-4 text-left transition-colors hover:border-[color:var(--m-field)]">
           <span>
             <span className="block text-base font-medium text-[color:var(--m-heading)]">Ask a question</span>
             <span className="mt-1 block text-sm text-[color:var(--m-muted)]">Explore a topic or get feedback on your answer.</span>
@@ -198,7 +198,7 @@ export default function StyledHome({
             const go = () => (s?.next ? onOpenTopic(s.next.id, c.id) : onPractise(c.id));
             return (
               <li key={c.id}>
-                <button onClick={go} className="m-subject-row group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl px-1 py-4 text-left transition-colors hover:bg-[color:var(--m-surface)] sm:px-2">
+                <button onClick={go} className="m-subject-row group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl px-1 py-3 text-left transition-colors hover:bg-[color:var(--m-surface)] sm:px-2">
                   <span aria-hidden className="size-2 rounded-full" style={{ background: c.colour }} />
                   <span className="min-w-0">
                     <span className="block text-[15px] font-medium leading-tight text-[color:var(--m-heading)]">{c.name}</span>

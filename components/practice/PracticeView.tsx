@@ -160,7 +160,7 @@ export default function PracticeView({
   );
 
   const setup = (
-    <section aria-labelledby="pr-setup" className="space-y-4 rounded-2xl bg-[color:var(--m-surface)] p-5 max-sm:hidden">
+    <section aria-labelledby="pr-setup" className="m-test-options space-y-4 rounded-2xl bg-[color:var(--m-surface)] p-5">
       <h2 id="pr-setup" className="m-section-title">
         Build a test
       </h2>
@@ -229,12 +229,36 @@ export default function PracticeView({
     </section>
   );
 
+  const startBar = (
+    <div className="m-test-compact shrink-0 border-t border-[color:var(--m-divider)] pt-2">
+      {say && (
+        <p role="status" className="mb-2 text-[13px] text-[color:var(--m-error-text)]">
+          {say}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <p aria-live="polite" className="min-w-0 flex-1 text-[13px] leading-snug text-[color:var(--m-muted)]">
+          <strong className="block text-sm text-[color:var(--m-heading)]">{picked.length ? `${picked.length} ${picked.length === 1 ? "topic" : "topics"} chosen` : "Whole course"}</strong>
+          {available} questions match
+        </p>
+        {picked.length > 0 && (
+          <button onClick={() => setPicked([])} className="min-h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-[color:var(--m-muted)]">
+            Clear
+          </button>
+        )}
+        <button onClick={() => start(names, { lengths, savedOnly })} disabled={available === 0} className="btn-chunk !min-h-11 shrink-0 !px-5 !py-2 !text-sm disabled:opacity-40">
+          Start test
+        </button>
+      </div>
+    </div>
+  );
+
   return (
-    <PracticeShell>
+    <PracticeShell startBar={startBar}>
       <div className="m-practice grid min-w-0 grid-cols-1 items-start gap-7">
         <div className="m-practice-topics min-w-0">
           {/* Phone: the test options sit above the topic list, and Start is pinned to the bottom of the screen, so choosing topics never means scrolling to the end. */}
-          <details className="mb-4 rounded-2xl bg-[color:var(--m-surface)] px-4 sm:hidden">
+          <details className="m-test-compact mb-4 rounded-2xl bg-[color:var(--m-surface)] px-4">
             <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-[color:var(--m-heading)]">
               <span>Test options</span>
               <span className="text-xs font-normal text-[color:var(--m-muted)]">
@@ -251,40 +275,21 @@ export default function PracticeView({
           {list}
         </div>
       </div>
-
-      <div className="sticky -bottom-5 z-10 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] py-3 sm:hidden">
-        {say && (
-          <p role="status" className="mb-2 text-[13px] text-[color:var(--m-error-text)]">
-            {say}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <p aria-live="polite" className="min-w-0 flex-1 text-[13px] leading-snug text-[color:var(--m-muted)]">
-            <strong className="block text-sm text-[color:var(--m-heading)]">{picked.length ? `${picked.length} ${picked.length === 1 ? "topic" : "topics"} chosen` : "Whole course"}</strong>
-            {available} questions match
-          </p>
-          {picked.length > 0 && (
-            <button onClick={() => setPicked([])} className="min-h-11 shrink-0 rounded-full px-3 text-sm font-semibold text-[color:var(--m-muted)]">
-              Clear
-            </button>
-          )}
-          <button onClick={() => start(names, { lengths, savedOnly })} disabled={available === 0} className="btn-chunk !min-h-11 shrink-0 !px-5 !py-2 !text-sm disabled:opacity-40">
-            Start test
-          </button>
-        </div>
-      </div>
     </PracticeShell>
   );
 }
 
-function PracticeShell({ children }: { children: React.ReactNode }) {
+function PracticeShell({ children, startBar }: { children: React.ReactNode; startBar?: React.ReactNode }) {
   return (
-    <div className="m-page m-container space-y-6">
-      <header>
-        <h1 className="m-title">Practice</h1>
-        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Choose your topics and answer one exam question at a time. Marks feed into Progress.</p>
-      </header>
-      {children}
+    <div className={`m-page m-container ${startBar ? "flex h-full flex-col" : ""}`}>
+      <div className={`space-y-5 ${startBar ? "m-test-builder min-h-0 flex-1" : ""}`}>
+        <header>
+          <h1 className="m-title">Practice</h1>
+          <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Choose your topics and answer one exam question at a time. Marks feed into Progress.</p>
+        </header>
+        {children}
+      </div>
+      {startBar}
     </div>
   );
 }

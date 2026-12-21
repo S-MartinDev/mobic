@@ -1108,6 +1108,7 @@ function FlipCard({
         style={{
           position: "relative",
           height,
+          maxHeight: "max(200px, 100cqh - 21rem)",
           transformStyle: "preserve-3d",
           transition: "transform 480ms cubic-bezier(.4,.1,.2,1)",
           transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
@@ -1742,8 +1743,8 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
   ──────────────────────────────────────────────────────────────────────── */
 
   const decksView = (
-    <div style={{ maxWidth: embedded ? "none" : 1080, margin: embedded ? 0 : "0 auto", padding: embedded ? "8px 0 60px" : "28px 20px 60px" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
+    <div style={{ maxWidth: embedded ? "none" : 1080, margin: embedded ? 0 : "0 auto", padding: embedded ? 0 : "28px 20px 60px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12, flexWrap: "wrap" }}>
         {!embedded && <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em", color: C.text }}>{subject}</h2>}
         <span style={{ color: C.dim, fontSize: 13.5 }}>
           {counts[subject].decks} deck{counts[subject].decks === 1 ? "" : "s"} · {counts[subject].cards} card{counts[subject].cards === 1 ? "" : "s"}
@@ -1763,9 +1764,9 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
       )}
 
       {hydrated && subjectDecks.length === 0 && (
-        <div style={{ ...panelStyle, textAlign: "center", padding: 40 }}>
+        <div style={{ ...panelStyle, textAlign: "center", padding: "clamp(1rem, 6cqh, 2.5rem) 1rem" }}>
           <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 6 }}>No {subject} decks yet</div>
-          <div style={{ color: C.muted, marginBottom: 18, fontSize: 14 }}>Create a topic deck and add cards manually or with the AI generator.</div>
+          <div style={{ color: C.muted, marginBottom: 16, fontSize: 14 }}>Create a topic deck and add cards manually or with the AI generator.</div>
           <button type="button" className="mfc-btn" style={btn("primary")} onClick={openNewDeck}>
             <Icon name="plus" size={14} />
             New {subject} Deck
@@ -1775,7 +1776,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(360px, 100%), 1fr))", gap: 18 }}>
         {subjectDecks.map((deck) => (
-          <article key={deck.id} style={{ ...panelStyle, border: "1px solid " + C.line }} className="flex min-w-0 flex-col gap-4">
+          <article key={deck.id} style={{ ...panelStyle, border: "1px solid " + C.line }} className="flex min-w-0 flex-col gap-3">
             <div className="flex items-start gap-3">
               <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: SUBJECT_COLOR[subject] }} />
               <div className="min-w-0 flex-1">
@@ -1826,7 +1827,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
   ──────────────────────────────────────────────────────────────────────── */
 
   const editorView = editor ? (
-    <div style={{ maxWidth: embedded ? "none" : 1180, margin: embedded ? 0 : "0 auto", padding: embedded ? "8px 0 70px" : "28px 20px 70px" }}>
+    <div style={{ maxWidth: embedded ? "none" : 1180, margin: embedded ? 0 : "0 auto", padding: embedded ? 0 : "28px 20px 70px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em" }}>{editor.deckId ? "Edit Deck" : "New Deck"}</h2>
         <span style={{ color: C.dim, fontSize: 13.5 }}>Deck Studio</span>
@@ -2140,7 +2141,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
     const card = done ? null : study.queue[study.index];
 
     studyView = (
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: embedded ? "20px 0 70px" : "24px 20px 70px" }}>
+      <div style={{ maxWidth: 980, margin: "0 auto", padding: embedded ? 0 : "24px 20px 70px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
           <button type="button" className="mfc-btn" style={btn("ghost", { padding: "7px 12px" })} onClick={backToDecks}>
             <Icon name="arrowLeft" size={14} />
@@ -2404,7 +2405,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
   ──────────────────────────────────────────────────────────────────────── */
 
   return (
-    <div
+    <div className="mfc-root"
       style={{
         minHeight: embedded ? 0 : "100vh",
         background: embedded ? "transparent" : C.bg,
@@ -2428,13 +2429,14 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
         .mfc-math .katex { font-size: 1.08em; }
         .mfc-math .katex-error { color: inherit !important; }
         .mfc-mathfail { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; opacity: .85; }
+        .mfc-root { container: flashcards / inline-size; }
         .mfc-grid2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
         .mfc-side { display: block; }
         .mfc-compact { display: none; }
-        @media (max-width: 860px) {
+        @container flashcards (max-width: 860px) {
           .mfc-grid2 { grid-template-columns: minmax(0, 1fr); }
         }
-        @media (max-width: 720px) {
+        @container flashcards (max-width: 720px) {
           .mfc-side { display: none; }
           .mfc-compact { display: flex; }
         }
