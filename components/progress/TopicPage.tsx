@@ -139,7 +139,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         <p className="mt-1 text-sm text-[color:var(--m-muted)]">{topic.unit} · {topic.year === 12 ? "Year 12 and Year 13" : "Year 13"}</p>
       </div>
 
-      <section aria-label="Your progress on this topic" className={`flex flex-wrap items-center gap-x-5 gap-y-2 border-t py-3 print:hidden ${rule} ${onlyNarrow}`}>
+      <section aria-label="Your progress on this topic" className={`flex flex-wrap items-center gap-x-5 gap-y-2 border-y py-3 print:hidden ${rule} ${onlyNarrow}`}>
         <p className="text-base">
           <StateText s={s} />
           {s.pct !== null && <span className="ml-2 tabular-nums text-[color:var(--m-muted)]">{s.pct}%</span>}

@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -14,6 +16,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import LegalLinks from "@/components/LegalLinks";
+import { useEffectiveWidth } from "@/components/progress/useWide";
 import ChatHistory from "@/components/ChatHistory";
 import InstallApp, { OfflineNotice } from "@/components/InstallApp";
 import rehypeKatex from "rehype-katex";
@@ -665,14 +668,18 @@ function Waiting() {
 }
 
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
-const Brand = ({ theme }: { theme: ResolvedTheme }) => (
+const Brand = ({ theme, rail = false }: { theme: ResolvedTheme; rail?: boolean }) => (
   <>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src="/logo.png" alt="" className="h-7 w-auto border-0 bg-transparent object-contain" />
-    <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" || theme === "contrast" ? "bg-white/15" : "bg-gray-300"}`} />
-    <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
-      Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
-    </span>
+    {!rail && (
+      <>
+        <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" || theme === "contrast" ? "bg-white/15" : "bg-gray-300"}`} />
+        <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
+          Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
+        </span>
+      </>
+    )}
   </>
 );
 
@@ -1016,6 +1023,12 @@ const FlaskIcon = ({ size = 14 }: { size?: number }) => (
 );
 
 /** Big navigation button used at the top of the sidebar. */
+/** On tablet-width screens the side menu shrinks to a rail of icons. */
+const RailContext = createContext(false);
+const NavHeading = ({ children }: { children: ReactNode }) => {
+  const rail = useContext(RailContext);
+  return rail ? <div aria-hidden className="mx-3 my-3 border-t border-[color:var(--m-divider)]" /> : <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">{children}</div>;
+};
 const NavItem = ({
   active,
   onClick,
@@ -1028,20 +1041,24 @@ const NavItem = ({
   icon: ReactNode;
   children: ReactNode;
   accent?: boolean;
-}) => (
+}) => {
+  const rail = useContext(RailContext);
+  return (
   <button
     onClick={onClick}
     aria-current={active ? "page" : undefined}
-    className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-[14px] transition ${
+    title={rail && typeof children === "string" ? children : undefined}
+    className={`flex w-full cursor-pointer items-center rounded-xl py-2 text-left text-[14px] transition ${rail ? "justify-center px-0" : "gap-3 px-3"} ${
       active
         ? "bg-primary/15 font-semibold text-[color:var(--m-accent-text)] ring-1 ring-primary/30"
         : "font-medium text-[color:var(--m-muted)] hover:bg-primary/10 hover:text-[color:var(--m-text)]"
     }`}
   >
     <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active ? "bg-primary text-white" : "bg-[color:var(--m-box)] text-[color:var(--m-accent-text)]"}`}>{icon}</span>
-    {children}
+    {rail ? <span className="sr-only">{children}</span> : children}
   </button>
-);
+  );
+};
 
 function ContactRow({ label, value, href, external }: Contact) {
   const [copied, setCopied] = useState(false);
@@ -2388,6 +2405,9 @@ export default function Page() {
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [nav, setNav] = useState(false);
+  // tablet width (counting the text-size zoom): the side menu shrinks to a rail of icons
+  const effW = useEffectiveWidth();
+  const rail = effW >= 768 && effW < 1024;
   const [historyHidden, setHistoryHidden] = useState(true);
   const [histSheet, setHistSheet] = useState(false);
   /** True while the on-screen keyboard is up (touch screens). The app then fits the space above the keyboard, so the composer rides on top of it. */
@@ -2979,35 +2999,36 @@ export default function Page() {
   );
 
   const sidebar = (
+    <RailContext.Provider value={rail}>
     <aside
       inert={covered}
-      className={`fixed inset-y-0 left-0 z-40 flex w-[300px] flex-col pt-[var(--sat)] pb-[var(--sab)] pl-[var(--sal)] border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 print:hidden ${
+      className={`fixed inset-y-0 left-0 z-40 flex ${rail ? "w-[76px]" : "w-[300px]"} flex-col pt-[var(--sat)] pb-[var(--sab)] pl-[var(--sal)] border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 print:hidden ${
         nav ? "translate-x-0" : "-translate-x-full"
       }`}
     >
-      <div className="shrink-0 px-5 py-4">
+      <div className={`shrink-0 py-4 ${rail ? "flex justify-center px-2" : "px-5"}`}>
         <button onClick={() => goView("home")} className="group flex cursor-pointer items-center gap-3 text-left" aria-label="Mobic AI home">
-          <Brand theme={resolved} />
+          <Brand theme={resolved} rail={rail} />
         </button>
       </div>
 
       {/* Chat history lives on the Chat screen, so this is just the links. On a very short window they scroll here, under the logo and above Settings. */}
       <div tabIndex={0} role="region" aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <nav aria-label="Main" className="space-y-0.5 px-4 pb-4">
+      <nav aria-label="Main" className={`space-y-0.5 pb-4 ${rail ? "px-2" : "px-4"}`}>
         <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={16} />}>
           Home
         </NavItem>
         <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={16} />}>
           Chat
         </NavItem>
-        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Revise</div>
+        <NavHeading>Revise</NavHeading>
         <NavItem active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={16} />} accent>
           Notes
         </NavItem>
         <NavItem active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={16} />} accent>
           Flashcards
         </NavItem>
-        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Practise</div>
+        <NavHeading>Practise</NavHeading>
         <NavItem active={view === "practice"} onClick={() => goView("practice")} icon={<PracticeIcon size={16} />} accent>
           Practice
         </NavItem>
@@ -3020,7 +3041,7 @@ export default function Page() {
         <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={16} />} accent>
           Required practicals
         </NavItem>
-        <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">Diagnose</div>
+        <NavHeading>Diagnose</NavHeading>
         <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={16} />} accent>
           Progress
         </NavItem>
@@ -3028,13 +3049,14 @@ export default function Page() {
 
       </div>
 
-      <div className="shrink-0 border-t border-[color:var(--m-divider)] px-4 py-2">
+      <div className={`shrink-0 border-t border-[color:var(--m-divider)] py-2 ${rail ? "px-2" : "px-4"}`}>
         <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
-        <div className="px-2"><LegalLinks /></div>
+        <div className={rail ? "[&>div]:flex-col [&>div]:items-center [&>div]:gap-y-0" : "px-2"}><LegalLinks /></div>
       </div>
     </aside>
+    </RailContext.Provider>
   );
 
   return (
