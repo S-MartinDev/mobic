@@ -38,7 +38,6 @@ const Chevron = () => (
 /**
  * First-run setup: a full-page, three-step flow that asks for a name, then the courses (and the year for each),
  * then lets the student choose where to start. It follows the app's theme. The name can be skipped; at least one course is needed.
- * Built for a phone first: the actions sit in a bar fixed to the bottom of the screen, within thumb reach, on every step.
  */
 export default function Onboarding({
   options,
@@ -82,8 +81,7 @@ export default function Onboarding({
   const quiet = "min-h-12 rounded-xl px-4 text-[15px] font-semibold text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-heading)]";
   const h1 = "text-[1.75rem] font-semibold leading-tight text-[color:var(--m-heading)] outline-none sm:text-4xl";
   const lead = "mt-3 max-w-xl text-base leading-relaxed text-[color:var(--m-muted)]";
-  /** Stays at the bottom of the screen on every step, so the action is always in reach. */
-  const bar = "sticky bottom-0 z-10 -mx-5 mt-auto flex items-center gap-2 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-5 pb-[max(0.75rem,var(--sab))] pt-3 sm:-mx-10 sm:mt-6 sm:flex-wrap sm:gap-3 sm:border-0 sm:px-10 sm:pb-4";
+  const bar = (step === 1 ? "" : "sticky bottom-0 z-10 ") + "-mx-5 mt-auto flex items-center gap-2 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-5 pb-[max(0.75rem,var(--sab))] pt-3 sm:-mx-10 sm:mt-6 sm:flex-wrap sm:gap-3 sm:border-0 sm:px-10 sm:pb-4";
 
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[color:var(--m-canvas)] print:hidden" data-onboarding="">
@@ -105,7 +103,6 @@ export default function Onboarding({
           ))}
         </div>
 
-        {/* Step content. The action bar is the last thing in each step so it can stick to the bottom of the screen. */}
         <div className="m-fade flex flex-1 flex-col pt-8 sm:justify-center sm:py-10" key={step}>
           <div className="mb-6 shrink-0 sm:mb-8"><VideoWalkthrough /></div>
           {step === 0 && (
