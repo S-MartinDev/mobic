@@ -97,9 +97,12 @@ export default function LegalLinks({ compact = false }: { compact?: boolean }) {
     <>
       {compact ? (
         <>
-          <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()} className="mx-auto flex min-h-10 min-w-10 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]">
-            <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v18M5 7h14M5 7l-3 8a3.5 3.5 0 0 0 6 0L5 7zm14 0l-3 8a3.5 3.5 0 0 0 6 0l-3-8z" /></svg>
-            Legal
+          {/* Styled exactly like the other rail buttons: the same icon tile, no visible label */}
+          <button type="button" aria-haspopup="dialog" title="Legal" onClick={() => menu.current?.showModal()} className="flex w-full cursor-pointer items-center justify-center rounded-xl py-2 font-medium text-[color:var(--m-muted)] transition hover:bg-primary/10 hover:text-[color:var(--m-text)]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--m-box)] text-[color:var(--m-accent-text)]">
+              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.7-7 9.5-4.1-1.8-7-5.2-7-9.5V6z" /><path d="M9.5 12l2 2 3.5-4" /></svg>
+            </span>
+            <span className="sr-only">Legal</span>
           </button>
           <dialog ref={menu} aria-labelledby={menuId} onKeyDown={e => e.stopPropagation()}
             onClick={e => { if (e.target === e.currentTarget) menu.current?.close(); }}
