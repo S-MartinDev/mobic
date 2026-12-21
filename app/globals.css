@@ -144,3 +144,5 @@ body:has([data-mobic]) { overflow: hidden; }
 .notes-md.notes-md :not(pre) > code { padding: .1em .35em; font-size: .9em; border-radius: 6px; background: var(--m-track); }
 .notes-md.notes-md table { font-size: .95em; }
 .notes-md.notes-md > div:has(> table) { margin: 1.3em 0; }
+.notes-md.notes-md h2 { scroll-margin-top: 1rem; outline: none; }
+.notes-md.notes-md h1 + h2 { margin-top: .6em; }

@@ -18,6 +18,17 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
   const [picked, setPicked] = useState<string | null>(null);
   const written = notes ? strengths.filter((s) => notes[s.topic.id]?.status !== "blank").length : 0;
   const current = picked && strengths.some((s) => s.topic.id === picked) ? picked : (strengths[0]?.topic.id ?? null);
+  const idx = strengths.findIndex((s) => s.topic.id === current);
+  const nextS = idx >= 0 ? strengths[idx + 1] : undefined;
+  const nextTopic = nextS
+    ? {
+        name: nextS.topic.name,
+        go: () => {
+          setPicked(nextS.topic.id);
+          document.querySelector(".m-scroll")?.scrollTo({ top: 0 });
+        },
+      }
+    : undefined;
   const currentUnit = strengths.find((s) => s.topic.id === current)?.unit;
 
   const tree = (
@@ -46,7 +57,7 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
         <div className="grid grid-cols-[21rem_minmax(0,1fr)] gap-x-10">
           <div className="sticky top-2 max-h-[calc((100dvh-2rem)/var(--zoom))] self-start overflow-y-auto pr-2">{tree}</div>
           <div>
-            <TopicPage key={`${subject}-${current}`} embedded subject={subject} year={year} topicId={current} from="notes" onBack={() => {}} actions={actions} onChange={refresh} />
+            <TopicPage key={`${subject}-${current}`} embedded subject={subject} year={year} topicId={current} from="notes" onBack={() => {}} actions={actions} onChange={refresh} next={nextTopic} />
           </div>
         </div>
       ) : (
