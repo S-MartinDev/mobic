@@ -10,6 +10,7 @@ import { getTopic } from "@/lib/topics";
 import type { Subject } from "@/types/mobic";
 import { StateText, StrengthBar, type ProgressActions } from "./ProgressView";
 import { useProgress } from "./useProgress";
+import { useEffectiveWidth } from "./useWide";
 
 const RATINGS: { id: Rating; label: string }[] = [
   { id: "shaky", label: "Shaky" },
@@ -23,6 +24,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
   const topic = getTopic(subject, topicId);
   const s = strengths.find((x) => x.topic.id === topicId);
   const [saidSaved, setSaid] = useState("");
+  const isWide = useEffectiveWidth() >= (embedded ? 1700 : 1280);
   const [outline, setOutline] = useState<{ id: string; text: string }[]>([]);
   const [activeSec, setActiveSec] = useState("");
   const noteBody = notes?.[topicId]?.body ?? "";
@@ -80,14 +82,12 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
 
   // Wide layout: the notes on the left and a column that stays in view on the right. Inside the Notes page (which already has the
   // topic tree beside it) there is only room for that from 1700px; below that a one-line status strip sits above the notes instead.
-  const wideGrid = embedded ? "min-[1700px]:grid-cols-[minmax(0,1fr)_20rem] min-[1700px]:gap-x-10" : "xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12";
-  const span2 = embedded ? "min-[1700px]:col-span-2" : "xl:col-span-2";
-  const onlyNarrow = embedded ? "min-[1700px]:hidden" : "xl:hidden";
-  const onlyWide = embedded ? "max-[1699px]:hidden" : "max-xl:hidden";
-  const mainCol = embedded ? "min-[1700px]:col-start-1 min-[1700px]:row-start-2" : "xl:col-start-1 xl:row-start-2";
-  const sideCol = embedded
-    ? "min-[1700px]:col-start-2 min-[1700px]:row-start-2 min-[1700px]:sticky min-[1700px]:top-2 min-[1700px]:max-h-[calc((100dvh-1.5rem)/var(--zoom))] min-[1700px]:self-start min-[1700px]:overflow-y-auto min-[1700px]:pr-1"
-    : "xl:col-start-2 xl:row-start-2 xl:sticky xl:top-2 xl:max-h-[calc((100dvh-1.5rem)/var(--zoom))] xl:self-start xl:overflow-y-auto xl:pr-1";
+  const wideGrid = isWide ? (embedded ? "grid-cols-[minmax(0,1fr)_20rem] gap-x-10" : "grid-cols-[minmax(0,1fr)_24rem] gap-x-12") : "";
+  const span2 = isWide ? "col-span-2" : "";
+  const onlyNarrow = isWide ? "hidden" : "";
+  const onlyWide = isWide ? "" : "hidden";
+  const mainCol = isWide ? "col-start-1 row-start-2" : "";
+  const sideCol = isWide ? "col-start-2 row-start-2 sticky top-2 max-h-[calc((100dvh-1.5rem)/var(--zoom))] self-start overflow-y-auto pr-1" : "";
 
   const jump = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
