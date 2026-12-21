@@ -3293,6 +3293,7 @@ function StudyApp() {
                   New chat
                 </button>
               )}
+              {view === "home" && <VideoWalkthrough toolbar />}
               {view !== "chat" && <span className="sm:hidden"><Streak n={streak} size={22} /></span>}
             </div>
           </div>
