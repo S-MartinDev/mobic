@@ -690,7 +690,7 @@ function Waiting() {
 const Brand = () => (
   <>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/icons/icon-192.png" alt="" width="38" height="38" className="rounded-xl" />
+    <img src="/icons/mobic-mark.svg" alt="" width="32" height="28" className="shrink-0" />
     <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
       Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
     </span>
