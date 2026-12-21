@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://mobicai.vercel.app",
+    sitemap: "https://mobicai.com/sitemap.xml",
   };
 }

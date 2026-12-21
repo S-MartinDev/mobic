@@ -1,4 +1,5 @@
 "use client";
+import { readRound, saveRound } from "@/lib/roundStorage";
 
 import { useEffect, useRef, useState } from "react";
 import type { MarkResponse, MarkResult, Subject } from "@/types/mobic";
@@ -6,15 +7,20 @@ import { compressImage, MAX_IMAGES } from "@/lib/photos";
 import { needsSupport, supportMessage } from "@/lib/studentSupport";
 import Md from "./games/Md";
 
-export default function PaperAnswer({ id, number, subject, topic, onMark }: {
-  id: string; number: number; subject: Subject; topic: string; onMark: (value: string) => void;
+export default function PaperAnswer({ sheet, id, number, subject, topic, onMark }: {
+  sheet: string; id: string; number: number; subject: Subject; topic: string; onMark: (value: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
+  const key = "answer." + sheet + "." + id;
+  const [local] = useState(() => readRound<{open:boolean; text:string; result?:MarkResult}>(key));
+  const [open, setOpen] = useState(local?.open ?? false);
+  const [text, setText] = useState(local?.text ?? "");
   const [photos, setPhotos] = useState<string[]>([]);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [result, setResult] = useState<MarkResult>();
+  const [result, setResult] = useState<MarkResult>(local?.result);
+  useEffect(() => {
+    if (open || local || text || result) saveRound(key, {open,text: needsSupport(text) ? "" : text,result});
+  }, [open,local,text,result,key]);
   const request = useRef<AbortController | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => () => request.current?.abort(), []);

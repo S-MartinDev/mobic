@@ -1,6 +1,11 @@
 "use client";
+import { readRound, saveRound } from "@/lib/roundStorage";
 
+import { usePathname, useSearchParams } from "next/navigation";
+import { courseId, navigate, pageUrl, parseRoute, updateQuery, type Params, type View } from "@/lib/routes";
+import Leaderboard from "@/components/games/Leaderboard";
 import {
+  Suspense,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -41,7 +46,7 @@ import { computeStrengths, rank, why as whyTopic } from "@/lib/strengths";
 import { readEvidence, readRatings } from "@/lib/evidence";
 import StyledHome, { Streak } from "@/components/home/StyledHome";
 import { useSummaries } from "@/components/home/useSummaries";
-import { isContentGame, type ContentGameId } from "@/lib/games";
+import { isContentGame } from "@/lib/games";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
 import VideoWalkthrough from "@/components/VideoWalkthrough";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
@@ -70,7 +75,7 @@ import {
 
 
 type Year = 12 | 13;
-type View = "home" | "chat" | "exam" | "practice" | "progress" | "notes" | "topic" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
+
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
 type UIMsg = ChatMessage & { images?: string[]; hadImage?: boolean; marks?: number };
 type ReplyData = NonNullable<ChatMessage["data"]>;
@@ -1051,18 +1056,25 @@ const FlaskIcon = ({ size = 14 }: { size?: number }) => (
 
 /** Big navigation button used at the top of the sidebar. */
 const NavItem = ({
+  href,
   active,
   onClick,
   icon,
   children,
 }: {
+  href: string;
   active: boolean;
   onClick: () => void;
   icon: ReactNode;
   children: ReactNode;
 }) => (
-  <button
-    onClick={onClick}
+  <a
+    href={href}
+    onClick={(event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      onClick();
+    }}
     aria-current={active ? "page" : undefined}
     className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[15px] transition-colors ${
       active
@@ -1072,7 +1084,7 @@ const NavItem = ({
   >
     <span className="grid size-5 shrink-0 place-items-center" aria-hidden>{icon}</span>
     {children}
-  </button>
+  </a>
 );
 
 function ContactRow({ label, value, href, external }: Contact) {
@@ -1778,19 +1790,21 @@ function ExamView({
     };
   }, [subject]);
   const subjectName = SUBJECTS.find((s) => s.id === subject)?.label ?? "";
-  const [allTopics, setAllTopics] = useState(true);
+  const [setup] = useState(() => new URLSearchParams(location.search));
+  const initialTopics = (setup.get("topics") || setup.get("topic") || "").split(",").flatMap(id => getTopic(subject,id)?.name ?? []);
+  const [allTopics, setAllTopics] = useState(!initialTopics.length);
   const [topicQuery, setTopicQuery] = useState("");
   const paperStart = useRef<HTMLDivElement>(null);
-  const [sel, setSel] = useState<string[]>([]);
-  const [chemPaper, setChemPaper] = useState<ChemPaper | null>(null); // AQA 7405 paper filter (Chemistry only)
-  const [count, setCount] = useState(8);
+  const [sel, setSel] = useState<string[]>(initialTopics);
+  const [chemPaper, setChemPaper] = useState<ChemPaper | null>(CHEM_PAPERS.find(p => p.endsWith(setup.get("paper") || "-")) ?? null); // AQA 7405 paper filter (Chemistry only)
+  const [count, setCount] = useState(() => Math.min(20,Math.max(1,Math.floor(Number(setup.get("count")) || 8))));
   const [paper, setPaper] = useState<NQ[] | null>(null);
   const [meta, setMeta] = useState<PaperMeta | null>(null);
   const [showModel, setShowModel] = useState<Record<string, boolean>>({});
   const [showMS, setShowMS] = useState<Record<string, boolean>>({});
   const [scores, setScores] = useState<Record<string, string>>({}); // per-question self-marks, by q.key
   const [saved, setSaved] = useState(false);
-  const paperUid = useRef(uid());
+  const paperUid = useRef(setup.get("sheet") || uid());
   const [tutor, setTutor] = useState<Record<string, Tutor>>({}); // cached by bank question id
 
   const isChem = subject === "aqa-chemistry";
@@ -1811,6 +1825,35 @@ function ExamView({
     : allTopics
       ? pool
       : pool.filter((q) => sel.includes(q.topic));
+
+  const topicKeys = (names: string[]) => allTopicsOf(subject).filter(t => names.includes(t.name)).map(t => t.id).join(",");
+  const stateKey = "paper." + subject + "." + paperUid.current;
+  useEffect(() => {
+    if (!bank || !setup.has("questions")) return;
+    const ids = Array.from(new Set(setup.get("questions")!.split(","))).slice(0,20);
+    const questions = ids.flatMap(id => pool.find(q => q.id === id) ?? []);
+    if (!questions.length) return;
+    setPaper(questions);
+    setMeta({subject, year, topics: Array.from(new Set(questions.map(q => q.topic))), paper: activePaper,
+      total: questions.reduce((sum,q) => sum + q.marks,0)});
+    const local = readRound<{showModel: typeof showModel; showMS: typeof showMS; scores: typeof scores; saved: boolean}>(stateKey);
+    if (local) {
+      setShowModel(local.showModel);
+      setShowMS(local.showMS);
+      setScores(local.scores);
+      setSaved(local.saved);
+    }
+    // Restore only when the bank arrives. Later changes belong to the next paper.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bank]);
+  useEffect(() => {
+    if (paper) saveRound(stateKey, {showModel,showMS,scores,saved});
+  }, [paper,stateKey,showModel,showMS,scores,saved]);
+  useEffect(() => {
+    if (location.pathname !== "/papers" && location.pathname !== "/exam") return;
+    updateQuery({topics: topicKeys(sel), topic:null, paper: activePaper?.slice(-1), count},true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel,activePaper,count]);
 
   /** Topics where the student has marked questions, weakest first. Only topics under 70% are suggested. */
   const weak = useMemo(() => {
@@ -1983,6 +2026,8 @@ function ExamView({
     setScores({});
     setSaved(false);
     paperUid.current = uid();
+    updateQuery({subject, year, sheet:paperUid.current, questions:p.map(q => q.id).join(","),
+      topics:topicKeys(onlyList ?? sel), paper:onlyList ? null : activePaper?.slice(-1), count});
   };
 
   const setMark = (key: string, v: string) => {
@@ -2221,7 +2266,7 @@ function ExamView({
                     <Marks n={endMarks} />
                   </div>
 
-                  <PaperAnswer subject={subject} id={q.id} number={i+1} topic={q.topic}
+                  <PaperAnswer sheet={stateKey} subject={subject} id={q.id} number={i+1} topic={q.topic}
                     onMark={value => setMark(q.key, value)} />
                   <div className="mt-3 space-y-3 sm:pl-6">
                     <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
@@ -2384,17 +2429,37 @@ function ExamView({
 }
 
 export default function Page() {
-  const [subject, setSubject] = useState<Subject>("aqa-biology");
+  return <Suspense fallback={<LoadingApp />}><StudyApp /></Suspense>;
+}
+
+function LoadingApp() {
+  return <main role="status" className="grid min-h-dvh place-items-center bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">Opening Mobic…</main>;
+}
+
+function StudyApp() {
+  const path = usePathname();
+  const query = useSearchParams();
+  const route = parseRoute(path, query);
+  const [defaultSubject, setSubject] = useState<Subject>("aqa-biology");
+  const subject = route.subject ?? defaultSubject;
   const [courses, setCourses] = useState<Course[]>([]);
-  const [coursesOpen, setCoursesOpen] = useState(false);
-  const [topicId, setTopicId] = useState<string | null>(null);
-  const [topicFrom, setTopicFrom] = useState<"progress" | "notes">("progress");
-  const [gameTopic, setGameTopic] = useState<string | null>(null); // set when a game was started from a topic page
+  const topicId = route.topic && getTopic(subject, route.topic) ? route.topic : null;
+  const topicFrom = query.get("from") === "notes" ? "notes" : "progress";
+  const gameTopic = isContentGame(route.view) ? topicId : null;
+  const view = route.view === "topic" && !topicId ? topicFrom : route.view;
+  // Back and Forward restore the destination's local game snapshot and controls.
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const changed = () => { setRevision(n => n+1); setNav(false); setHistSheet(false); };
+    window.addEventListener("popstate", changed);
+    return () => window.removeEventListener("popstate", changed);
+  }, []);
+  const screenKey = subject + ":" + revision;
   const [practiceLaunch, setPracticeLaunch] = useState<PracticeLaunch | null>(null); // a topic page asked for a practice test
   const [examStart, setExamStart] = useState<string | null>(null); // topic name to practise when the paper builder opens
   const [focus, setFocus] = useState<{ id: string; name: string; why: string } | null>(null);
-  const year: Year = courses.find((c) => c.subject === subject)?.year ?? 13;
-  const [view, setView] = useState<View>("home");
+  const year: Year = route.year ?? courses.find((c) => c.subject === subject)?.year ?? 13;
+
   const [selectedMarks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
   const [shuffle, setShuffle] = useState(0);
@@ -2417,10 +2482,20 @@ export default function Page() {
   const minEffective = viewW >= 768 ? 768 : viewW >= 640 ? 640 : 320;
   const zoom = Math.max(1, Math.min(TEXT_ZOOM[appearance.textSize], viewW / minEffective));
   const narrow = viewW / zoom < 380;
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState<HistoryFilter | null>(null);
+  const settingsOpen = route.panel === "settings";
+  const coursesOpen = route.panel === "courses";
+  const tourOpen = route.panel === "tour";
+  const historyOpen: HistoryFilter | null = route.panel === "history" ? courseId(query.get("historySubject")) ?? "all" : null;
+  const panel = (next: string | null, extra: Params = {}) => {
+    if (!next && ["/settings","/courses","/tour","/history"].includes(path)) navigate(pageUrl("home",subject,year));
+    else updateQuery({panel:next,historySubject:null,...extra});
+  };
+  const setSettingsOpen = (open: boolean) => panel(open ? "settings" : null);
+  const setCoursesOpen = (open: boolean) => panel(open ? "courses" : null);
+  const setTourOpen = (open: boolean) => panel(open ? "tour" : null);
+  const setHistoryOpen = (filter: HistoryFilter | null) => panel(filter ? "history" : null,{historySubject:filter});
   const [showWelcome, setShowWelcome] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
+
   const [pending, setPending] = useState(0); // photos still being compressed
   const [msgs, setMsgs] = useState<UIMsg[]>([]);
   const [input, setInput] = useState("");
@@ -2509,7 +2584,7 @@ export default function Page() {
   useEffect(() => {
     const h = new Date().getHours();
     setGreeting(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
-    setStudentName(localStorage.getItem("mobic_student_name") ?? "");
+    try { setStudentName(localStorage.getItem(NAME_KEY) ?? ""); } catch {}
   }, [showWelcome]);
   const fileRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<string | null>(null);
@@ -2522,19 +2597,9 @@ export default function Page() {
     setActiveIdState(id);
   };
 
-  // Open the view named in the URL (?view=...) and jump straight into a friend challenge (?mode=friend / ?host=...).
-  useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const v = params.get("view");
-      if (v === "chess" || params.get("mode") === "friend" || params.has("host")) {
-        setView("chess");
-      } else if (v === "flashcards" || v === "practicals" || v === "blitz" || v === "exam") {
-        setView(v);
-      }
-    } catch {}
-  }, []);
-
+  // Keep the actual destination in the address bar throughout onboarding.
+  // It survives refresh and cannot be redirected to another origin.
+  const deepLink = path !== "/" || query.has("view") || query.has("room") || query.has("subject") || query.has("panel") || query.has("host") || query.has("mode");
   // Load everything from localStorage after mount (SSR-safe).
   useEffect(() => {
     try {
@@ -2582,8 +2647,6 @@ export default function Page() {
     // are given a starting list from their saved subject, papers and chats; brand-new students are asked.
     try {
       const valid = SUBJECTS.map((x) => x.id);
-      const query = new URLSearchParams(window.location.search);
-      const friendLink = query.get("mode") === "friend" || query.has("host");
       let list = readCourses(valid);
       if (list === null) {
         const read = (key: string) => {
@@ -2596,20 +2659,15 @@ export default function Page() {
         };
         list = seedFromHistory({ savedSubject, savedYear, papers: read(PAPERS_KEY), chats: read(CHATS_KEY), valid });
       }
-      // friend-challenge links go straight to the chessboard, so they are never held up by a menu
-      if (list.length === 0 && friendLink) list = [{ subject: "aqa-biology", year: 13 }];
       setCourses(list);
       const wanted = valid.includes(savedSubject as Subject) ? (savedSubject as Subject) : undefined;
       if (list.length) setSubject(wanted && list.some((c) => c.subject === wanted) ? wanted : list[0].subject);
     } catch {}
     setAppearance(loadAppearance(legacyTheme));
     setSys(systemPrefs());
-    // first visit only: no name key saved yet (never for friend-challenge links, which go straight to the chessboard)
     try {
-      const query = new URLSearchParams(window.location.search);
-      const friendLink = query.get("mode") === "friend" || query.has("host");
-      setShowWelcome(!friendLink && localStorage.getItem("mobic_student_name") === null);
-    } catch {}
+      setShowWelcome(localStorage.getItem(NAME_KEY) === null);
+    } catch { setShowWelcome(true); }
     setReady(true);
   }, []);
   useEffect(() => {
@@ -2632,8 +2690,8 @@ export default function Page() {
   }, [courses, ready]);
   // A new student chooses their courses straight after the welcome screen.
   useEffect(() => {
-    if (ready && !showWelcome && courses.length === 0) setCoursesOpen(true);
-  }, [ready, showWelcome, courses.length]);
+    if (ready && !showWelcome && !courses.length && view === "home" && !route.panel) setCoursesOpen(true);
+  }, [ready, showWelcome, courses.length, view, route.panel]);
   // Looks and accessibility settings: remembered on this device, mirrored onto <html> for plain CSS and the games.
   useEffect(() => {
     if (ready) saveAppearance(appearance);
@@ -2765,21 +2823,18 @@ export default function Page() {
     setShuffle((n) => n + 1);
   };
 
-  /** Switch between Home, Chat, Papers, Speed Blitz, Revision Chess, Flashcards and Required Practicals. Keeps the current chat. */
-  const goView = (v: View) => {
-    setView(v);
+  const goView = (v: View, extra: Params = {}, target = subject) => {
+    const selectedYear = target === subject ? year : courses.find(c => c.subject === target)?.year ?? 13;
+    navigate(pageUrl(v, target, selectedYear, { chat: v === "chat" ? activeRef.current : null, ...extra }));
     setNav(false);
-    setSettingsOpen(false);
     if (nav) requestAnimationFrame(() => document.getElementById("main")?.focus({ preventScroll: true }));
     if (v === "home" || v === "exam" || v === "practice" || v === "progress" || v === "notes" || v === "topic" || v === "games" || isContentGame(v) || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
       scrollRef.current?.scrollTo({ top: 0 });
   };
 
   /** Open a topic's page (results, next steps, notes, key terms). */
-  const openTopic = (id: string, from: "progress" | "notes") => {
-    setTopicId(id);
-    setTopicFrom(from);
-    goView("topic");
+  const openTopic = (id: string, from: "progress" | "notes", target = subject) => {
+    goView("topic", { topic: id, from }, target);
   };
   /** Do one of the suggested steps for a topic. */
   const runStep = (kind: string, id: string) => {
@@ -2787,14 +2842,12 @@ export default function Page() {
     if (!t) return;
     if (kind === "practise") {
       setPracticeLaunch({ topicIds: [id] });
-      goView("practice");
+      goView("practice", {topic:id});
     } else if (kind === "tutor") {
       goView("chat");
       send(`I want to revise "${t.name}". Teach me the key ideas I need, then ask me one exam-style question on it.`);
     } else if (kind !== "notes") {
-      setTopicId(id);
-      setGameTopic(id);
-      goView(kind as View);
+      goView(kind as View, {topic:id, from:topicFrom});
     }
   };
   const progressActions = {
@@ -2831,17 +2884,24 @@ export default function Page() {
     if (s === subject) return;
     setSubject(s);
     reset();
+    goView(view === "topic" ? topicFrom : view, {}, s);
   };
 
   /** Called by the courses menu. If the active course was removed (or this is the first one added), switch to a course that exists. */
   const changeCourses = (next: Course[]) => {
     setCourses(next);
-    if (next.length && !next.some((c) => c.subject === subject)) pick(next[0].subject);
+    const course = next.find(c => c.subject === subject) ?? next[0];
+    if (!course) return;
+    setSubject(course.subject);
+    if (course.subject !== subject || year !== course.year) {
+      reset();
+      navigate(pageUrl(view === "topic" ? topicFrom : view, course.subject, course.year), true);
+    }
   };
 
   const openChat = (c: SavedChat) => {
     draftRef.current++;
-    setView("chat");
+    goView("chat", {chat:c.id}, c.subject);
     setSubject(c.subject);
     setMsgs(c.messages);
     setInput("");
@@ -2864,7 +2924,7 @@ export default function Page() {
     const wasActive = activeRef.current === id;
     setDeleted({ chat: chats[index], index, wasActive });
     setChats((p) => p.filter((c) => c.id !== id));
-    if (wasActive) reset();
+    if (wasActive) { reset(); updateQuery({chat:null}, true); }
     if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
     undoTimer.current = window.setTimeout(() => setDeleted(null), 6000);
   };
@@ -2899,6 +2959,7 @@ export default function Page() {
     const chatId = activeRef.current ?? uid();
     const subj = subject;
     setActive(chatId);
+    updateQuery({chat: chatId}, true);
     // Keep the old response (and any unsent draft) until its replacement succeeds.
     if (!original) {
       setMsgs(next);
@@ -3058,6 +3119,44 @@ export default function Page() {
   }, [ready, subject, year, view, papers, chats]);
 
 
+  const linkedChat = query.get("chat");
+  const previousSubject = useRef(subject);
+  useEffect(() => {
+    if (!ready || showWelcome) return;
+    if (previousSubject.current !== subject) {
+      previousSubject.current = subject;
+      reset();
+    }
+    if (view !== "chat" || activeRef.current === linkedChat) return;
+    const saved = chats.find(c => c.subject === subject && c.id === linkedChat);
+    reset();
+    if (saved) { setMsgs(saved.messages); setActive(saved.id); }
+    // Only navigate to a conversation on a route change, never overwrite a streaming reply.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, showWelcome, linkedChat, view, subject]);
+  if (!ready) return <LoadingApp />;
+  if (showWelcome) return (
+    <Onboarding
+      options={SUBJECT_CARDS.map(c => ({ id:c.id, name:c.name, code:c.code, colour:SUBJECT_THEME[c.id].ring }) as OnboardingOption)}
+      destination={deepLink ? (route.room || view === "chess" ? "chess" : "study") : undefined}
+      initialCourses={courses.length ? courses : route.subject ? [{subject,year}] : []}
+      onDone={({ name, courses: chosen, start }) => {
+        try { localStorage.setItem(NAME_KEY, name); } catch {}
+        setStudentName(name);
+        setShowWelcome(false);
+        const first = chosen[0];
+        if (first) {
+          setCourses(chosen);
+          writeCourses(chosen);
+          setSubject(first.subject);
+        }
+        if (deepLink) return;
+        if (first && start !== "home") navigate(pageUrl(start, first.subject, first.year), true);
+        if (start === "chat") focusComposer();
+      }}
+    />
+  );
+
   const askSection = (chat: boolean) => (
     <section aria-labelledby={chat ? "ask-h-chat" : "ask-h"}>
       <div className="mb-1 flex items-center justify-between">
@@ -3102,32 +3201,35 @@ export default function Page() {
       {/* Chat history lives on the Chat screen, so this is just the links. On a very short window they scroll here, under the logo and above Settings. */}
       <div tabIndex={0} role="region" aria-label="Menu" className="m-sidebar-menu min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <nav aria-label="Main" className="space-y-0.5 px-2 pb-4 pt-2">
-        <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={19} />}>
+        <NavItem href={pageUrl("home",subject,year)} active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={19} />}>
           Home
         </NavItem>
-        <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={19} />}>
+        <NavItem href={pageUrl("chat",subject,year)} active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={19} />}>
           Chat
         </NavItem>
         <div className="px-3 pb-1 pt-5 text-[13px] font-medium text-[color:var(--m-faint)]">Study</div>
-        <NavItem active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={19} />}>
+        <NavItem href={pageUrl("notes",subject,year)} active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={19} />}>
           Notes
         </NavItem>
-        <NavItem active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={19} />}>
+        <NavItem href={pageUrl("flashcards",subject,year)} active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={19} />}>
           Flashcards
         </NavItem>
-        <NavItem active={view === "practice"} onClick={() => goView("practice")} icon={<PracticeIcon size={19} />}>
+        <NavItem href={pageUrl("practice",subject,year)} active={view === "practice"} onClick={() => goView("practice")} icon={<PracticeIcon size={19} />}>
           Practice
         </NavItem>
-        <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={19} />}>
+        <NavItem href={pageUrl("exam",subject,year)} active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={19} />}>
           Papers
         </NavItem>
-        <NavItem active={view === "games" || view === "blitz" || view === "chess" || isContentGame(view)} onClick={() => goView("games")} icon={<GamesIcon size={19} />}>
+        <NavItem href={pageUrl("games",subject,year)} active={view === "games" || view === "blitz" || view === "chess" || isContentGame(view)} onClick={() => goView("games")} icon={<GamesIcon size={19} />}>
           Games
         </NavItem>
-        <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={19} />}>
+        <NavItem href={pageUrl("leaderboard",subject,year)} active={view === "leaderboard"} onClick={() => goView("leaderboard")} icon={<span aria-hidden>♛</span>}>
+          Leaderboard
+        </NavItem>
+        <NavItem href={pageUrl("practicals",subject,year)} active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={19} />}>
           Required practicals
         </NavItem>
-        <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={19} />}>
+        <NavItem href={pageUrl("progress",subject,year)} active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={19} />}>
           Progress
         </NavItem>
       </nav>
@@ -3135,7 +3237,7 @@ export default function Page() {
       </div>
 
       <div className="shrink-0 border-t border-[color:var(--m-divider)] px-3 py-2">
-        <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
+        <NavItem href={pageUrl("home",subject,year,{panel:"settings"})} active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
         <div className="m-sidebar-legal px-1"><LegalLinks /></div>
@@ -3222,9 +3324,9 @@ export default function Page() {
         )}
         <div className="m-workspace flex min-h-0 min-w-0 flex-1 flex-col">
         <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 md:px-8 xl:px-10 ${view === "chat" && !msgs.length ? "m-empty-chat" : ""} ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
-          <div className={view === "exam" ? "m-fade" : "hidden"}>
+          {view === "exam" && <div className="m-fade">
             <ExamView
-              key={`${subject}-${year}`}
+              key={screenKey + year}
               subject={subject}
               year={year}
               onSwitchToBiology={() => pick("aqa-biology")}
@@ -3240,29 +3342,30 @@ export default function Page() {
                 send(`I lost marks on "${t}" in a practice paper. Teach me the key ideas I need, then ask me one exam-style question on it.`);
               }}
             />
-          </div>
+          </div>}
           {view === "flashcards" && (
             <div className="m-fade m-page space-y-3">
               <header>
                 <h1 className="m-title">Flashcards</h1>
                 <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Study a deck or create your own cards with text, photos and AI.</p>
               </header>
-              <FlashcardsGame embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />
+              <FlashcardsGame key={screenKey} embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />
             </div>
           )}
           {view === "practicals" && (
             <div className="m-fade m-page">
-              <RequiredPracticals embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />
+              <RequiredPracticals key={screenKey} embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />
             </div>
           )}
+          {view === "leaderboard" && <Leaderboard subject={subject} year={year} />}
           {view === "games" && (
             <div className="m-fade">
-              <GamesHub subject={subject} onPlay={(id) => { setGameTopic(null); goView(id as View); }} />
+              <GamesHub subject={subject} onPlay={(id) => goView(id as View)} />
             </div>
           )}
           {view === "practice" && (
             <div className="m-fade h-full">
-              <PracticeView
+              <PracticeView key={screenKey + year}
                 subject={subject}
                 year={year}
                 launch={practiceLaunch}
@@ -3304,14 +3407,13 @@ export default function Page() {
                   papersDone={papers.length}
                   lastChat={chats[0] ?? null}
                   onAsk={askNew}
-                  onPractise={(sj) => { if (sj !== subject) pick(sj); goView("exam"); }}
+                  onPractise={(sj) => goView("exam", {}, sj)}
                   onOpenChat={openChat}
                   onGo={goView}
                   focus={focus}
                   onOpenTopic={(id, sj) => {
                     // a course row that is not the active one: switch to it first, or its topic id points at the wrong subject
-                    if (sj && sj !== subject) pick(sj);
-                    openTopic(id, "progress");
+                    openTopic(id, "progress", sj);
                   }}
                   askSlot={askSection(false)}
                 />
@@ -3475,7 +3577,7 @@ export default function Page() {
       </main>
       {view === "blitz" && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] pt-[var(--sat)] text-[color:var(--m-text)]">
-          <BlitzGame
+          <BlitzGame key={screenKey}
             initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}
             onClose={() => goView("games")}
@@ -3484,7 +3586,7 @@ export default function Page() {
       )}
       {view === "chess" && (
         <div className="fixed inset-0 z-50 overflow-hidden bg-[color:var(--m-canvas)] pt-[var(--sat)] text-[color:var(--m-text)]">
-          <ChessRevisionGame
+          <ChessRevisionGame key={revision}
             initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}
             onClose={() => goView("games")}
@@ -3492,15 +3594,14 @@ export default function Page() {
         </div>
       )}
       {isContentGame(view) && (
-        <GameHost
+        <GameHost key={screenKey + view + year}
           id={view}
           subject={subject}
           year={year}
           topicId={gameTopic ?? undefined}
           onClose={() => {
-            const back = gameTopic ? "topic" : "games";
-            setGameTopic(null);
-            goView(back);
+            if (gameTopic) openTopic(gameTopic, topicFrom);
+            else goView("games");
           }}
           onAskAI={(p) => {
             goView("chat");
@@ -3522,11 +3623,9 @@ export default function Page() {
           onChange={changeAppearance}
           courses={courses}
           onManageCourses={() => {
-            setSettingsOpen(false);
             setCoursesOpen(true);
           }}
           onTour={() => {
-            setSettingsOpen(false);
             setTourOpen(true);
           }}
           onClose={() => setSettingsOpen(false)}
@@ -3548,24 +3647,6 @@ export default function Page() {
           initial={historyOpen}
           onDelete={(id) => setPapers((p) => p.filter((r) => r.id !== id))}
           onClose={() => setHistoryOpen(null)}
-        />
-      )}
-      {showWelcome && (
-        <Onboarding
-          options={SUBJECT_CARDS.map((c) => ({ id: c.id, name: c.name, code: c.code, colour: SUBJECT_THEME[c.id].ring }) as OnboardingOption)}
-          onDone={({ name, courses: chosen, start }) => {
-            try {
-              localStorage.setItem(NAME_KEY, name);
-            } catch {}
-            setStudentName(name);
-            writeCourses(chosen);
-            changeCourses(chosen);
-            setShowWelcome(false);
-            if (start === "chat") {
-              goView("chat");
-              focusComposer();
-            } else if (start === "practice") goView("practice");
-          }}
         />
       )}
       {histSheet && (

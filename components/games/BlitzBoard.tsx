@@ -1,5 +1,8 @@
 "use client";
 
+import { usePathname, useSearchParams } from "next/navigation";
+import { navigate, updateQuery } from "@/lib/routes";
+import { subjectFromScene } from "@/lib/subjects";
 import { useEffect, useState } from "react";
 import { validName, type Attempt, type Mode, type SceneKey } from "@/lib/blitz";
 
@@ -73,9 +76,15 @@ export default function BlitzBoard({ scene, mode, label, result, submission }: {
 }) {
   const [player, setPlayer] = useState<Player | null>(readPlayer);
   const [name, setName] = useState("");
-  const [filter, setFilter] = useState(mode);
+  const page = usePathname() === "/leaderboard";
+  const params = useSearchParams();
+  const [tab, setTab] = useState(mode);
+  const filter = page ? mode : tab;
+  const setFilter = (next: Mode) => page ? updateQuery({mode:next}) : setTab(next);
   const [shared, setRows] = useState<Row[] | null>();
-  const [device, setDevice] = useState(false);
+  const [localTab, setLocalTab] = useState(false);
+  const device = page ? params.get("board") === "device" : localTab;
+  const setDevice = (on:boolean) => page ? updateQuery({board:on ? "device" : null}) : setLocalTab(on);
   const local = device || shared === null;
   const rows = local ? localBoard(scene,filter) : shared;
   const [error, setError] = useState("");
@@ -113,7 +122,8 @@ export default function BlitzBoard({ scene, mode, label, result, submission }: {
     <section className="rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-4 shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold">All-time leaderboard</h2>
+          <h2 className="text-lg font-bold">{page ? "All-time scores" :
+            <button className="min-h-11 hover:underline" onClick={() => navigate("/leaderboard?subject=" + subjectFromScene(scene) + "&mode=" + filter)}>All-time leaderboard ↗</button>}</h2>
           <p className="text-sm text-[color:var(--m-muted)]">{label} · {local ? "This device" : "Public"} · Top 10</p>
         </div>
         <div className="flex rounded-xl bg-[color:var(--m-canvas)] p-1">

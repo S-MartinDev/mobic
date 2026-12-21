@@ -3,7 +3,7 @@
  * The tutor and marking need a connection, so /api/ is never touched here.
  * Pages: network first, falling back to the last copy. Built files (hashed, never change): cache first.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const PAGES = `mobic-pages-${VERSION}`;
 const ASSETS = `mobic-assets-${VERSION}`;
 const MAX_ASSETS = 300;
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/") || req.headers.has("RSC") || url.searchParams.has("_rsc")) return;
   if (req.headers.has("range")) return;
 
   if (req.mode === "navigate") {

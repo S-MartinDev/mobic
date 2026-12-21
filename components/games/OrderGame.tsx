@@ -1,4 +1,5 @@
 "use client";
+import { useRound } from "./useRound";
 
 import { useEffect, useRef, useState } from "react";
 import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
@@ -38,7 +39,14 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
     setScores([]);
     setSay("");
   };
-  useEffect(begin, [all, topicId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRound("order", subject, topicId, !!all, () => ({rounds, i, rows, checked, scores}), data => {
+    if (!data) return begin();
+    setRounds(data.rounds);
+    setI(data.i);
+    setRows(data.rows);
+    setChecked(data.checked);
+    setScores(data.scores);
+  });
 
   // keep keyboard focus on the button that was just used, even though the row moved
   useEffect(() => {

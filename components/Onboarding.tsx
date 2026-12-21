@@ -42,14 +42,17 @@ const Chevron = () => (
  */
 export default function Onboarding({
   options,
+  destination, initialCourses = [],
   onDone,
 }: {
   options: OnboardingOption[];
+  destination?: "chess" | "study";
+  initialCourses?: Course[];
   onDone: (result: { name: string; courses: Course[]; start: StartAt }) => void;
 }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
-  const [picked, setPicked] = useState<Course[]>([]);
+  const [picked, setPicked] = useState<Course[]>(initialCourses);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cleaned = name.trim().replace(/\s+/g, " ");
@@ -68,7 +71,9 @@ export default function Onboarding({
 
   const submitName = (e: FormEvent) => {
     e.preventDefault();
-    if (cleaned) setStep(1);
+    if (!cleaned) return;
+    if (destination === "chess") finish("home");
+    else setStep(1);
   };
   const finish = (start: StartAt) =>
     onDone({ name: cleaned, courses: options.filter((o) => picked.some((c) => c.subject === o.id)).map((o) => picked.find((c) => c.subject === o.id)!), start });
@@ -128,9 +133,9 @@ export default function Onboarding({
               </div>
               <div className={bar}>
                 <button type="submit" className={primary} disabled={!cleaned}>
-                  Continue
+                  {destination === "chess" ? "Continue to chess" : "Continue"}
                 </button>
-                <button type="button" className={`${quiet} max-sm:order-first`} onClick={() => setStep(1)}>
+                <button type="button" className={`${quiet} max-sm:order-first`} onClick={() => destination === "chess" ? finish("home") : setStep(1)}>
                   Skip
                 </button>
               </div>
@@ -190,7 +195,7 @@ export default function Onboarding({
                 <p role="status" className="basis-full text-[13px] text-[color:var(--m-muted)] empty:hidden sm:mb-1">
                   {picked.length === 0 ? "Choose at least one course to continue." : ""}
                 </p>
-                <button type="button" className={primary} disabled={picked.length === 0} onClick={() => setStep(2)}>
+                <button type="button" className={primary} disabled={picked.length === 0} onClick={() => destination ? finish("home") : setStep(2)}>
                   {picked.length > 1 ? `Continue with ${picked.length} courses` : "Continue"}
                 </button>
                 <button type="button" className={`${quiet} max-sm:order-first`} onClick={() => setStep(0)}>

@@ -1,4 +1,6 @@
 "use client";
+import { updateQuery } from "@/lib/routes";
+import { readRound, saveRound } from "@/lib/roundStorage";
 
 import { toSpeakable } from "@/lib/speech";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -1316,6 +1318,8 @@ function PileStack({ count, color, label, icon }: { count: number; color: string
 
 export function FlashcardsGame({ onClose, embedded = false, course }: FlashcardsGameProps) {
   const [decks, setDecks] = useState<Deck[]>([]);
+  const [entry] = useState(() => new URLSearchParams(location.search));
+  const run = useRef(entry.get("run") || crypto.randomUUID());
   const [hydrated, setHydrated] = useState(false);
   const [subject, setSubject] = useState<Subject>(course ?? "Biology");
   const [view, setView] = useState<ViewId>("decks");
@@ -1459,6 +1463,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
   /* ── Deck actions ── */
 
   const openNewDeck = () => {
+    updateQuery({mode:"editor",deck:null,run:null});
     setEditor({ deckId: null, subject, title: "", cards: [] });
     setDraft(emptyDraft());
     setAiTopic("");
@@ -1471,6 +1476,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
   };
 
   const openEditDeck = (deck: Deck) => {
+    updateQuery({mode:"editor",deck:deck.id,run:null});
     const last = deck.cards[deck.cards.length - 1];
     setEditor({ deckId: deck.id, subject: deck.subject, title: deck.title, cards: [...deck.cards] });
     setDraft(emptyDraft(last?.shape ?? "rounded", last?.themeId ?? "midnight"));
@@ -1530,11 +1536,13 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
     }
     setSubject(editor.subject);
     setEditor(null);
+    updateQuery({mode:null,deck:null,run:null});
     setView("decks");
   };
 
   const cancelEditor = () => {
     setEditor(null);
+    updateQuery({mode:null,deck:null,run:null});
     setView("decks");
   };
 
@@ -1589,11 +1597,45 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
 
   const startStudy = (deck: Deck) => {
     if (deck.cards.length === 0) return;
+    run.current = crypto.randomUUID();
+    const starter = makeSeed().some(d => d.subject === deck.subject && d.title === deck.title);
+    updateQuery({mode:"study",deck:starter ? "starter" : deck.id,run:run.current});
     beginRound(
       { deckId: deck.id, title: deck.title, subject: deck.subject, all: deck.cards, queue: [], index: 0, mastered: [], review: [] },
       deck.cards
     );
   };
+
+  // Rebuild study queues from local card IDs. Images never go into history or session snapshots.
+  type CardSession = { queue:string[]; mastered:string[]; review:string[]; index:number; flipped:boolean; typed:string };
+  useEffect(() => {
+    if (!hydrated || !["study","editor"].includes(entry.get("mode") || "")) return;
+    const id = entry.get("deck");
+    if (!id && entry.get("mode") === "editor") { openNewDeck(); return; }
+    const starter = makeSeed().find(d => d.subject === subject);
+    const deck = decks.find(d => d.subject === subject && (id === "starter" ? d.title === starter?.title : d.id === id));
+    if (!deck) { setStorageWarning("This deck is unavailable on this device. Choose another deck to study."); return; }
+    if (entry.get("mode") === "editor") { openEditDeck(deck); return; }
+    const saved = readRound<CardSession>("cards." + deck.id + "." + run.current);
+    const cards = (ids:string[]) => ids.flatMap(id => deck.cards.find(c => c.id === id) ?? []);
+    const queue = saved ? cards(saved.queue) : deck.cards;
+    if (!queue.length) return;
+    setStudy({deckId:deck.id,subject,title:deck.title,all:deck.cards,queue,index:Math.min(saved?.index ?? 0,queue.length),
+      mastered:cards(saved?.mastered ?? []),review:cards(saved?.review ?? [])});
+    setTyped(saved?.typed ?? "");
+    setFlipped(saved?.flipped ?? false);
+    setView("study");
+    // Only initialise on deck hydration, never when editing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
+
+  useEffect(() => {
+    if (!study) return;
+    const ids = (cards:Card[]) => cards.map(c => c.id);
+    saveRound("cards." + study.deckId + "." + run.current, {
+      queue:ids(study.queue),mastered:ids(study.mastered),review:ids(study.review),index:study.index,flipped,typed
+    });
+  }, [study,flipped,typed]);
 
   const sortCard = (kind: "mastered" | "review") => {
     if (!study || exitingRef.current) return;
@@ -1650,6 +1692,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
     if (timerRef.current) clearTimeout(timerRef.current);
     resetCardState();
     setStudy(null);
+    updateQuery({mode:null,deck:null,run:null});
     setView("decks");
   };
 

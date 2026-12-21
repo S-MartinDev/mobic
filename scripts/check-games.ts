@@ -1,3 +1,5 @@
+import { parseRoute, pathFor, sections } from "../lib/routes";
+import { GAMES } from "../lib/games";
 import { buildDaily } from "../lib/daily";
 import { SUBJECT_IDS } from "../lib/subjects";
 import { getTopic } from "../lib/topics";
@@ -50,7 +52,10 @@ test("two private seats, atomic turns, resignation and mutually agreed rematch",
   const {room} = await (await chess(post({ action:"create", key:white }))).json();
   const send = (key: string, action: string, version?: number, move?: string) => chess(post({ key, room, action, version, move }));
   assert.equal((await send(white,"move",0,"e2e4")).status,400);
+  assert.deepEqual(await (await send(black,"inspect")).json(),{open:true});
+  assert.equal((await (await send(white,"inspect")).json()).color,"w");
   assert.equal((await send(black,"join")).status,200);
+  assert.equal((await send(randomUUID(),"inspect")).status,403);
   assert.equal((await send(randomUUID(),"join")).status,403);
   assert.equal((await send(black,"move",1,"e2e4")).status,400);
   assert.equal((await send(white,"move",1,"e2e5")).status,400);
@@ -116,4 +121,18 @@ test("marking refuses oversized, malformed and excessive photos", () => {
   assert.equal(photoParts(["data:image/jpeg;base64,/9j/AAAA"]), null);
   assert.equal(photoParts(["a".repeat(900001)]), null);
   assert.equal(photoParts(Array(5).fill("data:image/jpeg;base64,/9j/2Q==")), null);
+});
+
+test("App Router section, game, legacy and invite URLs resolve safely", () => {
+  const route = (path: string, query = "") => parseRoute(path,new URLSearchParams(query));
+  for (const id of sections) assert.equal(route(pathFor(id)).view,id);
+  for (const game of GAMES.filter(g => g.kind === "content")) assert.equal(route("/games/" + game.id).view,game.id);
+  for (const subject of SUBJECT_IDS) assert.equal(route("/games/match","subject="+subject).subject,subject);
+  const room = randomUUID();
+  assert.equal(route("/chess/"+room).room,room);
+  assert.equal(route("/","view=chess&room="+room).room,room);
+  assert.equal(route("/blitz/economics/sprint").subject,"aqa-economics");
+  assert.equal(route("/blitz/economics/sudden").mode,"sudden");
+  assert.equal(route("/papers","subject=aqa-physics&year=12").year,12);
+  for (const path of ["/unknown","/chess/invalid","/games/foo","/blitz/economics/fake","/notes/invalid"]) assert.equal(route(path).valid,false);
 });
