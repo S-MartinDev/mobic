@@ -90,7 +90,7 @@ export const Loading = ({ failed, what }: { failed: boolean; what: string }) =>
       Couldn&apos;t load the {what}. Check your connection and go back to try again.
     </p>
   ) : (
-    <p role="status" className="mt-6 text-[15px] text-[color:var(--m-muted)]">
+    <p role="status" className="m-loading mt-6 text-[15px] text-[color:var(--m-muted)]">
       Loading {what}...
     </p>
   );

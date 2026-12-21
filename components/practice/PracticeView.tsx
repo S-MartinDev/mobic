@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { btn2, Loading, useContent } from "@/components/games/GameShell";
 import TopicTree from "@/components/progress/TopicTree";
 import { useProgress } from "@/components/progress/useProgress";
-import { useMinWidth } from "@/components/progress/useWide";
 import { loadQuestions, type PaperQuestion } from "@/lib/content";
 import { attemptedIds, buildQuestionSet, deleteTest, LENGTH_LABEL, lengthOf, readSaved, readTests, writeTest, type Length, type Test } from "@/lib/practice";
 import { allTopics, getTopic } from "@/lib/topics";
@@ -38,7 +37,6 @@ export default function PracticeView({
 }) {
   const { data: bank, failed } = useContent(() => loadQuestions(subject), subject);
   const { units, counts } = useProgress(subject, year);
-  const wide = useMinWidth(1100);
   const [tests, setTests] = useState<Test[]>([]);
   const [active, setActive] = useState<Test | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -135,17 +133,17 @@ export default function PracticeView({
         <legend className="text-sm font-semibold text-[color:var(--m-muted)]">Question length</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {(Object.keys(LENGTH_LABEL) as Length[]).map((l) => (
-            <button key={l} onClick={() => toggleLength(l)} aria-pressed={lengths.includes(l)} className={`min-h-11 rounded-full px-4 text-sm font-medium ${lengths.includes(l) ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}>
+            <button key={l} onClick={() => toggleLength(l)} aria-pressed={lengths.includes(l)} className={`min-h-11 rounded-xl px-3 text-sm font-medium transition-colors ${lengths.includes(l) ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}>
               {LENGTH_LABEL[l]}
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-[color:var(--m-muted)]">None chosen means all lengths.</p>
+        <p className="mt-1 text-xs text-[color:var(--m-muted)]">Leave all three off to include every length.</p>
       </fieldset>
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm font-semibold text-[color:var(--m-muted)]">
           Questions
-          <select value={count} onChange={(e) => setCount(Number(e.target.value))} className="min-h-11 rounded-lg border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-2 text-[color:var(--m-text)]">
+          <select value={count} onChange={(e) => setCount(Number(e.target.value))} className="min-h-11 rounded-lg border border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-2 text-[color:var(--m-text)]">
             {COUNTS.map((n) => (
               <option key={n} value={n}>
                 {n}
@@ -162,14 +160,14 @@ export default function PracticeView({
   );
 
   const setup = (
-    <section aria-labelledby="pr-setup" className="space-y-5 max-sm:hidden">
+    <section aria-labelledby="pr-setup" className="space-y-4 rounded-2xl bg-[color:var(--m-surface)] p-5 max-sm:hidden">
       <h2 id="pr-setup" className="m-section-title">
         Build a test
       </h2>
       <p className="text-[15px] text-[color:var(--m-muted)]">
         {picked.length ? `${picked.length} ${picked.length === 1 ? "topic" : "topics"} chosen.` : "Choose topics from the list, or leave it empty for the whole course."} {available} questions match.
       </p>
-      <div className="space-y-5 max-sm:hidden">{options}</div>
+      <div className="space-y-4">{options}</div>
       <div className="flex flex-wrap items-center gap-3">
         <button onClick={() => start(names, { lengths, savedOnly })} disabled={available === 0} className="btn-chunk disabled:opacity-40">
           Start test
@@ -192,7 +190,7 @@ export default function PracticeView({
         Your tests
       </h2>
       {tests.length === 0 ? (
-        <p className={`border-y py-4 text-[15px] text-[color:var(--m-muted)] ${rule}`}>No tests yet. Build one and it will be saved here so you can stop and carry on later.</p>
+        <p className={`border-t py-4 text-[15px] text-[color:var(--m-muted)] ${rule}`}>Tests are saved here as you work. You can pause and return at any time.</p>
       ) : (
         <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
           {tests.map((t) => {
@@ -233,8 +231,8 @@ export default function PracticeView({
 
   return (
     <PracticeShell>
-      <div className={wide ? "grid grid-cols-[21rem_minmax(0,1fr)] gap-x-10" : "space-y-8"}>
-        <div className={wide ? "max-h-[calc(100dvh-14rem)] self-start overflow-y-auto pr-2" : ""}>
+      <div className="m-practice grid min-w-0 grid-cols-1 items-start gap-7">
+        <div className="m-practice-topics min-w-0">
           {/* Phone: the test options sit above the topic list, and Start is pinned to the bottom of the screen, so choosing topics never means scrolling to the end. */}
           <details className="mb-4 rounded-2xl bg-[color:var(--m-surface)] px-4 sm:hidden">
             <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-[color:var(--m-heading)]">
@@ -246,21 +244,21 @@ export default function PracticeView({
             <div className="space-y-5 pb-4 pt-1">{options}</div>
           </details>
           <h2 className="mb-2 text-sm font-semibold text-[color:var(--m-muted)]">Topics</h2>
-          <TopicTree units={units} mode="multi" selected={picked} onToggle={toggle} counts={counts} countLabel="questions" heading="Choose topics to practise" />
+          <TopicTree key={subject} units={units} mode="multi" selected={picked} onToggle={toggle} counts={counts} countLabel="questions" heading="Choose topics to practise" />
         </div>
-        <div className="space-y-8">
+        <div className="min-w-0 space-y-7">
           {setup}
           {list}
         </div>
       </div>
 
-      <div className="sticky -bottom-6 z-10 -mx-4 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-4 pb-3 pt-3 sm:hidden">
+      <div className="sticky -bottom-5 z-10 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] py-3 sm:hidden">
         {say && (
           <p role="status" className="mb-2 text-[13px] text-[color:var(--m-error-text)]">
             {say}
           </p>
         )}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <p aria-live="polite" className="min-w-0 flex-1 text-[13px] leading-snug text-[color:var(--m-muted)]">
             <strong className="block text-sm text-[color:var(--m-heading)]">{picked.length ? `${picked.length} ${picked.length === 1 ? "topic" : "topics"} chosen` : "Whole course"}</strong>
             {available} questions match
@@ -281,10 +279,10 @@ export default function PracticeView({
 
 function PracticeShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="m-page space-y-6">
+    <div className="m-page m-container space-y-6">
       <header>
         <h1 className="m-title">Practice</h1>
-        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Answer exam questions one at a time and get each one marked. Your results go straight into Progress.</p>
+        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Choose your topics and answer one exam question at a time. Marks feed into Progress.</p>
       </header>
       {children}
     </div>

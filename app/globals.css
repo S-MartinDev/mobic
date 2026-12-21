@@ -87,8 +87,8 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
 [data-mobic] option { background: var(--m-surface); color: var(--m-heading); }
 
 /* view change: a short fade so the swap reads as one continuous surface (switched off by the motion settings above) */
-@keyframes m-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.m-fade { animation: m-fade .18s ease-out; }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+.m-fade { animation: m-fade .15s ease-out; }
 
 /* ---------- Appearance settings (set on <html> by lib/appearance.ts) ---------- */
 
@@ -152,4 +152,118 @@ body:has([data-mobic]) { overflow: hidden; }
 /* iOS Safari zooms the page in when a field with text smaller than 16px is focused. Keep every field at 16px on touch screens. */
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: 16px !important; }
+}
+
+/* Keep the shell compact and let the current page use the full width on demand. */
+@layer components {
+  .m-icon-button {
+    @apply inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors;
+    color: var(--m-muted);
+  }
+  .m-icon-button:hover { background: var(--m-track); color: var(--m-heading); }
+}
+.m-sidebar {
+  width: min(18rem, calc(100vw / var(--zoom) - 2rem));
+  transition: transform .18s ease-out;
+}
+@media (min-width: 768px) {
+  .m-sidebar {
+    width: 15.5rem;
+    overflow: hidden;
+    transition: width .18s ease, visibility .18s;
+  }
+  .m-sidebar > * { min-width: calc(15.5rem - 1px); }
+  .m-sidebar[data-collapsed="true"] { width: 0; border: 0; padding: 0; visibility: hidden; }
+}
+.m-sidebar-legal > div { column-gap: .625rem; justify-content: space-between; }
+.m-settings {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  scrollbar-gutter: stable;
+}
+.m-settings > * + * { margin-top: 1.5rem; }
+.m-settings h3 { font-size: .9375rem; color: var(--m-heading); }
+.m-search {
+  width: 100%;
+  min-height: 44px;
+  padding: .55rem .875rem;
+  font-size: .9375rem;
+  border-radius: .75rem;
+  background: var(--m-canvas);
+  color: var(--m-text);
+  border: 1px solid var(--m-field);
+}
+.m-search::placeholder { color: var(--m-muted); }
+.m-search:focus { border-color: var(--m-accent-text); }
+.m-loading { display: flex; gap: .75rem; align-items: center; color: var(--m-muted); }
+.m-loading::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border: 2px solid var(--m-border-strong);
+  border-top-color: var(--m-accent-text);
+  border-radius: 50%;
+  animation: m-spin .8s linear infinite;
+}
+@keyframes m-spin { to { transform: rotate(360deg); } }
+
+/* Base the dashboard columns on the space left after the sidebar and text zoom. */
+.m-container { container-type: inline-size; }
+.m-subjects { container-type: inline-size; }
+.m-home-side { order: 2; }
+@container (min-width: 55rem) {
+  .m-detail { grid-template-columns: minmax(0,1fr) 20rem; column-gap: 2rem; }
+  .m-detail > :first-child { grid-column: 1 / -1; }
+  .m-detail > .m-detail-side { grid-column: 2; grid-row: 2; align-self: start; }
+  .m-detail > .m-detail-content { grid-column: 1; grid-row: 2; }
+  .m-dashboard { grid-template-columns: minmax(0, 1fr) minmax(17rem, 31%); column-gap: 2.5rem; }
+  .m-dashboard > header { grid-column: 1 / -1; }
+  .m-home-side { grid-column: 2; grid-row: 2 / span 2; order: initial; }
+}
+@container (min-width: 35rem) {
+  .m-subject-row { grid-template-columns: auto minmax(9rem,1fr) 5rem minmax(0,1.15fr) auto; column-gap: 1rem; }
+  .m-subject-next { grid-column: auto; }
+  .m-subject-arrow { display: block; }
+}
+
+.m-topics {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: max(14rem, calc(100dvh / var(--zoom) - 10rem));
+  overflow-y: auto;
+  padding: .375rem .875rem .5rem .375rem;
+  border-right: 1px solid var(--m-divider);
+}
+.m-reading { max-width: 74ch; line-height: 1.75; }
+.m-reading :is(h1, h2, h3, h4) { font-weight: 600; margin: 1.4em 0 .6em; line-height: 1.3; color: var(--m-heading); }
+.m-reading :is(h1, h2) { font-size: 1.25rem; }
+.m-reading h3 { font-size: 1.1rem; }
+.m-reading :is(ol, ul) { margin: .75em 0; padding-inline-start: 1.5em; }
+.m-reading ol { list-style: decimal; }
+.m-reading li + li { margin-top: .35em; }
+.m-reading :is(pre, .katex-display) { overflow-x: auto; }
+.m-reading a { color: var(--m-accent-text); text-decoration: underline; }
+.m-paper-topics {
+  max-height: clamp(10rem, 38dvh, 24rem);
+  padding: .375rem;
+  border-block: 1px solid var(--m-divider);
+}
+@container (min-width: 44rem) {
+  .m-paper-builder { grid-template-columns: minmax(0, 1fr) 19rem; gap: 2rem; }
+  .m-paper-topics { max-height: max(16rem, calc(100dvh / var(--zoom) - 18rem)); }
+  .m-paper-options { position: sticky; top: 0; }
+  .m-practice { grid-template-columns: minmax(16rem, 34%) minmax(0, 1fr); }
+  .m-practice-topics { max-height: max(16rem, calc(100dvh / var(--zoom) - 14rem)); overflow-y: auto; padding: .375rem .875rem .5rem .375rem; }
+}
+@container (min-width: 62rem) {
+  .m-paper-topics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@container (max-width: 43.999rem) {
+  .m-practice-topics { max-height: 42dvh; overflow-y: auto; padding: .375rem; }
+}
+@media (max-width: 639px) {
+  .m-practice-topics { max-height: none; overflow: visible; padding: 0; }
 }
