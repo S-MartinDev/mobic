@@ -10,6 +10,7 @@ const atkinson = Atkinson_Hyperlegible({ subsets: ["latin"], variable: "--font-a
 const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend", preload: false });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://mobicai.vercel.app"),
   title: {
     default: "Mobic AI — UK A-Level AI Tutor & Past Paper Generator",
     template: "%s | Mobic AI",
@@ -73,6 +74,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
+    images: [{ url: "/make-every-mark-count.png", width: 1920, height: 1080, alt: "Mobic AI — Make every mark count. Your A-Level tutor." }],
     type: "website",
     locale: "en_GB",
     siteName: "Mobic AI",
@@ -81,6 +83,7 @@ export const metadata: Metadata = {
       "Founded by Omar Hawamda. Instant step-by-step A-Level tutoring and custom 1–20 question AQA & Edexcel practice papers with mark schemes and 2026 grade boundaries.",
   },
   twitter: {
+    images: ["/make-every-mark-count.png"],
     card: "summary_large_image",
     title: "Mobic AI — UK A-Level AI Tutor & Past Paper Generator",
     description:

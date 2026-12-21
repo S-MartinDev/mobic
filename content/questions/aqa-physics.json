@@ -309,9 +309,9 @@
   "id": "phys-23",
   "subject": "physics",
   "year": 13,
-  "topic": "3.8.1 Radioactivity",
+  "topic": "3.8.2 Nuclear energy",
   "marks": 4,
-  "question": "A helium-4 nucleus has a mass of $4.0015\\ \\mathrm{u}$. A proton has mass $1.00728\\ \\mathrm{u}$ and a neutron $1.00867\\ \\mathrm{u}$. Calculate the binding energy of the nucleus in MeV. $1\\ \\mathrm{u}=931.5\\ \\mathrm{MeV}$. [4 marks]",
+  "question": "A helium-4 nucleus has a mass of $4.0015\\ \\mathrm{u}$. A proton has mass $1.00728\\ \\mathrm{u}$ and a neutron $1.00867\\ \\mathrm{u}$. Calculate the binding energy of the nucleus in MeV. $1\\ \\mathrm{u}\\,c^2=931.5\\ \\mathrm{MeV}$. [4 marks]",
   "modelAnswer": "Mass of separate nucleons $=2(1.00728)+2(1.00867)=4.0319\\ \\mathrm{u}$. Mass defect $=4.0319-4.0015=0.0304\\ \\mathrm{u}$. Binding energy $=0.0304\\times931.5=28\\ \\mathrm{MeV}$.",
   "markScheme": [
    "Total mass of separate nucleons $=4.0319\\ \\mathrm{u}$ (1).",
@@ -392,12 +392,16 @@
   "subject": "physics",
   "year": 13,
   "topic": "3.6.2 Thermal physics",
-  "marks": 2,
-  "question": "A fixed mass of gas at $300\\,\\text{K}$ is heated at constant volume to $450\\,\\text{K}$. Its initial pressure is $1.0 \\times 10^{5}\\,\\text{Pa}$. Calculate the final pressure. [2 marks]",
-  "modelAnswer": "At constant volume $p/T$ is constant, so $p = 1.0 \\times 10^{5} \\times 450/300 = 1.5 \\times 10^{5}\\,\\text{Pa}$.",
+  "marks": 6,
+  "question": "A sealed, rigid vessel contains $0.240$ mol of an ideal monatomic gas at $290$ K. An electric heater transfers $180$ J to the gas. Assume no energy is lost. Take $R=8.31\\,\\mathrm{J\\,mol^{-1}K^{-1}}$. (a) Calculate the final temperature. [3 marks] (b) Explain in terms of molecules why the pressure increases. [3 marks]",
+  "modelAnswer": "(a) The volume is fixed so the gas does no work. $180=\\frac32 nR\\Delta T$ gives $\\Delta T=60.2$ K and $T=350$ K. (b) Greater mean kinetic energy means greater typical speed. Collisions with the walls are more frequent and the average momentum change per collision increases. The rate of momentum transfer per unit area therefore increases.",
   "markScheme": [
-   "Use $p_1/T_1 = p_2/T_2$ with temperatures in kelvin (1).",
-   "$p_2 = 1.5 \\times 10^{5}\\,\\text{Pa}$ (1)."
+   "(a) Equates energy to change in internal energy. (1)",
+   "(a) Uses 3nRΔT/2 to obtain 60 K. (1)",
+   "(a) Adds the initial temperature to obtain 350 K. (1)",
+   "(b) Higher mean kinetic energy or mean square speed. (1)",
+   "(b) Increased collision rate and greater momentum change per impact. (1)",
+   "(b) Links rate of momentum transfer to pressure at fixed area. (1)"
   ]
  },
  {
@@ -405,12 +409,15 @@
   "subject": "physics",
   "year": 13,
   "topic": "3.8.1 Radioactivity",
-  "marks": 2,
-  "question": "A radioactive sample has an initial activity of $800\\,\\text{Bq}$ and a half-life of $6.0$ hours. Calculate its activity after $18$ hours. [2 marks]",
-  "modelAnswer": "$18$ hours is $3$ half-lives, so the activity is $800/2^3 = 100\\,\\text{Bq}$.",
+  "marks": 5,
+  "question": "A student records 1020 counts in 60 s from a sample. After 18 min the count in 60 s is 180. A background measurement gives 300 counts in 300 s. (a) Determine the half-life. [3 marks] (b) Explain why the percentage uncertainty due to random decay is larger for the later reading. [2 marks]",
+  "modelAnswer": "(a) Background is 1 count per second. Corrected rates are 16 and 2 counts per second. A factor of eight is three half-lives, so the half-life is 6 min. (b) The standard deviation of a count N is about √N. Its fractional uncertainty is 1/√N, larger when fewer events are counted.",
   "markScheme": [
-   "**Three half-lives** have passed (1).",
-   "Activity $= 800/8 = 100\\,\\text{Bq}$ (1)."
+   "(a) Corrects for 60 background counts per minute. (1)",
+   "(a) Identifies three half-lives from 960 and 120. (1)",
+   "(a) 6 min. (1)",
+   "(b) Random count fluctuation is of order √N. (1)",
+   "(b) Applies the greater fractional uncertainty to the smaller count. (1)"
   ]
  },
  {
@@ -425,6 +432,118 @@
    "Use $F = Gm_1m_2/r^2$ (1).",
    "Correct substitution: $6.67 \\times 10^{-11} \\times 40 / 0.25$ (1).",
    "$F = 1.07 \\times 10^{-8}\\,\\text{N}$ (1)."
+  ]
+ },
+ {
+  "id": "phys-33",
+  "subject": "physics",
+  "year": 13,
+  "topic": "3.7.5 Magnetic fields",
+  "marks": 7,
+  "question": "A conducting rod of length 0.42 m moves at 3.5 m per second on parallel rails in a uniform 0.60 T field. The field, velocity and rod are mutually perpendicular. The rails are connected by a 2.2 Ω resistor. Other resistances are negligible. (a) Calculate the induced emf. [2 marks] (b) Calculate the force needed to maintain this speed in the absence of friction. [3 marks] (c) Explain why the magnetic force opposes the motion. [2 marks]",
+  "modelAnswer": "(a) $\\varepsilon=Blv=0.882$ V. (b) $I=0.882/2.2=0.401$ A, so $F=BIl=0.101$ N. (c) The current produces a field opposing the change in flux linkage. A force assisting motion would supply electrical energy without external work.",
+  "markScheme": [
+   "(a) Uses flux swept out per second or Blv. (1)",
+   "(a) 0.88 V. (1)",
+   "(b) Current 0.401 A. (1)",
+   "(b) Uses BIl or equates mechanical and electrical power. (1)",
+   "(b) 0.10 N, allowing follow-through. (1)",
+   "(c) Applies Lenz’s law to the flux change. (1)",
+   "(c) Links opposing force to conservation of energy. (1)"
+  ]
+ },
+ {
+  "id": "phys-34",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.1.2 Limitation of physical measurements",
+  "marks": 6,
+  "question": "A student uses a micrometer to measure a wire. The readings in mm are 0.420, 0.424, 0.418 and 0.422. With the jaws closed it reads +0.012 mm. (a) Determine the corrected mean diameter and the absolute uncertainty estimated from the spread. [3 marks] (b) Estimate the percentage uncertainty in the cross-sectional area. [2 marks] (c) Explain why taking more readings alone cannot remove the zero error. [1 mark]",
+  "modelAnswer": "(a) The mean is 0.421 mm. Subtract the zero reading to obtain $0.409\\pm0.003$ mm, using half the range. (b) Area varies as diameter squared. The percentage uncertainty is $2(0.003/0.409) \\times100=1.47\\%$. (c) Every reading has the same offset, which survives averaging.",
+  "markScheme": [
+   "(a) Mean 0.421 mm. (1)",
+   "(a) Subtracts 0.012 mm to give 0.409 mm. (1)",
+   "(a) Half range 0.003 mm. (1)",
+   "(b) Doubles fractional uncertainty in diameter. (1)",
+   "(b) 1.5%, accept 1.47%. (1)",
+   "(c) Systematic offset persists in the mean. (1)"
+  ]
+ },
+ {
+  "id": "phys-35",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.5.1 Current electricity",
+  "marks": 6,
+  "question": "A student has a cell, a switch, meters and a variable resistor. Describe how to use a graph to determine the emf and internal resistance of the cell. Include precautions that improve the reliability of the result. [6 marks]",
+  "modelAnswer": "Connect an ammeter and variable resistor in series with the cell. Connect a voltmeter across the cell terminals. Start at high resistance, close the switch and record current and terminal pd together. Open the switch between readings to limit heating. Repeat for a range of currents and take means. Plot terminal pd against current and draw a best-fit line. From $V=E-Ir$, the intercept is the emf and the negative of the gradient is the internal resistance. Use a large gradient triangle.",
+  "markScheme": [
+   "5–6 marks for a coherent, workable procedure with both parameters correctly extracted and a justified precaution.",
+   "3–4 marks for a usable circuit and a partial method for obtaining the parameters.",
+   "1–2 marks for relevant apparatus or an isolated valid step. Award zero for no relevant physics.",
+   "Indicative content includes meter placement, varying the load, paired readings, avoiding heating, repeat readings, intercept and signed gradient."
+  ]
+ },
+ {
+  "id": "phys-36",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.1.3 Estimation of physical quantities",
+  "marks": 3,
+  "question": "A cylindrical water tank has an internal diameter of approximately 2 m. The depth of water is approximately 1 m. Estimate the order of magnitude of the weight of water in newtons. State the values of any physical quantities you assume. [3 marks]",
+  "modelAnswer": "Take the density of water as $10^3$ kg per cubic metre and $g$ as 10 N per kg. The volume is about $3$ cubic metres, so the weight is about $3 \\times 10^4$ N, of order $10^4$ N.",
+  "markScheme": [
+   "Uses sensible density and gravitational field strength. (1)",
+   "Estimates volume using a radius of 1 m. (1)",
+   "Weight of order ten thousand newtons. (1)"
+  ]
+ },
+ {
+  "id": "phys-37",
+  "subject": "physics",
+  "year": 13,
+  "topic": "3.7.1 Fields",
+  "marks": 4,
+  "question": "Two identical positive point charges are fixed at equal distances either side of P. A student states that the electric field strength and electric potential must both be zero at P. Assess this statement. Take potential to be zero at infinity. [4 marks]",
+  "modelAnswer": "Each charge produces a field of the same magnitude at P. These vectors are opposite and cancel. Potential is a scalar. Both contributions are positive, so they add to a positive value. Only the first part of the claim is correct.",
+  "markScheme": [
+   "Equal magnitudes by symmetry. (1)",
+   "Opposite directions give zero resultant field. (1)",
+   "Potential is scalar. (1)",
+   "Adds two positive potentials and rejects the second claim. (1)"
+  ]
+ },
+ {
+  "id": "phys-38",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.3.2 Refraction, diffraction and interference",
+  "marks": 5,
+  "question": "A diffraction grating has 600 lines per mm. A monochromatic beam is incident normally. The second-order maxima on opposite sides of the central beam are separated by 80.0°. (a) Determine the wavelength. [3 marks] (b) Show whether a third-order maximum can be observed. [2 marks]",
+  "modelAnswer": "(a) $d=10^{-3}/600$ m. The angle from the normal is 40°. Using $2\\lambda=d\\sin40^\\circ$ gives 536 nm. (b) $3\\lambda/d=0.964$, less than 1. A third order is possible at about 75°.",
+  "markScheme": [
+   "(a) Spacing 1.67 micrometres. (1)",
+   "(a) Uses second order and half the measured angle. (1)",
+   "(a) 536 nm. (1)",
+   "(b) Calculates 3λ/d. (1)",
+   "(b) Compares with 1 and concludes that the order exists. (1)"
+  ]
+ },
+ {
+  "id": "phys-39",
+  "subject": "physics",
+  "year": 12,
+  "topic": "3.4.2 Materials",
+  "marks": 6,
+  "question": "A wire of length 1.50 m and diameter 0.500 mm extends by 1.20 mm when a force of 30.0 N is applied within its limit of proportionality. (a) Determine the Young modulus. [4 marks] (b) Calculate the elastic strain energy stored. [2 marks]",
+  "modelAnswer": "(a) $A=\\pi(2.50\\times10^{-4})^2=1.96\\times10^{-7}$ square metres and strain is 0.000800. Stress divided by strain gives $1.91\\times10^{11}$ Pa. (b) The area under the force–extension line is $0.5 \\times30.0\\times0.00120=0.0180$ J.",
+  "markScheme": [
+   "(a) Converts diameter and halves it. (1)",
+   "(a) Correct circular area. (1)",
+   "(a) Uses stress divided by strain. (1)",
+   "(a) 191 GPa or equivalent. (1)",
+   "(b) Uses half the product of force and extension. (1)",
+   "(b) 0.0180 J. (1)"
   ]
  }
 ]

@@ -87,7 +87,7 @@ export default function Onboarding({
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" className="h-7 w-auto" />
+            <img src="/icons/icon-192.png" alt="" width="38" height="38" className="rounded-xl" />
             <span>Mobic <span className="text-[color:var(--m-accent-text)]">AI</span></span>
           </span>
           <p className="text-sm font-semibold text-[color:var(--m-muted)]" aria-live="polite">

@@ -1,3 +1,7 @@
+import { buildDaily } from "../lib/daily";
+import { SUBJECT_IDS } from "../lib/subjects";
+import { getTopic } from "../lib/topics";
+import { photoParts } from "../lib/photos";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
@@ -86,4 +90,30 @@ test("chat accepts the visible host and port behind Next and rejects other origi
   assert.ok(!allowed("app.example", "https://app.example.evil.example"));
   assert.ok(!allowed("app.example", "http://localhost:3111"));
   assert.ok(!allowed("127.0.0.1:3111", "http://127.0.0.1:3112"));
+});
+
+test("daily questions are stable, distinct, answerable and within the selected year", () => {
+  for (const subject of SUBJECT_IDS) for (const year of [12,13] as const) {
+    const seen = new Set<string>();
+    for (let i = 1; i <= 31; i++) {
+      const day = "2026-05-" + String(i).padStart(2,"0");
+      const questions = buildDaily(subject, year, day);
+      assert.deepEqual(questions, buildDaily(subject, year, day));
+      assert.equal(new Set(questions.map(q => q.prompt)).size, 5);
+      for (const q of questions) {
+        assert.ok(getTopic(subject,q.topic)!.year <= year);
+        assert.equal(q.options[q.answer],q.correct);
+        assert.equal(new Set(q.options).size,4);
+        seen.add(q.prompt);
+      }
+    }
+    assert.ok(seen.size >= 10);
+  }
+});
+
+test("marking refuses oversized, malformed and excessive photos", () => {
+  assert.equal(photoParts(["data:image/png;base64,abcd"]), null);
+  assert.equal(photoParts(["data:image/jpeg;base64,/9j/AAAA"]), null);
+  assert.equal(photoParts(["a".repeat(900001)]), null);
+  assert.equal(photoParts(Array(5).fill("data:image/jpeg;base64,/9j/2Q==")), null);
 });

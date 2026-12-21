@@ -410,19 +410,30 @@
    "activity",
    "alpha",
    "gamma",
-   "fission",
-   "fusion",
-   "binding energy",
    "nuclear radius",
    "rutherford",
    "isotope",
-   "becquerel",
-   "chain reaction",
-   "moderator",
-   "control rod"
+   "becquerel"
   ],
   "aliases": [
    "Nuclear physics"
   ]
+ },
+ {
+  "id": "3-8-2-nuclear-energy",
+  "code": "3.8.2",
+  "name": "3.8.2 Nuclear energy",
+  "unit": "3.8 Nuclear physics",
+  "year": 13,
+  "keywords": [
+   "mass defect",
+   "fission",
+   "fusion",
+   "binding energy",
+   "chain reaction",
+   "moderator",
+   "control rod"
+  ],
+  "aliases": []
  }
 ]

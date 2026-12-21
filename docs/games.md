@@ -4,7 +4,7 @@ The Games page (sidebar: Practise > Games) asks which course the student is revi
 
 | Game | Content it uses | What it practises |
 |---|---|---|
-| Daily Challenge | `glossary/<subject>.json` | Five questions, same for everyone on a course each day (seeded by date + subject). One go a day, streak, copy-to-share result |
+| Daily Challenge | `daily.json` | Five applied questions per day, drawn by subject and year. Each has 40 seconds plus configured extra time. Feedback pauses the clock. The deadline survives a reload. |
 | Speed Blitz | `data/blitzbank.ts`, `data/blitzextra.ts` | Timed multiple choice with personal bests and optional public rankings |
 | Match | glossary | Pair six terms with definitions; timed, +1 s per wrong pair, best time saved |
 | Gravity | glossary | Definitions fall; type the term. 3 lives, 20 terms, pace setting, Pause, extra-time setting applied, forgiving spelling, missed terms listed at the end |

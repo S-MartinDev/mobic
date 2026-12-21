@@ -15,6 +15,8 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import { needsSupport, supportMessage } from "@/lib/studentSupport";
+import PaperAnswer from "@/components/PaperAnswer";
+import { compressImage, MAX_IMAGES } from "@/lib/photos";
 import ExamDiagram from "@/components/ExamDiagram";
 import LegalLinks from "@/components/LegalLinks";
 import ChatHistory from "@/components/ChatHistory";
@@ -147,11 +149,6 @@ const FLASHCARD_SUBJECT: Record<Subject, "Biology" | "Chemistry" | "Mathematics"
 const SUBJECT_CARDS: { id: Subject; name: string; code: string }[] = SUBJECT_LIST.map((s) => ({ id: s.id, name: s.name, code: s.code }));
 const SUBJECT_THEME = Object.fromEntries(SUBJECT_LIST.map((s) => [s.id, { ring: s.colour }])) as Record<Subject, { ring: string }>;
 
-const MAX_IMAGES = 4;
-const MAX_IMAGE_SIDE = 1280;
-const JPEG_QUALITY = 0.8;
-
-
 type Contact = { label: string; value: string; href: string; external?: boolean };
 
 /** Public contact details shown in Settings. Delete a line to stop showing it. */
@@ -197,39 +194,7 @@ const THEME_CSS = `
 }
 `;
 
-/**
- * Resizes to at most 1280px on the longest side and re-encodes as JPEG (quality 0.8),
- * so each photo is roughly 150-250 KB and four always fit in one request.
- */
-const compressImage = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return reject(new Error("Canvas unavailable"));
-      // JPEG has no transparency: paint white first so transparent screenshots do not turn black.
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      let out = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
-      // safety net for unusually detailed photos only
-      if (out.length > 900_000) out = canvas.toDataURL("image/jpeg", 0.6);
-      if (out.startsWith("data:image/jpeg")) resolve(out);
-      else reject(new Error("Could not encode image"));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Could not read image"));
-    };
-    img.src = url;
-  });
+
 
 const copyText = async (text: string): Promise<boolean> => {
   try {
@@ -343,14 +308,9 @@ const toNQ = (q: ExamQuestion, i: number): NQ => {
   };
 };
 
-/** Biology uses the topic number (3.1-3.4 = Year 12, 3.1-3.8 = Year 13); other subjects use the year field. */
-const inYear = (subject: Subject, year: Year, q: NQ): boolean => {
-  if (subject === "aqa-biology") {
-    const m = /^\s*3\.(\d+)/.exec(q.topic);
-    if (m) return Number(m[1]) <= (year === 12 ? 4 : 8);
-  }
-  return q.year <= year;
-};
+/** Questions and the specification both have a first eligible year. */
+const inYear = (subject: Subject, year: Year, q: NQ) =>
+  q.year <= year && allTopicsOf(subject).some(t => t.name === q.topic && t.year <= year);
 
 const shuffled = <T,>(a: T[]): T[] => {
   const x = [...a];
@@ -362,7 +322,22 @@ const shuffled = <T,>(a: T[]): T[] => {
 };
 
 /** ~25% short (1-2 marks), ~50% medium (3-4), ~25% long (5+); tops up from what is left; sorted low to high marks. */
-const buildPaper = (pool: NQ[], n: number): NQ[] => {
+const buildPaper = (pool: NQ[], n: number, subject: Subject): NQ[] => {
+  // Mix shorter responses with contextual analysis and evaluation, or extended
+  // calculations and practical methods. Never widen the student's topic pool.
+  const bands = subject === "aqa-economics" ? [2,4,9,25,2,4,15,25] :
+    subject === "aqa-physics" ? [2,3,4,6,3,4,5,7] : null;
+  if (bands && n === 1) return shuffled(pool).slice(0, 1);
+  if (bands) {
+    const available = shuffled(pool);
+    const out: NQ[] = [];
+    while (available.length && out.length < n) {
+      const target = bands[out.length % bands.length];
+      const index = available.findIndex(q => q.marks === target);
+      out.push(...available.splice(index >= 0 ? index : 0, 1));
+    }
+    return out.sort((a,b) => a.marks-b.marks);
+  }
   const want = Math.min(n, pool.length);
   const short = shuffled(pool.filter((q) => q.marks <= 2));
   const medium = shuffled(pool.filter((q) => q.marks >= 3 && q.marks <= 4));
@@ -710,7 +685,7 @@ function Waiting() {
 const Brand = () => (
   <>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/logo.png" alt="" className="h-7 w-auto object-contain" />
+    <img src="/icons/icon-192.png" alt="" width="38" height="38" className="rounded-xl" />
     <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
       Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
     </span>
@@ -1860,16 +1835,13 @@ function ExamView({
     if (!start || !bank) return;
     const t = start;
     onStarted();
-    // use the topic's own questions; if there are only a few, use the rest of its unit
-    let names = [t];
-    if (pool.filter((q) => q.topic === t).length < 3) {
-      const tp = allTopicsOf(subject).find((x) => x.name === t);
-      if (tp) names = allTopicsOf(subject).filter((x) => x.unit === tp.unit).map((x) => x.name);
-    }
+    // Never supplement a small selection with unrelated questions.
+    const names = [t];
     setSel(names);
     setAllTopics(false);
     setChemPaper(null);
-    generate(names, 6);
+    if (pool.some(q => q.topic === t)) generate(names, 6);
+    else { setPaper(null); setMeta(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, bank]);
 
@@ -1993,7 +1965,7 @@ function ExamView({
 
   const generate = (only?: string | string[], n?: number) => {
     const onlyList = typeof only === "string" ? [only] : only;
-    const p = buildPaper(onlyList ? pool.filter((q) => onlyList.includes(q.topic)) : filtered, n ?? count);
+    const p = buildPaper(onlyList ? pool.filter((q) => onlyList.includes(q.topic)) : filtered, n ?? count, subject);
     setPaper(p);
     requestAnimationFrame(() => {
       paperStart.current?.focus({ preventScroll: true });
@@ -2023,6 +1995,8 @@ function ExamView({
   const earned = paper ? paper.reduce((n, q) => n + (Number(scores[q.key]) || 0), 0) : 0;
   const pct = total > 0 ? (earned / total) * 100 : 0;
   const grade = meta ? gradeFor(meta.subject, pct) : "U";
+  const minutes = Math.max(1, Math.round(total * (subject === "aqa-economics" && year === 13 ? 120/80 :
+    subject === "aqa-physics" && year === 13 ? 120/85 : 1.2)));
 
   const practiseTopic = (t: string) => {
     setSel([t]);
@@ -2083,6 +2057,9 @@ function ExamView({
               {activePaper ?? (allTopics ? "All topics" : `${sel.length} ${sel.length === 1 ? "topic" : "topics"} selected`)}
               {" · "}{filtered.length} {filtered.length === 1 ? "question" : "questions"} available
             </p>
+            {!filtered.length && !allTopics && (
+              <p role="status" className="text-sm">No matching questions for {sel.join(", ")} in Year {year}. Choose another topic or select all topics.</p>
+            )}
             {isChem && (
               <div className="mt-4">
                 <Label>Or pick an AQA 7405 paper</Label>
@@ -2156,7 +2133,7 @@ function ExamView({
 
       {paper && meta && (
         <div ref={paperStart} tabIndex={-1} role="region" aria-label="Generated paper" className="scroll-mt-5 outline-none print:hidden">
-          <PaperTimer baseMinutes={Math.round(meta.total * 1.2)} extraPercent={settings.extraTime} resetKey={paper.map((q) => q.key).join("|")} />
+          <PaperTimer baseMinutes={minutes} extraPercent={settings.extraTime} resetKey={paperUid.current} />
         </div>
       )}
 
@@ -2178,7 +2155,7 @@ function ExamView({
             </div>
             <div className="shrink-0 border border-black px-3 py-1.5 font-sans text-xs leading-relaxed text-neutral-950">
               <div>Total marks: {meta.total}</div>
-              <div>Time allowed: {Math.round(Math.round(meta.total * 1.2) * (1 + settings.extraTime / 100))} minutes{settings.extraTime ? ` (incl. ${settings.extraTime}% extra)` : ""}</div>
+              <div>Time allowed: {Math.round(minutes * (1 + settings.extraTime / 100))} minutes{settings.extraTime ? ` (incl. ${settings.extraTime}% extra)` : ""}</div>
             </div>
           </header>
 
@@ -2211,7 +2188,7 @@ function ExamView({
               const { stem, options, parts, endMarks } = layoutQuestion(q);
               const t = tutor[q.id];
               return (
-                <li key={q.key} className="m-q">
+                <li key={paperUid.current + q.key} className="m-q">
                   <div className="mb-1.5 font-sans text-[15.5px] font-bold text-neutral-950">Q{i + 1}.</div>
                   <div className="min-w-0">
                     {stem ? (
@@ -2244,7 +2221,9 @@ function ExamView({
                     <Marks n={endMarks} />
                   </div>
 
-                  <div className="mt-3 space-y-3 pl-6">
+                  <PaperAnswer subject={subject} id={q.id} number={i+1} topic={q.topic}
+                    onMark={value => setMark(q.key, value)} />
+                  <div className="mt-3 space-y-3 sm:pl-6">
                     <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
                       <button
                         className={sheetBtn}

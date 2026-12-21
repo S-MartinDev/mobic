@@ -3,7 +3,7 @@
  * The tutor and marking need a connection, so /api/ is never touched here.
  * Pages: network first, falling back to the last copy. Built files (hashed, never change): cache first.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES = `mobic-pages-${VERSION}`;
 const ASSETS = `mobic-assets-${VERSION}`;
 const MAX_ASSETS = 300;
