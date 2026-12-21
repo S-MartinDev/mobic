@@ -6,7 +6,7 @@ export interface ExamQuestion {
   topic: string;
   marks: number;
   question: string;
-  svg?: string;
+  diagram?: string;
   modelAnswer: string;
   markScheme: string[];
 }

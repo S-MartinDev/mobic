@@ -1,20 +1,7 @@
 "use client";
 
-/*
- * Notes for integration (not compiled or run before delivery: please run `tsc` and play a match).
- *
- * 1. "Ask AI Why": the previous version only called `onAskAI`; it did not call /api/chat itself.
- *    `onAskAI` is still honoured when passed. Without it, this file POSTs to /api/chat with
- *    { messages: [{ role: "user", content }] }. Check that against your route (see `buildChatBody`).
- * 2. Friend challenge links use the query string:
- *    /?view=chess&mode=friend&host=<name>&sub=<subject>&fen=<fen>
- *    `app/page.tsx` opens this component when `view=chess`, `mode=friend` or `host` is present.
- *    A link shares a position snapshot, not a live game. Old `#mobic-chess?...` hash links still open.
- * 3. ELO values are difficulty settings, not calibrated ratings. "Extreme" is unlikely to play at a
- *    true 2000+ strength, and its search runs on the main thread, so it can pause the UI briefly.
- * 4. The decorative pixel-art panels have been removed. The Mathematics calculator remains.
- */
-
+import { replay } from "@/lib/friendChess";
+import { useFriendGame } from "./games/useFriendGame";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { GameArt, gameStyle } from "./games/GameArt";
@@ -2688,9 +2675,130 @@ const EMPTY_STATS: Record<Color, PlayerStats> = {
 };
 const NO_CAPTURES: Record<Color, PieceSymbol[]> = { w: [], b: [] };
 
+/** Classic chess shares the same board, legal targets, promotion picker and sounds as revision. */
+function FriendMatch({ invite, theme, back, revise, play }: {
+  invite: string; theme: BoardThemeName; back: () => void; revise: () => void; play: (sound: SoundName) => void;
+}) {
+  const { session, act, busy, error, offline, resume } = useFriendGame(invite);
+  const [selected, select] = useState<Square | null>(null);
+  const [promotion, promote] = useState<[Square, Square] | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [flip, setFlip] = useState(false);
+  const state = session?.state;
+  const game = useMemo(() => replay(state?.moves ?? []), [state]);
+  const history = useMemo(() => game.history({ verbose: true }), [game]);
+  const last = history.at(-1);
+  const turn = game.turn();
+  const orientation = session?.color ?? (flip ? turn : "w");
+  const targets = useMemo(() => selected ? game.moves({ square: selected, verbose: true }) : [], [game, selected]);
+  const outcome = state?.resigned
+    ? { title: state.resigned === "w" ? "Black wins" : "White wins", detail: "By resignation." }
+    : detectGameOver(game, "friend");
+  const previous = useRef(0);
+  useEffect(() => {
+    if (history.length > previous.current) play(outcome ? "end" : game.inCheck() ? "check" : last?.captured ? "capture" : "move");
+    previous.current = history.length;
+    select(null);
+    promote(null);
+    setConfirm(false);
+  }, [game]);
+  const control = "mc-btn rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-2 text-sm font-semibold";
+  const message = <p role="alert" className="text-sm text-[color:var(--m-error-text)]">{error || (offline ? "Connection lost. Reconnecting…" : "")}</p>;
+  const header = (
+    <header className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2">
+      <button className={control} onClick={back} disabled={busy}>← Back</button>
+      <h1 className="text-lg font-semibold">Play with a Friend</h1>
+    </header>
+  );
+  if (!session || !state) return <>{header}
+    <main className="mx-auto mt-8 flex max-w-lg flex-col gap-4 px-4 pb-8">
+      <section className="game-result rounded-2xl bg-[color:var(--m-surface)] p-5">
+        <h2 className="text-2xl font-bold">{invite ? "You’re invited" : "Classic chess"}</h2>
+        <p className="my-2 text-sm leading-relaxed text-[color:var(--m-muted)]">
+          {invite ? "Join as Black, or return to your seat on this browser." : "Play a full game without quizzes. Share one board or invite a friend to play online."}
+        </p>
+        <button disabled={busy} className="btn-chunk mt-3 w-full" onClick={() => act(invite ? "join" : "create")}>
+          {busy ? "Connecting…" : invite ? "Join game" : "Create online game"}
+        </button>
+        {!invite && resume && <button className={control + " mt-2 w-full"} disabled={busy} onClick={() => act("read")}>Resume last online game</button>}
+        <p className="mt-3 text-xs leading-relaxed text-[color:var(--m-muted)]">Anyone with the invitation can take the open seat. The server stores moves and anonymous seat IDs. Games expire after 24 hours of inactivity. Return using the same browser.</p>
+        {message}
+      </section>
+      {!invite && <>
+        <button className={control + " text-left"} disabled={busy} onClick={() => act("local")}>Pass and play
+          <span className="block font-normal text-[color:var(--m-muted)]">Two players on this device</span>
+        </button>
+        <button className={control + " text-left"} disabled={busy} onClick={revise}>Revision match
+          <span className="block font-normal text-[color:var(--m-muted)]">Take turns answering questions to unlock moves</span>
+        </button>
+      </>}
+    </main>
+  </>;
+  const link = location.origin + location.pathname + "?view=chess&mode=friend#room=" + session.room;
+  const interactive = !busy && !offline && !promotion && !outcome && state.joined && (!session.color || session.color === turn);
+  const status = outcome ? outcome.title + " · " + outcome.detail : !state.joined ? "Waiting for your friend" :
+    (session.color ? (turn === session.color ? "Your turn" : "Friend’s turn") : COLOR_NAMES[turn] + " to move") + (game.inCheck() ? " · Check!" : "");
+  const move = (from: Square, to: Square, piece?: PromotionPiece) => {
+    if (!piece && game.get(from)?.type === "p" && /[18]$/.test(to)) { promote([from,to]); return; }
+    promote(null);
+    void act("move", from + to + (piece || ""));
+  };
+  return <>{header}
+    <main className="mc-arena px-3 pb-8">
+      <section className="mc-board-column">
+        <div role="status" className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[color:var(--m-surface)] p-3">
+          <strong>{status}</strong>
+          <span className="text-sm">{session.color ? "You play " + COLOR_NAMES[session.color] : "Pass and play"}</span>
+        </div>
+        <div className="grid">
+          <div className="col-start-1 row-start-1 min-w-0">
+            <Board position={game} orientation={orientation} theme={theme} selected={selected}
+              targets={targets} lastMove={last || null} pending={null} interactive={interactive}
+              onSelect={select} onMove={move} />
+          </div>
+          {promotion && <PromotionPicker color={turn} onPick={p => move(...promotion,p)} onCancel={() => promote(null)} />}
+        </div>
+        {message}
+      </section>
+      <aside className="flex w-full max-w-sm flex-col gap-3 md:max-w-xs">
+        {!state.joined && (
+          <div className="rounded-xl bg-[color:var(--m-surface)] p-4">
+            <h2 className="font-semibold">Invite a friend to play Black</h2>
+            <input aria-label="Invitation link" readOnly value={link} onFocus={e => e.target.select()}
+              className="my-3 min-h-11 w-full rounded-lg bg-[color:var(--m-canvas)] p-2 text-sm" />
+            <button className="btn-chunk w-full" onClick={async () => {
+              try { await navigator.clipboard.writeText(link); setCopied(true); }
+              catch { document.querySelector<HTMLInputElement>('[aria-label="Invitation link"]')?.select(); }
+            }}>{copied ? "Link copied ✓" : "Copy invitation"}</button>
+          </div>
+        )}
+        {outcome && <button className="btn-chunk" disabled={busy || !!state.rematch && state.rematch === session.color} onClick={() => act("rematch")}>
+          {state.rematch ? state.rematch === session.color ? "Waiting for rematch…" : "Accept rematch" : "Rematch"}
+        </button>}
+        {state.joined && <div className="rounded-xl bg-[color:var(--m-surface)] p-4">
+          <h2 className="font-semibold">Moves</h2>
+          {history.length === 0 && <p className="mt-1 text-sm">Tap a piece to see legal moves. Tap a dot or drag to move.</p>}
+          <div className="mt-2 flex max-h-48 flex-col-reverse overflow-auto font-mono text-sm">
+            {history.filter((_,i) => i%2 === 0).map((m,i) => (
+              <div key={i} className="grid grid-cols-3 py-1"><span>{i+1}.</span><span>{m.san}</span><span>{history[i*2+1]?.san}</span></div>
+            )).reverse()}
+          </div>
+        </div>}
+        {!session.room && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={flip} onChange={() => setFlip(!flip)} /> Flip after each move</label>}
+        {!outcome && state.joined && <button disabled={busy} className={control} onClick={() => confirm ? act("resign") : setConfirm(true)}>
+          {confirm ? "Confirm resignation" : "Resign"}
+        </button>}
+        {confirm && <button className={control} onClick={() => setConfirm(false)}>Keep playing</button>}
+      </aside>
+    </main>
+  </>;
+}
+
 export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: ChessRevisionGameProps) {
   const startWord = (initialSubject ? getSubject(initialSubject).game.word : "Biology") as BlitzSubject;
   const [screen, setScreen] = useState<Screen>("lobby");
+  const [friends, setFriends] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("bot");
   const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: startWord, b: startWord });
   const [elo, setElo] = useState(1000);
@@ -2905,6 +3013,8 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   /* On mount: open a shared friend challenge (?mode=friend&host=...&sub=...&fen=...), or a legacy hash link. */
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const room = new URLSearchParams(window.location.hash.slice(1)).get("room");
+    if (room) { setFriends(room); return; }
     if (params.get("mode") === "friend" || params.has("host")) {
       const host = (params.get("host") ?? "").trim().slice(0, MAX_NAME_LENGTH) || "Your friend";
       const sub = SUBJECTS.find((item) => item === params.get("sub")) ?? "Biology";
@@ -3149,7 +3259,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   };
 
   const changeMode = (next: GameMode) => {
-    if (next === mode) return;
+    if (next === mode && next !== "friend") return;
     if (screen === "arena") {
       if (inProgress && confirming !== "mode") {
         setConfirming("mode");
@@ -3159,8 +3269,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
       goToLobby();
     }
     if (next === "friend") {
-      // Friend mode starts only after a username has been confirmed.
-      openFriendModal();
+      setFriends("");
       return;
     }
     setMode(next);
@@ -3251,7 +3360,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     keyHandlerRef.current = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       // The username modals own the keyboard while they are open.
-      if (nameModal || joinInvite) return;
+      if (nameModal || joinInvite || friends !== null) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       const key = event.key.toLowerCase();
@@ -3404,6 +3513,20 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   const friendBoard = screen === "arena" && mode === "friend";
   const canCopyLink = playerName.length >= MIN_NAME_LENGTH && joinInvite === null;
 
+  if (friends !== null) return (
+    <div className="mc-root game-stage h-full overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]" style={gameStyle(boardSubject)}>
+      <style>{GLOBAL_CSS}</style>
+      <GameArt subject={boardSubject} />
+      <FriendMatch invite={friends} theme={boardTheme} play={play}
+        back={() => {
+          if (friends) window.history.replaceState(window.history.state, "", window.location.pathname + "?view=chess");
+          setFriends(null);
+          goToLobby();
+        }}
+        revise={() => { setFriends(null); openFriendModal(); }} />
+    </div>
+  );
+
   /* ---------------- render ---------------- */
 
   return (
@@ -3441,7 +3564,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
           {friendBoard && (
             <>
               <span role="status" aria-live="polite" style={{ display: "inline-flex" }}>
-                {share.copied && <span style={copiedPillStyle}>Challenge link copied</span>}
+                {share.copied && <span style={copiedPillStyle}>Position copied</span>}
               </span>
               <button
                 type="button"
@@ -3450,7 +3573,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
                 disabled={!canCopyLink}
                 style={{ ...buttonStyle, borderColor: C.borderStrong }}
               >
-                Copy Challenge Link
+                Copy position
               </button>
             </>
           )}
@@ -3577,7 +3700,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
                       whiteSpace: "nowrap",
                     }}
                   >
-                    Friend Match · Live Position
+                    Revision · Shared device
                   </span>
                   <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35, overflowWrap: "anywhere" }}>
                     {whiteName} <span style={{ color: C.faint, fontWeight: 600 }}>vs</span> {blackName}
@@ -3594,7 +3717,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
                     color: share.copied ? C.positive : C.text,
                   }}
                 >
-                  {share.copied ? "Link copied" : "Copy Link"}
+                  {share.copied ? "Link copied" : "Copy position"}
                 </button>
               </div>
             )}
@@ -3799,8 +3922,8 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
       {nameModal && (
         <NameModal
           eyebrow="Play with a Friend"
-          title="Choose your Player Username"
-          subtitle="Your name appears in the match banner and on the challenge link you send to your friend."
+          title="Revision match"
+          subtitle="Take turns on this device. Your nickname appears in any position link you copy. Position links open a separate board."
           label="Player Username"
           placeholder="Enter your username"
           value={nameDraft}

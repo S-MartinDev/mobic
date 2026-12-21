@@ -404,7 +404,7 @@ body:has([data-mobic]) { overflow: hidden; }
 .game-meter [data-state="bad"] { background: var(--m-bad); }
 .game-stage [data-result="good"] { animation: game-hit .24s ease-out; }
 .game-stage [data-result="bad"] { animation: game-miss .24s ease-out; }
-@keyframes game-hit { 45% { transform: scale(1.015); } }
+@keyframes game-hit { 35% { transform: scale(1.025,.98); } 72% { transform: scale(.996,1.015); } }
 @keyframes game-miss { 30% { transform: translateX(-3px); } 65% { transform: translateX(3px); } }
 .game-result { animation: m-fade .25s ease-out; border-left: 3px solid var(--game-tone); }
 .game-fall { background-image: radial-gradient(var(--m-border) 1px, transparent 1px); background-size: 18px 18px; }
@@ -413,3 +413,60 @@ body:has([data-mobic]) { overflow: hidden; }
 }
 [data-theme="contrast"] .game-art { display: none; }
 [data-theme="contrast"] .game-stage { --game-tone: var(--m-heading); }
+
+/* Keep the game controls on a stable surface while the scenery moves behind them. */
+[data-theme="contrast"] .blitz-art { display: none; }
+.m-game[data-game="match"] {
+  position: relative;
+  margin-block: max(1rem, var(--sat)) max(1rem, var(--sab));
+  width: calc(100% - 1.5rem);
+  padding: .75rem clamp(.75rem, 2vw, 1.5rem) 1.5rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(var(--m-canvas) 0 13rem, color-mix(in srgb, var(--m-canvas) 65%, transparent) 18rem);
+  box-shadow: 0 12px 48px #03112d42;
+}
+.m-game[data-game="match"] > p, .m-game[data-game="match"] > [aria-hidden] { background: var(--m-canvas); border-radius: .5rem; }
+.match-tile { overflow-wrap: anywhere; transform-origin: var(--press-x, 50%) var(--press-y, 50%); }
+.match-tile[aria-pressed="true"]:not([data-result]) {
+  border-color: var(--game-tone);
+  box-shadow: inset 0 0 0 1px var(--game-tone);
+  background: color-mix(in srgb, var(--game-tone) 13%, var(--m-surface));
+}
+.game-stage .game-result { animation: score-in .32s cubic-bezier(.22,.85,.27,1.18) both; }
+@keyframes score-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes deal-in { from { opacity: 0; transform: translateY(6px); } }
+.blitz-lobby section > div > div, .match-deal {
+  animation: deal-in .18s ease-out backwards;
+  animation-delay: calc(var(--order, 0) * 18ms);
+}
+.game-stage :is(.mc-btn, .btn-chunk, button[aria-pressed], .blitz-lobby button) {
+  transition: transform .18s cubic-bezier(.2,.85,.32,1.4), background-color .14s, border-color .14s, box-shadow .14s;
+}
+.game-stage :is(.mc-btn, .btn-chunk, button[aria-pressed], .blitz-lobby button):enabled:active {
+  transform: scale(.97,.95);
+  transition-duration: .07s;
+}
+.game-stage .mc-btn { min-height: 44px; }
+.game-stage button:focus-visible { outline: 3px solid var(--game-tone); outline-offset: 2px; }
+@media (hover: hover) {
+  .game-stage :is(.match-tile, .blitz-lobby button):enabled:hover { transform: translateY(-2px); border-color: var(--game-tone); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-stage button:enabled:is(:active,:hover) { transform: none !important; }
+  .match-deal, .blitz-lobby section > div > div { animation: none; }
+}
+html[data-motion="reduce"] .game-stage button:enabled:is(:active,:hover) { transform: none !important; }
+html[data-motion="reduce"] :is(.match-deal, .blitz-lobby section > div > div) { animation: none; }
+
+/* Long equations can scroll independently of the mark allocation on narrow screens. */
+.paper .md { min-width: 0; max-width: 100%; }
+.paper .md .katex { white-space: normal; }
+.paper .md .katex .base { white-space: nowrap; }
+.paper .md :is(p,li) { overflow-x: auto; padding-block: .2em; }
+.paper .md .katex-display > .katex { white-space: nowrap; }
+.paper button { min-height: 44px; }
+@media print {
+  .paper .md :is(p,li,.katex-display,.md-table) { overflow: visible !important; }
+  .paper figure, .paper tr { break-inside: avoid; }
+  .paper figure { max-width: 105mm; }
+}

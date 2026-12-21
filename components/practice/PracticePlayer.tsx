@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { needsSupport, supportMessage } from "@/lib/studentSupport";
+import ExamDiagram from "@/components/ExamDiagram";
 import Md from "@/components/games/Md";
 import { btn2 } from "@/components/games/GameShell";
 import type { PaperQuestion } from "@/lib/content";
@@ -13,6 +15,7 @@ const clean = (s: string) => s.replace(/\s*\((?:\d+)\)\s*/g, " ").replace(/\s+([
 
 /** Turns what the server or the network said into something a student can act on. */
 function markError(code: string | undefined, message: string | undefined): string {
+  if (code === "SUPPORT") return supportMessage;
   if (code === "RATE_LIMITED") return message || "The AI marker is busy. Wait a minute and try again, or mark yourself against the mark scheme.";
   if (code === "SERVER_ERROR" && /api[_ ]?key|missing/i.test(message ?? "")) return "The AI marker isn't available right now. Check against the mark scheme and mark yourself instead.";
   if (code === "BAD_REQUEST" && /too long/i.test(message ?? "")) return "That answer is too long to mark. Keep it under 4,000 characters.";
@@ -73,6 +76,7 @@ export default function PracticePlayer({
 
   const mark = async () => {
     if (!at.answer.trim() || busy) return;
+    if (needsSupport(at.answer)) { setError(supportMessage); return; }
     setBusy(true);
     setError("");
     try {
@@ -214,6 +218,7 @@ export default function PracticePlayer({
         </div>
         <div className="text-[17px] text-[color:var(--m-heading)]">
           <Md>{q.question}</Md>
+          {q.diagram && <ExamDiagram id={q.diagram} />}
         </div>
       </article>
 
@@ -293,7 +298,8 @@ export default function PracticePlayer({
               <div>
                 <h3 className="text-sm font-semibold text-[color:var(--m-muted)]">Model answer</h3>
                 <div className="mt-1 text-[15px] text-[color:var(--m-text)]">
-                  <Md>{q.modelAnswer}</Md>
+                  {q.diagram === "sketch" && <ExamDiagram id="modulus" />}
+                <Md>{q.modelAnswer}</Md>
                 </div>
               </div>
             )}

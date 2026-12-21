@@ -1,3 +1,4 @@
+import { needsSupport, supportMessage } from "@/lib/studentSupport";
 import { GoogleGenAI, Type } from "@google/genai";
 import { NextResponse } from "next/server";
 import { SUBJECT_LABEL, type ChatFailure, type MarkResult, type Subject } from "@/types/mobic";
@@ -79,6 +80,7 @@ export async function POST(req: Request) {
   const retryIn = limit(clientIp(req));
   if (retryIn > 0) return fail("RATE_LIMITED", "Rate limit reached. Please take a short break and try again.", 429, retryIn);
 
+  if (needsSupport(answer)) return fail("SUPPORT", supportMessage, 422);
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return fail("SERVER_ERROR", "Server is missing GEMINI_API_KEY.", 500);
 
@@ -116,7 +118,7 @@ export async function POST(req: Request) {
     if ((e as { status?: number })?.status === 429 || /RESOURCE_EXHAUSTED|\b429\b/.test(m))
       return fail("RATE_LIMITED", "The marker is busy right now. Please try again in a minute.", 429, 60);
     if (e instanceof SyntaxError) return fail("BAD_RESPONSE", "The marker's reply was malformed. Please try again.", 502);
-    console.error("[mobic] mark error:", e);
+    console.error("[mobic] Marking request failed");
     return fail("SERVER_ERROR", "Something went wrong while marking. Please try again shortly.", 500);
   }
 }

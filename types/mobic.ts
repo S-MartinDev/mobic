@@ -54,7 +54,7 @@ export interface ChatSuccess {
 export interface ChatFailure {
   ok: false;
   error: {
-    code: "RATE_LIMITED" | "BAD_REQUEST" | "BAD_RESPONSE" | "SERVER_ERROR";
+    code: "SUPPORT" | "RATE_LIMITED" | "BAD_REQUEST" | "BAD_RESPONSE" | "SERVER_ERROR";
     message: string;
     retryAfterSeconds?: number;
   };

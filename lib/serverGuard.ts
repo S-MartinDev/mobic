@@ -3,13 +3,22 @@
  * Counters are kept in memory, so on serverless hosting each instance counts separately;
  * treat this as a speed bump, not a guarantee. Put a shared store (or the host's rate limiting) in front before a public launch.
  */
-const ALLOWED_ORIGIN_FRAGMENTS = ["mobicai", "vercel.app", "localhost"] as const;
+
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * 60_000;
 
 export const originAllowed = (req: Request): boolean => {
   const origin = req.headers.get("origin");
-  return !origin || ALLOWED_ORIGIN_FRAGMENTS.some((f) => origin.toLowerCase().includes(f));
+  if (!origin) return true;
+  try {
+    const source = new URL(origin);
+    // Next normalises loopback URLs to localhost. Preserve the browser's actual
+    // host and port, and allow HTTPS at a TLS-terminating proxy.
+    const target = new URL(req.url);
+    const host = req.headers.get("host") ?? target.host;
+    return source.host === host &&
+      (source.protocol === "https:" || (source.protocol === "http:" && target.protocol === "http:"));
+  } catch { return false; }
 };
 
 export const clientIp = (req: Request): string => {

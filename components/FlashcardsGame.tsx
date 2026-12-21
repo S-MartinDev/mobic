@@ -2000,6 +2000,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
               placeholder="Type the question... (supports LaTeX / KaTeX)"
               onChange={(e) => setDraft({ ...draft, front: e.target.value })}
             />
+            <p className="text-xs text-[color:var(--m-muted)]">Card images stay in this browser. Remove the image or delete the card to clear it.</p>
             <ImagePicker label="Front" value={draft.frontImage} onChange={(v) => setDraft((d) => ({ ...d, frontImage: v }))} onError={setImgError} />
 
             <label style={{ ...labelStyle, marginTop: 20 }}>Back (Answer)</label>

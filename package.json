@@ -9,10 +9,12 @@
     "lint": "next lint",
     "validate": "node scripts/validate-content.mjs",
     "prebuild": "npm run validate",
-    "coverage": "node scripts/topic-coverage.mjs docs/topic-coverage.md"
+    "coverage": "node scripts/topic-coverage.mjs docs/topic-coverage.md",
+    "test": "tsx --test scripts/check-games.ts && tsx scripts/check-papers.tsx"
   },
   "dependencies": {
     "@google/genai": "^1.20.0",
+    "@libsql/client": "^0.18.0",
     "chess.js": "^1.1.0",
     "katex": "^0.16.11",
     "next": "^15.1.0",
@@ -30,6 +32,7 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.0"
   }
 }

@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+import { POST as chess } from "../app/api/chess/route";
+import { POST as blitz } from "../app/api/blitz/route";
+import { questionsFor, type Attempt } from "../lib/blitz";
+import { newGame, playTurn, replay } from "../lib/friendChess";
+import { fixTex } from "../lib/tex";
+import { originAllowed } from "../lib/serverGuard";
+import { needsSupport } from "../lib/studentSupport";
+
+process.env.TURSO_DATABASE_URL = "file::memory:";
+delete process.env.TURSO_AUTH_TOKEN;
+const post = (body: object) => new Request("https://example.test/api", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+});
+
+test("shared boards preserve the best run and isolate players, subjects and modes", async () => {
+  const key = randomUUID();
+  const deck = questionsFor("biology");
+  const submit = async (n: number, player = key) => {
+    const attempts: Attempt[] = deck.slice(0,n).map(q => [q.id,q.correctIndex,2]);
+    const response = await blitz(post({ action: "submit", key: player, name: "Alex", mode: "sprint", scene: "biology", attempts, score: 999999 }));
+    assert.equal(response.status, 200);
+    return (await response.json()).rows;
+  };
+  assert.equal((await submit(1))[0].score,100);
+  assert.equal((await submit(3))[0].score,400);
+  assert.equal((await submit(2))[0].score,400);
+  const other = await submit(1, randomUUID());
+  assert.equal(other.length,2);
+  assert.equal(other[0].mine,0);
+  assert.equal(other[1].mine,1);
+  assert.deepEqual(Object.keys(other[0]).sort(), ["mine","name","place","score","streak"]);
+  const board = async (scene: string, mode: string) => (await (await blitz(post({ action:"list", scene, mode }))).json()).rows;
+  assert.equal((await board("economics","sprint")).length,0);
+  assert.equal((await board("biology","sudden")).length,0);
+  await blitz(post({ action:"remove", key }));
+  assert.equal((await board("biology","sprint")).length,1);
+  const attempt = [deck[0].id,deck[0].correctIndex,1];
+  assert.equal((await blitz(post({ action:"submit", key, name:"Ada", scene:"biology", mode:"sprint", attempts:[attempt,attempt] }))).status,400);
+});
+
+test("two private seats, atomic turns, resignation and mutually agreed rematch", async () => {
+  const white = randomUUID(), black = randomUUID();
+  const {room} = await (await chess(post({ action:"create", key:white }))).json();
+  const send = (key: string, action: string, version?: number, move?: string) => chess(post({ key, room, action, version, move }));
+  assert.equal((await send(white,"move",0,"e2e4")).status,400);
+  assert.equal((await send(black,"join")).status,200);
+  assert.equal((await send(randomUUID(),"join")).status,403);
+  assert.equal((await send(black,"move",1,"e2e4")).status,400);
+  assert.equal((await send(white,"move",1,"e2e5")).status,400);
+  assert.equal((await send(white,"move",1,"e2e4")).status,200);
+  assert.equal((await send(black,"move",1,"e7e5")).status,409);
+  assert.equal((await send(black,"move",2,"e7e5")).status,200);
+  assert.equal((await send(white,"resign",3)).status,200);
+  assert.equal((await send(white,"rematch",4)).status,200);
+  assert.equal((await send(white,"rematch",5)).status,400);
+  assert.deepEqual((await (await send(black,"rematch",5)).json()).state.moves,[]);
+});
+
+test("classic chess ends at checkmate", () => {
+  let game = newGame(true);
+  for (const move of ["f2f3","e7e5","g2g4","d8h4"]) game = playTurn(game,game.moves.length%2 ? "b":"w","move",move)!;
+  assert.ok(replay(game.moves).isCheckmate());
+  assert.equal(playTurn(game,"w","move","a2a3"),null);
+});
+
+test("student support distinguishes a disclosure from syllabus content", () => {
+  assert.ok(needsSupport("I’m having suicidal thoughts"));
+  assert.ok(needsSupport("I want to hurt myself"));
+  assert.ok(!needsSupport("Explain suicide prevention programmes in healthcare."));
+});
+
+test("prices, decimal formulae, ratios and matrices", () => {
+  assert.equal(fixTex("$5 to $10"), "\\$5 to \\$10");
+  assert.equal(fixTex("$0.1$ or $1:2$"), "$0.1$ or $1:2$");
+  const matrix = String.raw`$\begin{pmatrix}1\\2\end{pmatrix}$`;
+  assert.equal(fixTex(matrix), matrix);
+});
+
+test("chat accepts the visible host and port behind Next and rejects other origins", () => {
+  const allowed = (host: string, origin: string) => originAllowed(new Request("http://localhost:3111/api/chat", { headers: { host, origin } }));
+  assert.ok(allowed("127.0.0.1:3111", "http://127.0.0.1:3111"));
+  assert.ok(allowed("app.example", "https://app.example"));
+  assert.ok(!allowed("app.example", "https://app.example.evil.example"));
+  assert.ok(!allowed("app.example", "http://localhost:3111"));
+  assert.ok(!allowed("127.0.0.1:3111", "http://127.0.0.1:3112"));
+});
