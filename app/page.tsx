@@ -1597,9 +1597,9 @@ function HistoryModal({
 /* ---------- Exam Papers view ---------- */
 
 const sheetBtn =
-  "rounded border border-neutral-300 bg-white px-3 py-1 font-sans text-[13px] text-neutral-700 transition hover:bg-neutral-100 print:hidden";
+  "min-h-10 rounded-lg bg-neutral-100 px-3.5 py-1.5 font-sans text-[13px] font-medium text-neutral-700 transition hover:bg-neutral-200 print:hidden";
 const explainBtn =
-  "rounded border border-primary/40 bg-primary/10 px-3 py-1 font-sans text-[13px] font-medium text-[#1D4ED8] transition hover:bg-primary/20 print:hidden";
+  "min-h-10 rounded-lg bg-primary/10 px-3.5 py-1.5 font-sans text-[13px] font-semibold text-[#1D4ED8] transition hover:bg-primary/20 print:hidden";
 
 const markLabel = (n: number) => `[${n} mark${n === 1 ? "" : "s"}]`;
 
@@ -2182,7 +2182,10 @@ function ExamView({
             </div>
           </header>
 
-          <div className="mb-6 flex flex-wrap justify-end gap-2 print:hidden">
+          <div className="mb-6 flex flex-wrap items-center gap-2 sm:justify-end print:hidden [&>button]:grow sm:[&>button]:grow-0">
+            <button className={sheetBtn + " sm:mr-auto"} onClick={() => document.querySelector(".m-scroll")?.scrollTo({ top: 0, behavior: "smooth" })}>
+              ← Change topics
+            </button>
             <button
               className={sheetBtn}
               onClick={() => setShowMS(Object.fromEntries(paper.map((q) => [q.key, true])))}
@@ -2206,12 +2209,12 @@ function ExamView({
             </p>
           )}
 
-          <ol className="space-y-9">
+          <ol className="space-y-7">
             {paper.map((q, i) => {
               const { stem, options, parts, endMarks } = layoutQuestion(q);
               const t = tutor[q.id];
               return (
-                <li key={q.key} className="m-q">
+                <li key={q.key} className="m-q border-t border-neutral-200 pt-7 first:border-0 first:pt-0 print:border-0 print:pt-0">
                   <div className="mb-1.5 font-sans text-[15.5px] font-bold text-neutral-950">Q{i + 1}.</div>
                   <div className="min-w-0">
                     {stem ? (
@@ -2284,7 +2287,7 @@ function ExamView({
                             value={scores[q.key] ?? ""}
                             onChange={(e) => setMark(q.key, e.target.value)}
                             aria-label={`Your mark for question ${i + 1}`}
-                            className="rounded border border-neutral-300 bg-white px-1.5 py-1 text-[13px] text-neutral-950 outline-none focus:border-primary"
+                            className="min-h-9 rounded-lg border border-neutral-300 bg-white px-2 py-1 text-[13px] text-neutral-950 outline-none focus:border-primary"
                           >
                             <option value="">–</option>
                             {Array.from({ length: q.marks + 1 }, (_, k) => (
