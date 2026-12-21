@@ -2555,6 +2555,15 @@ export default function Page() {
   const [focus, setFocus] = useState<{ id: string; name: string; why: string } | null>(null);
   const year: Year = courses.find((c) => c.subject === subject)?.year ?? 13;
   const [view, setView] = useState<View>("home");
+  // Closing a game puts keyboard focus back on the Play button that opened it, instead of dropping it to the top of the page.
+  const lastView = useRef(view);
+  useEffect(() => {
+    const prev = lastView.current;
+    lastView.current = view;
+    if (view === "games" && (prev === "blitz" || prev === "chess" || isContentGame(prev))) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-play="${prev}"]`)?.focus({ preventScroll: true }));
+    }
+  }, [view]);
   const [selectedMarks, setMarks] = useState(0);
   const [starters, setStarters] = useState<string[]>([]);
   const [shuffle, setShuffle] = useState(0);

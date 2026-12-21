@@ -2333,8 +2333,19 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
   // On a touchscreen the tap that makes a move is followed by a click, which lands on whatever has appeared under the finger.
   // Without this guard that click answered the question by itself. Keyboard activation (detail 0) is never blocked.
   const openedAt = useRef(0);
+  const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     openedAt.current = Date.now();
+    // The question covers the board, so for a keyboard user it is the only thing to act on: move focus into it, make the covered
+    // squares unreachable meanwhile, and hand focus back to the square that was used when the question goes away.
+    const from = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const board = card.current?.parentElement?.querySelector<HTMLElement>('[aria-label="Chess board"]') ?? null;
+    board?.setAttribute("inert", "");
+    card.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    return () => {
+      board?.removeAttribute("inert");
+      if (from && from.isConnected) from.focus({ preventScroll: true });
+    };
   }, []);
   const guardedAnswer = (index: number, event: ReactMouseEvent<HTMLButtonElement>) => {
     if (event.detail > 0 && Date.now() - openedAt.current < 600) return;
@@ -2345,6 +2356,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
   const accent = "color-mix(in srgb, var(--game-ink) 35%, var(--m-heading))";
   return (
     <div
+      ref={card}
       role="dialog"
       aria-label="Answer to make your move"
       style={{
@@ -2798,6 +2810,10 @@ function FriendMatch({ invite, theme, back, revise, play }: {
 export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: ChessRevisionGameProps) {
   const startWord = (initialSubject ? getSubject(initialSubject).game.word : "Biology") as BlitzSubject;
   const [screen, setScreen] = useState<Screen>("lobby");
+  // Opening the game moves keyboard focus into it (the heading), so Tab starts from the game rather than the page behind it.
+  useEffect(() => {
+    document.querySelector<HTMLElement>(".mc-root h1")?.focus({ preventScroll: true });
+  }, []);
   const [friends, setFriends] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("bot");
   const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: startWord, b: startWord });
@@ -3595,7 +3611,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
       {screen === "lobby" && (
         <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 16px 40px", animation: "mcFade 0.2s ease-out" }}>
           <div style={{ marginBottom: 24 }}>
-            <h1 style={{ margin: 0, fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 700, letterSpacing: "-0.01em" }}>
+            <h1 tabIndex={-1} style={{ margin: 0, fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 700, letterSpacing: "-0.01em", outline: "none" }}>
               Chess Revision
             </h1>
             <p style={{ margin: "6px 0 0", color: C.muted, fontSize: 14, lineHeight: 1.55 }}>

@@ -75,7 +75,7 @@ export default function GamesHub({
                     </p>
                   </div>
                   {playable ? (
-                    <button onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-lg bg-[color:var(--m-track)] px-4 text-sm font-medium text-[color:var(--m-heading)] transition-colors hover:bg-primary/10"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
+                    <button data-play={g.id} onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-lg bg-[color:var(--m-track)] px-4 text-sm font-medium text-[color:var(--m-heading)] transition-colors hover:bg-primary/10"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
                       {g.id === "daily" && getDaily(subject) ? "View" : "Play"}
                     </button>
                   ) : (

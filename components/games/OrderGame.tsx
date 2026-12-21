@@ -23,6 +23,11 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
   const [i, setI] = useState(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [checked, setChecked] = useState(false);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  // "Check order" disappears once pressed: keep keyboard focus by moving it to the button that replaces it
+  useEffect(() => {
+    if (checked) nextButton.current?.focus();
+  }, [checked]);
   const [scores, setScores] = useState<{ right: number; total: number; title: string }[]>([]);
   const [say, setSay] = useState("");
   const focusKey = useRef<string | null>(null);
@@ -178,7 +183,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
                   Check order
                 </button>
               ) : (
-                <button onClick={next} className="btn-chunk">
+                <button ref={nextButton} onClick={next} className="btn-chunk">
                   {i + 1 < rounds.length ? "Next process" : "See results"}
                 </button>
               )}

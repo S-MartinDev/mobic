@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import Md from "./Md";
 import { scopeText, shuffled, type Scope } from "@/lib/gameContent";
@@ -54,6 +54,11 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  // "Check my answer" disappears once pressed: keep keyboard focus by moving it to the button that replaces it
+  useEffect(() => {
+    if (checked) nextButton.current?.focus();
+  }, [checked]);
   const [scope, setScope] = useState<Scope>("all");
   const [log, setLog] = useState<{ earned: number; max: number; missed: string; q: string }[]>([]);
 
@@ -198,7 +203,7 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
                     You found {hits} of {correctCount}
                     {wrongs > 0 ? ` and picked ${wrongs} that ${wrongs === 1 ? "doesn't" : "don't"} earn marks` : ""}. Score for this question: {earned}.
                   </p>
-                  <button onClick={next} className="btn-chunk">
+                  <button ref={nextButton} onClick={next} className="btn-chunk">
                     {i + 1 < rounds.length ? "Next question" : "See results"}
                   </button>
                 </>
