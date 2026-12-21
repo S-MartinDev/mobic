@@ -1,5 +1,6 @@
 "use client";
 
+import VideoWalkthrough from "@/components/VideoWalkthrough";
 import LegalLinks from "@/components/LegalLinks";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Subject } from "@/types/mobic";
@@ -103,6 +104,7 @@ export default function Onboarding({
         <div className="m-fade flex flex-1 flex-col pt-8 sm:justify-center sm:py-10" key={step}>
           {step === 0 && (
             <form onSubmit={submitName} className="flex flex-1 flex-col sm:block sm:flex-none">
+              <div className="mb-6 sm:mb-8"><VideoWalkthrough /></div>
               <div>
                 <h1 id="ob-title" ref={headingRef} tabIndex={-1} className={h1}>
                   <label htmlFor="ob-name">What should we call you?</label>

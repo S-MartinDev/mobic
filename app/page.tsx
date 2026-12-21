@@ -39,6 +39,7 @@ import StyledHome, { Streak } from "@/components/home/StyledHome";
 import { useSummaries } from "@/components/home/useSummaries";
 import { isContentGame, type ContentGameId } from "@/lib/games";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
+import VideoWalkthrough from "@/components/VideoWalkthrough";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
 import Onboarding, { MAX_NAME_LENGTH, NAME_KEY, type OnboardingOption } from "@/components/Onboarding";
 import FlashcardsGame from "@/components/FlashcardsGame";
@@ -1337,7 +1338,7 @@ function SettingsModal({
     const before = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -1416,6 +1417,7 @@ function SettingsModal({
             <h3 id="set-tour" className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">
               New to Mobic?
             </h3>
+            <div className="mb-3"><VideoWalkthrough /></div>
             <button
               type="button"
               onClick={onTour}
