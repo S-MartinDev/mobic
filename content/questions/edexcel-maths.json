@@ -98,7 +98,7 @@
   "year": 12,
   "topic": "Pure 7.3 Tangents, normals and stationary points",
   "marks": 9,
-  "question": "A rectangular enclosure is built against a straight wall, so fencing is required on only three sides. The total length of fencing is $24\\text{ m}$. Let the width perpendicular to the wall be $x\\text{ m}$. (a) Show that the area is $A=12x-x^2$. [2 marks] (b) Find the dimensions that maximise the area. [3 marks] (c) Justify that this is a maximum using the second derivative. [2 marks] (d) The fencing cost is increased by introducing a fixed corner charge of £8 and a variable cost of £3 per metre. Find the maximum possible area if the total budget is £80. [2 marks]",
+  "question": "A rectangular enclosure is built against a straight wall, so fencing is required on only three sides. The total length of fencing is $24\\text{ m}$. Let the width perpendicular to the wall be $x\\text{ m}$. (a) A student claims that the area is $A=12x-x^2$. Derive an expression for the area and assess the claim. [2 marks] (b) Find the dimensions that maximise the area. [3 marks] (c) Justify that this is a maximum using the second derivative. [2 marks] (d) The fencing costs £3 per metre plus a single fixed charge of £8. Find the maximum possible area if the total budget is £80. [2 marks]",
   "modelAnswer": "(a) If the length parallel to the wall is $24-2x$, then $A=x(24-2x)/2$ would be incorrect because the fencing constraint is $2x+l=24$. Therefore $l=24-2x$ and $A=x(24-2x)=24x-2x^2$. The question's proposed expression $12x-x^2$ is half the actual area. (b) For the stated enclosure, $A=24x-2x^2$. Thus $A'=24-4x=0$, giving $x=6$ and $l=12$. (c) $A''=-4<0$, confirming a maximum. (d) The cost is $3(24)+8=80$, so the full 24 metres of fencing are affordable, and the maximum area remains $72\\text{ m}^2$.",
   "markScheme": [
    "M1: Uses $2x+l=24$.",
@@ -306,17 +306,17 @@
   "year": 13,
   "topic": "Pure 4.2 Sequences",
   "marks": 8,
-  "question": "A sequence is defined by $u_1=2$ and $u_{n+1}=3u_n-4$. (a) Calculate $u_2,u_3,u_4$. [2 marks] (b) Define a new sequence $v_n=u_n-2$. Show that $v_n$ is geometric and hence obtain a formula for $u_n$. [3 marks] (c) Find the least integer $n$ such that $u_n>10^6$. [3 marks]",
-  "modelAnswer": "(a) $u_2=2$, $u_3=2$, $u_4=2$. (b) Since $v_1=0$, the recurrence gives $v_{n+1}=3v_n+2$, which is not geometric. In fact the original sequence is constant at 2. By induction, if $u_n=2$, then $u_{n+1}=3(2)-4=2$. Thus $u_n=2$ for all positive integers $n$. (c) There is no such integer $n$ because every term is 2.",
+  "question": "A sequence is defined by $u_1=2$ and $u_{n+1}=3u_n-4$. (a) Calculate $u_2,u_3,u_4$. [2 marks] (b) Define a new sequence $v_n=u_n-2$. Derive a recurrence for $v_n$ and hence find a formula for $u_n$. [3 marks] (c) A student argues that multiplying by 3 at each step means $u_n$ must eventually exceed $10^6$. Assess this claim using your formula. [3 marks]",
+  "modelAnswer": "(a) $u_2=u_3=u_4=2$. (b) $v_{n+1}=u_{n+1}-2=3u_n-6=3v_n$. Since $v_1=0$, every term of $v_n$ is zero. Hence $u_n=2$ for every positive integer $n$. (c) The claim is false. Multiplying zero by 3 still gives zero, so $u_n$ stays at 2 and never exceeds $10^6$.",
   "markScheme": [
    "B1: $u_2=2$.",
    "B1: $u_3=u_4=2$.",
-   "M1: Tests the proposed shifted recurrence.",
-   "A1: Identifies the constant sequence.",
-   "A1: Correct induction or invariant argument.",
+   "M1: Substitutes the recurrence into $v_{n+1}=u_{n+1}-2$.",
+   "A1: Obtains $v_{n+1}=3v_n$.",
+   "A1: Uses $v_1=0$ to deduce $u_n=2$ for all positive integers $n$.",
    "M1: Uses the resulting general term.",
    "A1: Correct conclusion that no such $n$ exists.",
-   "B1: Explains why the requested geometric transformation is invalid."
+   "B1: Explains why repeated multiplication by 3 does not produce growth from zero."
   ]
  },
  {
@@ -518,7 +518,7 @@
   "year": 13,
   "topic": "Pure 1.1 Proof",
   "marks": 8,
-  "question": "A positive integer $n$ is such that $n^2+5n+6$ is a prime number. (a) Prove that $n^2+5n+6$ cannot be prime for any integer $n\\geq2$. [4 marks] (b) Determine all positive integers $n$ for which the expression is prime. [3 marks] (c) Explain why your result does not contradict the fact that the expression is always positive. [1 mark]",
+  "question": "Let $n$ be a positive integer. Consider the expression $n^2+5n+6$. (a) Prove that $n^2+5n+6$ cannot be prime for any integer $n\\geq2$. [4 marks] (b) Determine all positive integers $n$ for which the expression is prime. [3 marks] (c) Explain why your result does not contradict the fact that the expression is always positive. [1 mark]",
   "modelAnswer": "(a) Factorise: $n^2+5n+6=(n+2)(n+3)$. For $n\\geq2$, both factors are integers greater than 1, so their product is composite. (b) For $n=1$, the expression is $12$, which is not prime. Thus there are no positive integers $n$ for which the expression is prime. (c) Positivity does not imply primality; a positive integer can be composite.",
   "markScheme": [
    "M1: Correct factorisation.",
@@ -556,7 +556,7 @@
   "year": 13,
   "topic": "Pure 2.3 Quadratic functions",
   "marks": 9,
-  "question": "The quadratic equation $x^2+(2k-3)x+(k^2-4k+8)=0$ has no real roots. (a) Show that the discriminant can be expressed as $-4k^2-4k-23$. [3 marks] (b) Determine the complete set of real values of $k$ for which the equation has no real roots. [3 marks] (c) A second quadratic equation is $x^2+px+9=0$. Given that it has equal real roots and that one root is twice the other, determine $p$. [3 marks]",
+  "question": "The quadratic equation $x^2+(2k-3)x+(k^2-4k+8)=0$ has no real roots. (a) Calculate the discriminant and check a student’s claim that it equals $-4k^2-4k-23$. [3 marks] (b) Determine the complete set of real values of $k$ for which the equation has no real roots. [3 marks] (c) A second quadratic equation is $x^2+px+9=0$. Determine whether any real value of $p$ gives equal real roots with one root twice the other. Justify your answer. [3 marks]",
   "modelAnswer": "(a) $\\Delta=(2k-3)^2-4(k^2-4k+8)=4k^2-12k+9-4k^2+16k-32=4k-23$. Therefore the proposed expression is inconsistent with the given quadratic. (b) The correct condition is $4k-23<0$, so $k<23/4$. (c) Equal roots mean both roots are $-p/2$. If one root is twice the other, the only possibility with equal roots is that both roots are zero. However their product is 9, so this is impossible. Hence no value of $p$ satisfies the stated conditions.",
   "markScheme": [
    "M1: Forms the discriminant correctly.",
@@ -2088,7 +2088,7 @@
   "subject": "maths",
   "topic": "Stats 3.1 Mutually exclusive and independent events",
   "year": 12,
-  "question": "Events A and B satisfy P(A)=0.4 and P(B)=0.5.\n\nThey are not mutually exclusive.\n\n(a) If A and B are independent, calculate P(A∩B) and P(A∪B). [2 marks]\n\n(b) If instead A and B are mutually exclusive, calculate P(A∩B) and P(A∪B). [2 marks]\n\n(c) Explain why A and B cannot be both independent and mutually exclusive in this situation. [2 marks]",
+  "question": "Events A and B satisfy P(A)=0.4 and P(B)=0.5.\n\nConsider independence and mutual exclusivity as separate scenarios.\n\n(a) If A and B are independent, calculate P(A∩B) and P(A∪B). [2 marks]\n\n(b) If instead A and B are mutually exclusive, calculate P(A∩B) and P(A∪B). [2 marks]\n\n(c) Explain why A and B cannot be both independent and mutually exclusive in this situation. [2 marks]",
   "marks": 6,
   "modelAnswer": "(a) P(A∩B)=0.4(0.5)=0.2.\nP(A∪B)=0.4+0.5-0.2=0.7.\n\n(b) P(A∩B)=0.\nP(A∪B)=0.4+0.5=0.9.\n\n(c) Independence requires P(A∩B)=0.2, whereas mutual exclusivity requires P(A∩B)=0. These contradict each other.",
   "markScheme": [
@@ -2105,16 +2105,16 @@
   "subject": "maths",
   "topic": "Stats 3.1 Mutually exclusive and independent events",
   "year": 12,
-  "question": "Two events A and B satisfy\n\nP(A)=x, P(B)=2x, P(A∩B)=x².\n\nGiven that A and B are independent, and that P(A∪B)=0.56:\n\n(a) Form an equation in x. [2 marks]\n\n(b) Solve for x, rejecting any invalid solution. [2 marks]\n\n(c) Find P(A|B). [2 marks]",
+  "question": "A student claims that two independent events A and B satisfy P(A)=x, P(B)=2x, P(A∩B)=x² and P(A∪B)=0.56.\n\n(a) Use independence to form an equation in x and solve it. [2 marks]\n\n(b) Check whether your value of x is consistent with the stated union probability. [2 marks]\n\n(c) Explain whether P(A|B) can be calculated under these conditions. [2 marks]",
   "marks": 6,
-  "modelAnswer": "(a) Independence is consistent with P(A∩B)=x(2x)=2x². Therefore the given intersection must equal 2x², so x²=2x², giving x=0. However, this contradicts the union probability. Hence the conditions are inconsistent.",
+  "modelAnswer": "(a) Independence requires x² = x(2x) = 2x², so x = 0.\n\n(b) This gives P(A∪B) = 0 + 0 − 0 = 0, contradicting 0.56. No such pair of events exists.\n\n(c) The only candidate gives P(B) = 0, so the ratio P(A∩B)/P(B) is undefined.",
   "markScheme": [
    "M1: Recognises independence requires x(2x)=P(A∩B).",
-   "A1: Identifies inconsistency with non-zero union.",
-   "M1: Explains why no valid x exists.",
+   "A1: Obtains x = 0.",
+   "M1: Calculates the implied union probability and compares it with 0.56.",
    "A1: Concludes no solution.",
-   "B1: Recognises conditional probability cannot be meaningfully evaluated.",
-   "B1: Explicitly identifies inconsistency rather than inventing a value."
+   "B1: Identifies that P(B) = 0 for the candidate value.",
+   "B1: Explains why division by P(B) is undefined."
   ]
  },
  {
@@ -2269,9 +2269,9 @@
   "subject": "maths",
   "topic": "Stats 2.2 Scatter diagrams and regression lines",
   "year": 13,
-  "question": "The regression line of y on x for a dataset is\n\ny=3.8x+12.5.\n\nHere x represents the number of hours of staff training and y represents the average number of customer enquiries resolved per employee per day.\n\n(a) Interpret the gradient in context. [2 marks]\n\n(b) Interpret the intercept in context. [2 marks]\n\n(c) Estimate the average number of enquiries resolved per employee after 6 hours of training. [1 mark]\n\n(d) Explain why using the regression line to predict the number of enquiries for 30 hours of training may be unreliable. [2 marks]",
+  "question": "The regression line of y on x for a dataset is\n\ny=3.8x+12.5.\n\nHere x represents the number of hours of staff training and y represents the average number of customer enquiries resolved per employee per day.\n\nThe observed training times ranged from 0 to 12 hours.\n\n(a) Interpret the gradient in context. [2 marks]\n\n(b) Interpret the intercept in context. [2 marks]\n\n(c) Estimate the average number of enquiries resolved per employee after 6 hours of training. [1 mark]\n\n(d) Explain why using the regression line to predict the number of enquiries for 30 hours of training may be unreliable. [2 marks]",
   "marks": 7,
-  "modelAnswer": "(a) Each additional hour of training is associated with an increase of 3.8 enquiries resolved per employee per day, on average.\n\n(b) At zero hours of training, the model predicts 12.5 enquiries per employee per day.\n\n(c) y=3.8(6)+12.5=35.3 enquiries.\n\n(d) 30 hours may be outside the range of observed training times. This is extrapolation, and the linear relationship may not continue.",
+  "modelAnswer": "(a) Each additional hour of training is associated with an increase of 3.8 enquiries resolved per employee per day, on average.\n\n(b) At zero hours of training, the model predicts 12.5 enquiries per employee per day.\n\n(c) y=3.8(6)+12.5=35.3 enquiries.\n\n(d) 30 hours is outside the observed range of 0 to 12 hours. This is extrapolation, and the linear relationship may not continue.",
   "markScheme": [
    "B1: Correct gradient interpretation.",
    "B1: Includes units/context.",
@@ -3082,9 +3082,9 @@
   "subject": "maths",
   "topic": "Mech 9.1 Moments",
   "year": 13,
-  "question": "A non-uniform beam AB of length 10 m is supported at A and B. Its weight is 400 N and its centre of mass is 6 m from A.\n\nA load of weight 300 N is placed 8 m from A.\n\n(a) Calculate the support reactions. [3 marks]\n\n(b) The load is moved towards A. Find its position when the beam is just about to tilt about A. [3 marks]\n\n(c) Explain why the beam cannot tilt about A if the load is moved further towards A. [1 mark]",
+  "question": "A non-uniform beam AB of length 10 m is supported at A and B. Its weight is 400 N and its centre of mass is 6 m from A.\n\nA load of weight 300 N is placed 8 m from A.\n\n(a) Calculate the support reactions. [3 marks]\n\n(b) The load is moved along the beam towards A. Use moments to determine whether there is a position on the beam at which it begins to tilt about A. [3 marks]\n\n(c) Explain your conclusion in terms of the directions of the moments about A. [1 mark]",
   "marks": 7,
-  "modelAnswer": "(a) Moments about A:\n10$R_{B}$=400(6)+300(8)=4800.\n$R_{B}$=480 N.\n$R_{A}$=700-480=220 N.\n\n(b) Tilting about A requires $R_{B}$=0.\nHowever, the weight of the beam acts 6 m from A and the load remains at a non-negative distance x from A.\nThe moment of both weights about A is clockwise and positive for all x≥0.\nThere is no position x≥0 at which equilibrium about A is possible.\n\n(c) Both weights remain on the same side of A, so their moments cannot be balanced by an upward reaction at B if the beam is pivoting about A.",
+  "modelAnswer": "(a) Moments about A:\n10$R_{B}$=400(6)+300(8)=4800.\n$R_{B}$=480 N.\n$R_{A}$=700-480=220 N.\n\n(b) Tilting about A requires $R_{B}$=0.\nHowever, the weight of the beam acts 6 m from A and the load remains at a non-negative distance x from A.\nThe moment of both weights about A is clockwise and positive for all x≥0.\nThere is no position x≥0 at which equilibrium about A is possible.\n\n(c) The beam’s weight always acts clockwise about A. The load also acts clockwise until it reaches A, where its moment is zero. The reaction at B must therefore remain positive.",
   "markScheme": [
    "M1: Takes moments about A.",
    "A1: $R_{B}$=480 N.",
@@ -3220,7 +3220,7 @@
   "subject": "maths",
   "topic": "Mech 7.4 Calculus in kinematics",
   "year": 13,
-  "question": "Two particles move in a plane.\n\nParticle A has position vector\n\n$r_{A}$=(4t)i+(12-3t²)j.\n\nParticle B has position vector\n\n$r_{B}$=(12-2t)i+(3t²)j.\n\n(a) Find the time at which their position vectors are equal, if such a time exists. [3 marks]\n\n(b) Determine whether the particles collide. [2 marks]\n\n(c) Find the velocity vectors of both particles at t=2. [2 marks]\n\n(d) Calculate the relative velocity of A with respect to B. [1 mark]",
+  "question": "Two particles move in a plane. Positions are measured in metres and time t in seconds from t=0.\n\nParticle A has position vector\n\n$r_{A}$=(4t)i+(12-3t²)j.\n\nParticle B has position vector\n\n$r_{B}$=(12-2t)i+(3t²)j.\n\n(a) Find the time at which their position vectors are equal, if such a time exists. [3 marks]\n\n(b) Determine whether the particles collide. [2 marks]\n\n(c) Find the velocity vectors of both particles at t=2. [2 marks]\n\n(d) Calculate the relative velocity of A with respect to B at t=2. [1 mark]",
   "marks": 8,
   "modelAnswer": "(a) Equating i components:\n4t=12-2t, so t=2.\nEquating j components:\n12-3t²=3t².\n12=6t², so t=√2.\nThese times differ.\n\n(b) The particles do not collide because their position vectors are never equal at the same time.\n\n(c) $v_{A}$=4i-6tj.\n$v_{B}$=-2i+6tj.\nAt t=2:\n$v_{A}$=4i-12j.\n$v_{B}$=-2i+12j.\n\n(d) $v_{A}$-$v_{B}$=6i-24j $\\mathrm{m\\,s}^{-1}$.",
   "markScheme": [
