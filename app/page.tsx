@@ -1818,8 +1818,33 @@ function ExamView({
   const [saved, setSaved] = useState(false);
   // what the student wrote for each question, and the AI's verdict on it (by q.key)
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [aiMarks, setAiMarks] = useState<Record<string, { busy?: boolean; error?: string; score?: number; feedback?: string; improve?: string }>>({});
+  const [aiMarks, setAiMarks] = useState<Record<string, { busy?: boolean; error?: string; score?: number; feedback?: string; improve?: string; answer?: string }>>({});
+  const [marking, setMarking] = useState<{ done: number; of: number } | null>(null);
   const paperUid = useRef(uid());
+  // An unfinished paper is kept on this device so the student can leave and come back to it.
+  const draftKey = `mobic.paper.draft.${subject}`;
+  type Draft = { paper: NQ[]; meta: PaperMeta; answers: Record<string, string>; scores: Record<string, string>; aiMarks: typeof aiMarks; uid: string };
+  const [draft, setDraft] = useState<Draft | null>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      setDraft(raw ? (JSON.parse(raw) as Draft) : null);
+    } catch { setDraft(null); }
+  }, [draftKey]);
+  useEffect(() => {
+    if (!paper || !meta || saved) return;
+    const t = setTimeout(() => {
+      try {
+        const clean = Object.fromEntries(Object.entries(aiMarks).map(([k, v]) => [k, { ...v, busy: undefined }]));
+        localStorage.setItem(draftKey, JSON.stringify({ paper, meta, answers, scores, aiMarks: clean, uid: paperUid.current }));
+      } catch { /* Storage is optional. */ }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [paper, meta, answers, scores, aiMarks, saved, draftKey]);
+  const clearDraft = () => {
+    try { localStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
+    setDraft(null);
+  };
   const [tutor, setTutor] = useState<Record<string, Tutor>>({}); // cached by bank question id
 
   const isChem = subject === "aqa-chemistry";
@@ -2036,12 +2061,36 @@ function ExamView({
         setAiMarks((m) => ({ ...m, [q.key]: { error: markError(r.error.code, r.error.message) } }));
         return;
       }
-      setAiMarks((m) => ({ ...m, [q.key]: { score: r.score, feedback: r.feedback, improve: r.improve } }));
+      setAiMarks((m) => ({ ...m, [q.key]: { score: r.score, feedback: r.feedback, improve: r.improve, answer } }));
       setMark(q.key, String(Math.min(r.score, q.marks)));
     } catch {
       setAiMarks((m) => ({ ...m, [q.key]: { error: "You seem to be offline. Check your connection and try again, or mark yourself against the mark scheme." } }));
     }
   };
+
+  // Marking happens at the end, like a real paper: every answered question that has not been marked (or was changed since) goes off together.
+  const markAll = async () => {
+    if (!paper || marking) return;
+    const todo = paper.filter((q) => {
+      const a = (answers[q.key] ?? "").trim();
+      return a && aiMarks[q.key]?.answer !== a;
+    });
+    if (!todo.length) return;
+    setMarking({ done: 0, of: todo.length });
+    let next = 0;
+    let done = 0;
+    const worker = async () => {
+      while (next < todo.length) {
+        const q = todo[next++];
+        await aiMark(q);
+        setMarking({ done: ++done, of: todo.length });
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    setMarking(null);
+  };
+  const answeredCount = paper ? paper.filter((q) => (answers[q.key] ?? "").trim()).length : 0;
+  const toMarkCount = paper ? paper.filter((q) => { const a = (answers[q.key] ?? "").trim(); return a && aiMarks[q.key]?.answer !== a; }).length : 0;
 
   const setMark = (key: string, v: string) => {
     setScores((s) => ({ ...s, [key]: v }));
@@ -2081,6 +2130,7 @@ function ExamView({
         .map((q) => ({ subject: meta.subject, topic: q.topic, src: "paper" as const, got: Number(scores[q.key]) || 0, max: q.marks, ref: `paper:${paperUid.current}:${q.key}` })),
     );
     setSaved(true);
+    clearDraft();
   };
 
   return (
@@ -2092,6 +2142,26 @@ function ExamView({
             {SUBJECT_LABEL[subject]} · {yearLabel(year)}
           </p>
         </div>
+
+        {!paper && draft && (
+          <div role="region" aria-label="Unfinished paper" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-[color:var(--m-surface)] px-4 py-3">
+            <p className="min-w-0 flex-1 basis-56 text-[15px] text-[color:var(--m-text)]">
+              <strong className="font-semibold text-[color:var(--m-heading)]">You have an unfinished paper.</strong>{" "}
+              {Object.values(draft.answers).filter((a) => a.trim()).length} of {draft.paper.length} questions answered.
+            </p>
+            <button
+              className="btn-chunk !px-4 !py-2 !text-sm"
+              onClick={() => {
+                setPaper(draft.paper); setMeta(draft.meta); setAnswers(draft.answers); setScores(draft.scores); setAiMarks(draft.aiMarks);
+                setShowModel({}); setShowMS({}); setSaved(false); paperUid.current = draft.uid;
+                requestAnimationFrame(() => paperStart.current?.scrollIntoView({ block: "start" }));
+              }}
+            >
+              Continue paper
+            </button>
+            <button className="min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4" onClick={clearDraft}>Discard</button>
+          </div>
+        )}
 
         <div className="m-paper-builder grid grid-cols-1 items-start gap-5">
           <section aria-label="Paper topics" className="min-w-0">
@@ -2282,7 +2352,7 @@ function ExamView({
                         value={answers[q.key] ?? ""}
                         onChange={(e) => setAnswers((a) => ({ ...a, [q.key]: e.target.value.slice(0, 4000) }))}
                         rows={q.marks >= 6 ? 8 : q.marks >= 3 ? 5 : 3}
-                        placeholder="Write your answer here, or on paper and use the mark scheme below"
+                        placeholder="Write your answer here. Your answers are marked when you finish the paper."
                         className="mt-1 w-full rounded-lg border-2 border-neutral-300 bg-white p-3 font-sans text-[15px] leading-relaxed text-neutral-950 outline-none focus:border-primary"
                       />
                       {aiMarks[q.key]?.error && <p role="alert" className="mt-1 font-sans text-[13px] text-red-700">{aiMarks[q.key]?.error}</p>}
@@ -2290,18 +2360,11 @@ function ExamView({
                         <div className="mt-2 border-l-[3px] border-primary pl-3 font-sans text-[14px] leading-relaxed text-neutral-800">
                           <p><strong>AI mark: {aiMarks[q.key]?.score} / {q.marks}.</strong> {aiMarks[q.key]?.feedback}</p>
                           {aiMarks[q.key]?.improve && <p className="mt-1"><strong>To gain the next mark:</strong> {aiMarks[q.key]?.improve}</p>}
-                          <p className="mt-1 text-[12px] text-neutral-600">Your mark below has been set to this. Change it if you disagree after checking the mark scheme.</p>
+                          <p className="mt-1 text-[12px] text-neutral-600">The Mark box below is set to this. Change it if you disagree after checking the mark scheme.</p>
                         </div>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
-                      <button
-                        className={explainBtn + " disabled:cursor-not-allowed disabled:opacity-40"}
-                        disabled={!(answers[q.key] ?? "").trim() || !!aiMarks[q.key]?.busy}
-                        onClick={() => aiMark(q)}
-                      >
-                        {aiMarks[q.key]?.busy ? "Marking..." : aiMarks[q.key]?.score !== undefined ? "Ask AI again" : "Mark my answer"}
-                      </button>
                       <button
                         className={sheetBtn}
                         aria-expanded={!!showModel[q.key]}
@@ -2385,7 +2448,27 @@ function ExamView({
             })}
           </ol>
 
-          <section className="mt-10 border-t-2 border-black pt-5 font-sans print:hidden">
+          <section className="mt-10 border-t-2 border-black pt-5 font-sans print:hidden" aria-label="Finish the paper">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="min-w-0 flex-1 basis-60">
+                <h2 className="text-lg font-semibold text-neutral-950">Finished?</h2>
+                <p className="text-[14px] text-neutral-700" role="status">
+                  {marking
+                    ? `Marking... ${marking.done} of ${marking.of} done`
+                    : answeredCount === 0
+                      ? "Answer the questions above, then mark them all here. You can leave and come back: your answers are saved on this device."
+                      : toMarkCount > 0
+                        ? `${answeredCount} of ${paper.length} questions answered. ${toMarkCount} ${toMarkCount === 1 ? "answer is" : "answers are"} waiting to be marked.`
+                        : `All ${answeredCount} answers are marked. Check the mark scheme and adjust any mark, then save your score below.`}
+                </p>
+              </div>
+              <button className="btn-chunk !px-5 !py-2 !text-sm disabled:cursor-not-allowed disabled:opacity-50" disabled={toMarkCount === 0 || !!marking} onClick={markAll}>
+                {marking ? "Marking..." : "Finish and mark my answers"}
+              </button>
+            </div>
+          </section>
+
+          <section className="mt-6 pt-1 font-sans print:hidden">
             <div className="rounded-lg bg-[#111114] p-4 text-white">
               <div className="text-[12px] font-semibold uppercase tracking-wider text-neutral-400">Save paper score</div>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
