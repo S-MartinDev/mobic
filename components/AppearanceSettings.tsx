@@ -18,7 +18,7 @@ import { listVoices, speechSupported, useSpeech } from "@/lib/speech";
 
 const PREVIEW: Record<Exclude<ThemeChoice, "auto">, { bg: string; fg: string; accent: string }> = {
   light: { bg: "#F4F6FB", fg: "#111827", accent: "#3B5BDB" },
-  dark: { bg: "#0B1226", fg: "#ECECEF", accent: "#7A92F0" },
+  dark: { bg: "#101522", fg: "#E4E7EE", accent: "#89A4F3" },
   contrast: { bg: "#000000", fg: "#FFFFFF", accent: "#FFE14D" },
   warm: { bg: "#FBF4E6", fg: "#2B2118", accent: "#3B5BDB" },
 };
@@ -58,7 +58,7 @@ function Segmented<T extends string | number>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.id)}
-            className={`flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition ${
+            className={`flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition ${
               on
                 ? "border-[color:var(--m-field)] bg-[color:var(--m-canvas)] text-[color:var(--m-heading)] shadow-sm"
                 : "border-transparent text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
@@ -148,18 +148,18 @@ export default function AppearanceSettings({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange({ theme: t.id })}
-                className={`flex cursor-pointer flex-col gap-2 rounded-xl border-2 p-2.5 text-left transition ${
+                className={`flex cursor-pointer flex-col gap-2 min-w-0 rounded-xl border p-2.5 text-left transition ${
                   on ? "border-primary bg-primary/10" : "border-[color:var(--m-field)] bg-[color:var(--m-surface)] hover:border-primary-light"
                 }`}
               >
                 <span
                   aria-hidden
-                  className="relative flex h-10 items-end gap-1 overflow-hidden rounded-md border border-[color:var(--m-border-strong)] p-1.5"
+                  className="relative flex h-8 items-end gap-1 overflow-hidden rounded-md border border-[color:var(--m-border-strong)] p-1.5"
                   style={p ? { background: p.bg } : { background: "#F4F6FB" }}
                 >
-                  {!p && <span className="absolute inset-y-0 right-0 w-1/2" style={{ background: "#0B1226" }} />}
+                  {!p && <span className="absolute inset-y-0 right-0 w-1/2" style={{ background: "#101522" }} />}
                   <span className="h-1.5 w-6 rounded-sm" style={{ background: p ? p.fg : "#6B7280" }} />
-                  <span className="h-3 w-3 rounded-sm" style={{ background: p ? p.accent : "#7A92F0" }} />
+                  <span className="h-3 w-3 rounded-sm" style={{ background: p ? p.accent : "#89A4F3" }} />
                 </span>
                 <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--m-heading)]">
                   {on && <Check />}
@@ -234,7 +234,7 @@ export default function AppearanceSettings({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange({ font: f.id })}
-                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left transition ${
+                className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition ${
                   on ? "border-primary bg-primary/10" : "border-[color:var(--m-field)] bg-[color:var(--m-surface)] hover:border-primary-light"
                 }`}
               >

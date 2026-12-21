@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Subject } from "@/types/mobic";
 import type { ProgressActions } from "./ProgressView";
 import TopicPage from "./TopicPage";
@@ -14,7 +14,8 @@ import { useProgress } from "./useProgress";
  */
 export default function NotesView({ subject, year, onOpenTopic, actions }: { subject: Subject; year: 12 | 13; onOpenTopic: (id: string) => void; actions: ProgressActions }) {
   const { strengths, units, notes, counts, refresh } = useProgress(subject, year);
-  const wide = useMinWidth(1280);
+  const { ref, wide } = useMinWidth(770);
+  const article = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const written = notes ? strengths.filter((s) => notes[s.topic.id]?.status !== "blank").length : 0;
   const current = picked && strengths.some((s) => s.topic.id === picked) ? picked : (strengths[0]?.topic.id ?? null);
@@ -32,7 +33,7 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
   const currentUnit = strengths.find((s) => s.topic.id === current)?.unit;
 
   const tree = (
-    <TopicTree
+    <TopicTree key={subject}
       units={units}
       mode="single"
       selected={wide && current ? [current] : []}
@@ -40,23 +41,27 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
       counts={counts}
       countLabel="notes"
       heading="Topics with revision notes"
-      onPick={(id) => (wide ? setPicked(id) : onOpenTopic(id))}
+      onPick={(id) => {
+        if (!wide) return onOpenTopic(id);
+        setPicked(id);
+        requestAnimationFrame(() => article.current?.scrollIntoView({ block: "start" }));
+      }}
     />
   );
 
   return (
-    <div className="m-page space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Notes</h1>
+    <div ref={ref} className="m-page space-y-6">
+      <header className="print:hidden">
+        <h1 className="m-title">Notes</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
-          One page for every topic: the notes, your results, what to do next and the key terms.
+          Choose a topic to review its notes, key terms and practice steps.
           {notes ? (written === 0 ? " The notes are being written, topic by topic." : ` ${written} of ${strengths.length} topics have notes.`) : ""}
         </p>
       </header>
       {wide && current ? (
-        <div className="grid grid-cols-[21rem_minmax(0,1fr)] gap-x-10">
-          <div className="sticky top-2 max-h-[calc((100dvh-2rem)/var(--zoom))] self-start overflow-y-auto pr-2">{tree}</div>
-          <div>
+        <div className="grid grid-cols-[minmax(16rem,30%)_minmax(0,1fr)] gap-x-8 print:block">
+          <div className="m-topics print:hidden">{tree}</div>
+          <div ref={article} className="min-w-0 scroll-mt-5">
             <TopicPage key={`${subject}-${current}`} embedded subject={subject} year={year} topicId={current} from="notes" onBack={() => {}} actions={actions} onChange={refresh} next={nextTopic} />
           </div>
         </div>

@@ -62,7 +62,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
     return (
       <div className="m-page space-y-3">
         <h1 className="text-2xl font-bold text-[color:var(--m-heading)]">That topic isn't in this course</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-full border-2 border-[color:var(--m-field)] px-4 text-sm font-semibold text-[color:var(--m-text)]">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border-2 border-[color:var(--m-field)] px-4 text-sm font-semibold text-[color:var(--m-text)]">
           Go back
         </button>
       </div>
@@ -135,7 +135,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         {!embedded && <button onClick={onBack} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
           &larr; Back to {from === "notes" ? "Notes" : "Progress"}
         </button>}
-        <h1 className="mt-1 text-3xl font-bold leading-tight text-[color:var(--m-heading)]">{topic.name}</h1>
+        {embedded ? <h2 className="m-title">{topic.name}</h2> : <h1 className="mt-1 m-title">{topic.name}</h1>}
         <p className="mt-1 text-sm text-[color:var(--m-muted)]">{topic.unit} · {topic.year === 12 ? "Year 12 and Year 13" : "Year 13"}</p>
       </div>
 
@@ -167,14 +167,14 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
           )}
         </div>
         {!note ? (
-          <p role="status" className="border-y py-4 text-[15px] text-[color:var(--m-muted)] border-[color:var(--m-border)]">
-            Loading...
+          <p role="status" className="m-loading border-y py-4 text-[15px] text-[color:var(--m-muted)] border-[color:var(--m-border)]">
+            Loading notes…
           </p>
         ) : note.status === "blank" ? (
           <div className={`border-y py-5 ${rule}`}>
             <p className="font-semibold text-[color:var(--m-heading)]">Notes for this topic are on the way.</p>
             <p className="mt-1 text-[15px] text-[color:var(--m-text)]">In the meantime, the key terms and next steps on this page cover the essentials. You can also ask the tutor to teach it.</p>
-            <button onClick={() => actions.onStep("tutor", topicId)} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
+            <button onClick={() => actions.onStep("tutor", topicId)} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
               Ask the tutor to teach this topic
             </button>
           </div>
@@ -213,11 +213,11 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
                   onChange?.();
                 }}
                 aria-pressed={!!counts[topicId]?.read}
-                className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95"
+                className="inline-flex min-h-11 items-center rounded-xl bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95"
               >
                 {counts[topicId]?.read ? "✓ Read" : "Mark as read"}
               </button>
-              <button onClick={() => window.print()} className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
+              <button onClick={() => window.print()} className="inline-flex min-h-11 items-center rounded-xl bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
                 Download PDF
               </button>
             </div>
@@ -243,7 +243,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
 
       {topicTerms.length > 0 && (
         <section aria-labelledby="tp-terms" className="print:hidden">
-          <h2 id="tp-terms" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+          <h2 id="tp-terms" className="mb-1 m-section-title">
             Key terms
           </h2>
           <dl className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
@@ -289,12 +289,12 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
       </section>
 
       <section aria-labelledby="tp-steps" className={`border-t pt-5 ${rule}`}>
-        <h2 id="tp-steps" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+        <h2 id="tp-steps" className="mb-1 m-section-title">
           Next steps
         </h2>
         {!content ? (
-          <p role="status" className="text-[15px] text-[color:var(--m-muted)]">
-            Loading...
+          <p role="status" className="m-loading text-[15px] text-[color:var(--m-muted)]">
+            Loading activities…
           </p>
         ) : (
           <ol className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
@@ -308,7 +308,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
                   <p className="text-sm text-[color:var(--m-muted)]">{st.detail}</p>
                 </div>
                 {st.kind === "notes" ? (
-                  <a href="#tp-notes" className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
+                  <a href="#tp-notes" className="inline-flex min-h-11 items-center rounded-xl bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
                     Jump to notes
                   </a>
                 ) : (

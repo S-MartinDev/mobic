@@ -52,11 +52,27 @@ export default function TopicTree({
   heading?: string;
 }) {
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState("");
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const term = query.trim().toLowerCase();
+  const matches = units.map((unit) => ({
+    ...unit,
+    topics: unit.topics.filter(({ topic }) => !term || unit.unit.toLowerCase().includes(term) || topic.name.toLowerCase().includes(term)),
+  })).filter((unit) => unit.topics.length);
   const isOpen = (u: UnitStrength) => openMap[u.unit] ?? (units.length <= 4 || u.topics.some((t) => selected.includes(t.topic.id)) || u.unit === activeUnit);
   return (
-    <nav aria-label={heading ?? "Topics"} className="space-y-1.5">
-      {units.map((u) => {
-        const open = isOpen(u);
+    <nav aria-label={heading ?? "Topics"} className="space-y-1.5 [overflow-wrap:anywhere]">
+      <input className="m-search mb-2" type="search" placeholder="Find a topic" aria-label="Find a topic"
+        value={query} onChange={(event) => { setQuery(event.target.value); setFolded({}); }} />
+      {term && <p role="status" className="pb-2 text-sm text-[color:var(--m-muted)]">
+        {matches.length ? `Matching topics: ${matches.reduce((sum, u) => sum + u.topics.length, 0)}` : "No topics found. Try a different name or number."}
+      </p>}
+      {matches.map((u) => {
+        const open = term ? !folded[u.unit] : isOpen(u);
+        const toggleUnit = () => {
+          if (term) setFolded((m) => ({ ...m, [u.unit]: open }));
+          else setOpenMap((m) => ({ ...m, [u.unit]: !open }));
+        };
         const ids = u.topics.map((t) => t.topic.id);
         const allOn = ids.every((id) => selected.includes(id));
         const someOn = ids.some((id) => selected.includes(id));
@@ -72,11 +88,11 @@ export default function TopicTree({
                     if (el) el.indeterminate = !allOn && someOn;
                   }}
                   onChange={(e) => onToggle?.(ids, e.target.checked)}
-                  aria-label={`Select every topic in ${u.unit}`}
+                  aria-label={`Select every ${term ? "matching " : ""}topic in ${u.unit}`}
                   className="m-check"
                 />
               )}
-              <button onClick={() => setOpenMap((m) => ({ ...m, [u.unit]: !open }))} aria-expanded={open} className="flex min-h-12 flex-1 items-center gap-2.5 py-2 text-left">
+              <button onClick={toggleUnit} aria-expanded={open} className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-2 text-left transition-colors hover:bg-[color:var(--m-track)]">
                 <Ring s={u} size={26} />
                 <span className="min-w-0 flex-1">
                   <span title={u.unit} className="block font-semibold leading-snug text-[color:var(--m-heading)]">{unitLabel(u.unit)}</span>
@@ -105,7 +121,7 @@ export default function TopicTree({
                         onClick={() => (mode === "multi" ? onToggle?.([t.topic.id], !on) : onPick?.(t.topic.id))}
                         aria-current={mode === "single" && on ? "true" : undefined}
                         aria-label={mode === "multi" ? undefined : label}
-                        className={`flex min-h-11 flex-1 items-center gap-2.5 rounded-xl py-1.5 pl-2.5 pr-2 text-left text-[14.5px] leading-snug transition ${
+                        className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2 text-left text-[14.5px] leading-snug transition ${
                           mode === "single" && on ? "bg-primary/10 font-semibold text-[color:var(--m-heading)]" : "text-[color:var(--m-text)] hover:bg-[color:var(--m-surface)]"
                         }`}
                       >

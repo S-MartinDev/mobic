@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
+import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import { forTopic, loadGlossary, scopeText, shuffled, type Term } from "@/lib/gameContent";
 import { recordEvidence } from "@/lib/evidence";
 import { getBest, submitBest } from "@/lib/gameStats";
@@ -35,10 +35,13 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
   const [done, setDone] = useState<{ time: number; best: boolean } | null>(null);
   const [say, setSay] = useState("");
   const t0 = useRef(0);
+  const feedback = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(feedback.current), []);
   const slipped = useRef<Set<number>>(new Set());
 
   const start = useCallback(() => {
     if (!terms) return;
+    window.clearTimeout(feedback.current);
     slipped.current = new Set();
     setTiles(deal(forTopic(terms, topicId, 4, subject).items));
     setSel(null);
@@ -49,7 +52,7 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
     setRunning(false);
     setDone(null);
     setSay("");
-  }, [terms, topicId]);
+  }, [terms, topicId, subject]);
   useEffect(start, [start]);
 
   useEffect(() => {
@@ -59,7 +62,11 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
   }, [running]);
 
   const click = (tile: Tile) => {
-    if (done || matched.includes(tile.pair) || wrong.length) return;
+    if (done || matched.includes(tile.pair)) return;
+    if (wrong.length) {
+      window.clearTimeout(feedback.current);
+      setWrong([]);
+    }
     if (!running) {
       t0.current = Date.now();
       setRunning(true);
@@ -73,7 +80,11 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
       return;
     }
     const first = tiles.find((t) => t.id === sel)!;
-    if (first.pair === tile.pair && first.kind !== tile.kind) {
+    if (first.kind === tile.kind) {
+      setSel(tile.id);
+      return;
+    }
+    if (first.pair === tile.pair) {
       const next = [...matched, tile.pair];
       setMatched(next);
       setSel(null);
@@ -97,16 +108,14 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
       slipped.current.add(tile.pair);
       setWrong([first.id, tile.id]);
       setSay("Not a match.");
-      setTimeout(() => {
-        setWrong([]);
-        setSel(null);
-      }, 700);
+      setSel(null);
+      feedback.current = window.setTimeout(() => setWrong([]), 420);
     }
   };
 
   const best = getBest("match", subject);
   return (
-    <GameShell title="Match" course={courseName} onClose={onClose}>
+    <GameShell subject={subject} game="match" title="Match" course={courseName} onClose={onClose}>
       <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
         Tap a term, then its definition. The clock starts on your first tap. Each wrong pair adds {PENALTY_S} second.
         {terms ? ` ${scopeText(subject, topicId, forTopic(terms, topicId, 4, subject).scope, "Terms")}` : ""}
@@ -119,31 +128,43 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
             <span>
               Matched <strong className="tabular-nums text-[color:var(--m-text)]">{matched.length}</strong> of {tiles.length / 2}
             </span>
+            <span className="ml-auto mr-2 text-[color:var(--m-bad)]">{mistakes > 0 && `+${mistakes * PENALTY_S}s`}</span>
             <span className="text-lg font-semibold tabular-nums text-[color:var(--m-heading)]">{elapsed.toFixed(1)}s</span>
           </div>
+          <RoundMeter count={tiles.length / 2} filled={matched.length} />
           <div role="group" aria-label="Terms and definitions" className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-            {tiles.map((t) => {
+            {tiles.map((t, index) => {
               const isMatched = matched.includes(t.pair);
               const isSel = sel === t.id;
               const isWrong = wrong.includes(t.id);
               return (
                 <button
                   key={t.id}
+                  onPointerDown={event => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    event.currentTarget.style.setProperty("--press-x", (event.clientX - rect.left) + "px");
+                    event.currentTarget.style.setProperty("--press-y", (event.clientY - rect.top) + "px");
+                  }}
                   onClick={() => click(t)}
                   aria-pressed={isSel}
                   disabled={isMatched}
-                  className={`min-h-[5.5rem] rounded-2xl border p-3 text-left text-[13.5px] leading-snug sm:p-4 sm:text-[15px] transition ${
+                  data-result={isMatched ? "good" : isWrong ? "bad" : undefined}
+                  className={`match-tile min-h-[5.5rem] rounded-xl border p-3 text-left text-[13.5px] leading-snug sm:p-4 sm:text-[15px] transition ${
                     isMatched
-                      ? "border-transparent bg-[color:var(--m-box)] text-[color:var(--m-muted)] line-through opacity-60"
+                      ? "border-transparent bg-[color:var(--m-good-bg)] text-[color:var(--m-good)] line-through"
                       : isWrong
                         ? "border-[color:var(--m-bad)] bg-[color:var(--m-error-bg)] text-[color:var(--m-text)]"
                         : isSel
-                          ? "border-primary bg-primary/10 text-[color:var(--m-heading)] ring-2 ring-primary/40"
+                          ? "border-primary bg-primary/10 text-[color:var(--m-heading)] ring-1 ring-primary/40"
                           : "border-[color:var(--m-field)] bg-[color:var(--m-surface)] text-[color:var(--m-text)] hover:border-primary"
                   } ${t.kind === "term" ? "font-semibold" : ""}`}
                 >
-                  <span className="sr-only">{t.kind === "term" ? "Term: " : "Definition: "}</span>
-                  {t.text}
+                  <span className="match-deal block" style={{ "--order": index } as React.CSSProperties}>
+                    <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[color:var(--game-tone)]">
+                      {isMatched ? "✓ Matched" : isWrong ? "Try again" : t.kind === "term" ? "Term" : "Definition"}
+                    </span>
+                    {t.text}
+                  </span>
                   {isMatched && <span className="sr-only"> (matched)</span>}
                   {isWrong && <span className="sr-only"> (not a match)</span>}
                 </button>

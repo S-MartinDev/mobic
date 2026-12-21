@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  serverExternalPackages: ["@libsql/client"],
   // the dev-only badge sat over the sidebar and the mobile tab bar, which made dev screenshots misleading
   devIndicators: false,
   async headers() {

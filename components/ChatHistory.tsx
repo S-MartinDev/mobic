@@ -67,7 +67,7 @@ export default function ChatHistory({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className={`flex shrink-0 items-center justify-between gap-2 px-4 pb-2 ${sheet ? "pt-3" : "pt-4"}`}>
-        <h2 id={headingId} className="text-[15px] font-bold text-[color:var(--m-heading)]">
+        <h2 id={headingId} className="text-[15px] font-semibold text-[color:var(--m-heading)]">
           Chats
         </h2>
         <div className="flex items-center gap-2">
@@ -90,14 +90,14 @@ export default function ChatHistory({
             onChange={(e) => setQ(e.target.value)}
             aria-label="Search your chats"
             placeholder="Search chats"
-            className="w-full rounded-[10px] border border-[color:var(--m-border)] bg-transparent px-3 py-2 text-[13px] text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)] focus:border-primary/70 focus:ring-2 focus:ring-primary/20"
+            className="w-full rounded-[10px] border border-[color:var(--m-border)] bg-transparent px-3 py-2 text-[13px] text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)] focus:border-[color:var(--m-field)]"
           />
         </div>
       )}
 
       <div tabIndex={0} role="region" aria-labelledby={headingId} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
         {chats.length === 0 ? (
-          <p className="px-4 py-3 text-[13px] leading-relaxed text-[color:var(--m-faint)]">Your conversations are saved here. Ask the tutor a question to start one.</p>
+          <p className="px-4 py-3 text-[13px] leading-relaxed text-[color:var(--m-faint)]">Your saved chats will appear here.</p>
         ) : shown.length === 0 ? (
           <p className="px-4 py-3 text-[13px] text-[color:var(--m-faint)]">No chats match “{q.trim()}”.</p>
         ) : (
@@ -108,12 +108,12 @@ export default function ChatHistory({
                 {g.items.map((c) => {
                   const s = subjectOf(c.subject);
                   return (
-                    <li key={c.id} className="group relative">
+                    <li key={c.id} className="group relative mx-2">
                       <button
                         onClick={() => onOpen(c.id)}
                         aria-current={c.id === activeId ? "true" : undefined}
-                        className={`w-full border-l-[3px] py-2 pl-[13px] pr-10 text-left transition ${
-                          c.id === activeId ? "border-primary bg-primary/10" : "border-transparent hover:bg-[color:var(--m-track)]"
+                        className={`w-full rounded-lg py-2 pl-2 pr-10 text-left transition-colors ${
+                          c.id === activeId ? "bg-[color:var(--m-track)]" : "hover:bg-[color:var(--m-track)]"
                         } ${sheet ? "py-2.5" : ""}`}
                       >
                         <span className={`block truncate text-[color:var(--m-text)] ${sheet ? "text-[15px]" : "text-[13.5px]"}`}>{c.title}</span>

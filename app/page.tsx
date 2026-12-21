@@ -1,9 +1,8 @@
 "use client";
 
 import {
-  createContext,
-  useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,8 +14,9 @@ import {
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
+import { needsSupport, supportMessage } from "@/lib/studentSupport";
+import ExamDiagram from "@/components/ExamDiagram";
 import LegalLinks from "@/components/LegalLinks";
-import { useEffectiveWidth } from "@/components/progress/useWide";
 import ChatHistory from "@/components/ChatHistory";
 import InstallApp, { OfflineNotice } from "@/components/InstallApp";
 import rehypeKatex from "rehype-katex";
@@ -41,6 +41,7 @@ import StyledHome, { Streak } from "@/components/home/StyledHome";
 import { useSummaries } from "@/components/home/useSummaries";
 import { isContentGame, type ContentGameId } from "@/lib/games";
 import ChessRevisionGame from "@/components/ChessRevisionGame";
+import VideoWalkthrough from "@/components/VideoWalkthrough";
 import NameWelcomeModal from "@/components/NameWelcomeModal";
 import Onboarding, { MAX_NAME_LENGTH, NAME_KEY, type OnboardingOption } from "@/components/Onboarding";
 import FlashcardsGame from "@/components/FlashcardsGame";
@@ -54,6 +55,7 @@ import { AppearanceContext, useAppearance } from "@/lib/appearanceContext";
 import {
   TEXT_ZOOM,
   DEFAULT_APPEARANCE,
+  SETTINGS_KEY,
   applyToDocument,
   buildVars,
   loadAppearance,
@@ -68,7 +70,7 @@ import {
 type Year = 12 | 13;
 type View = "home" | "chat" | "exam" | "practice" | "progress" | "notes" | "topic" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
-type UIMsg = ChatMessage & { images?: string[] };
+type UIMsg = ChatMessage & { images?: string[]; hadImage?: boolean; marks?: number };
 type ReplyData = NonNullable<ChatMessage["data"]>;
 type SavedChat = {
   id: string;
@@ -117,7 +119,6 @@ const samplePrompts = (bank: string[], avoid: string[]): string[] => {
 };
 const IMAGE_ONLY_PROMPT = "Here is my image. Answer the question in it, or mark my work if it shows my own attempt.";
 const CHATS_KEY = "mobic.chats.v1";
-const SETTINGS_KEY = "mobic.settings.v1";
 const PAPERS_KEY = "mobic_paper_history_v1";
 
 /**
@@ -259,7 +260,7 @@ const titleFrom = (msgs: UIMsg[]) => {
   const t = (msgs.find((m) => m.role === "user")?.content ?? "New chat").replace(/\s+/g, " ").trim();
   return t.length > 60 ? t.slice(0, 57) + "..." : t || "New chat";
 };
-const stripImages = (msgs: UIMsg[]): UIMsg[] => msgs.map((m) => (m.images ? { ...m, images: undefined } : m));
+const stripImages = (msgs: UIMsg[]): UIMsg[] => msgs.map((m) => (m.images ? { ...m, images: undefined, hadImage: m.hadImage || m.images.length > 0 } : m));
 // Keep retired courses on the device, separate from the active course's history.
 function saveHistory(key: string, current: unknown[]) {
   const previous = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -293,7 +294,7 @@ type NQ = {
   parts: NPart[];
   model: string;
   ms: string[];
-  svg: string;
+  diagram: string;
   /** AQA 7405 papers this question can appear on (Chemistry only). */
   papers?: ChemPaper[];
 };
@@ -337,7 +338,7 @@ const toNQ = (q: ExamQuestion, i: number): NQ => {
     parts,
     model: asText(r.modelAnswer),
     ms: asLines(r.markScheme),
-    svg: asText(r.svg).trim(),
+    diagram: asText(r.diagram).trim(),
     papers: asPapers(r.papers),
   };
 };
@@ -610,8 +611,9 @@ const FlameIcon = ({ size = 20 }: { size?: number }) => (
 );
 
 function Dashboard({
-  name, greeting, stats, courses, streak, papersDone, lastChat, onAsk, onPractise, onOpenChat, onGo, onManageCourses, focus, onOpenTopic, askSlot,
+  subject, name, greeting, stats, courses, streak, papersDone, lastChat, onAsk, onPractise, onOpenChat, onGo, onManageCourses, focus, onOpenTopic, askSlot,
 }: {
+  subject: Subject;
   focus: { id: string; name: string; why: string } | null;
   onOpenTopic: (id: string, subject?: Subject) => void;
   askSlot?: ReactNode;
@@ -631,6 +633,7 @@ function Dashboard({
   const { summaries, week } = useSummaries(courses, stats);
   return (
       <StyledHome
+        subject={subject}
         name={name}
         greeting={greeting}
         courses={courses.map((c) => {
@@ -657,6 +660,42 @@ function Dashboard({
 
 /* ---------- Shared UI ---------- */
 
+/** The composer, keyboard and chat history can all change the space left for
+ * prompts without a window resize. Fit whole prompts, including wrapped text. */
+function ChatWelcome({ name, prompts, children }: { name: string; prompts: string[]; children: ReactNode }) {
+  const area = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const slot = area.current!;
+    const content = slot.firstElementChild as HTMLElement;
+    const suggestions = content.querySelector("section")!;
+    const fit = () => {
+      const rows = Array.from(suggestions.querySelectorAll("li"));
+      suggestions.hidden = false;
+      for (const row of rows) row.hidden = false;
+      // Read the layout once per resize, even with large fonts or long questions.
+      const top = content.getBoundingClientRect().top;
+      const available = slot.getBoundingClientRect().height;
+      const visible = rows.filter(row => row.getBoundingClientRect().bottom - top <= available - 1);
+      for (const row of rows) row.hidden = !visible.includes(row);
+      suggestions.hidden = !visible.length;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(slot);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [name, prompts]);
+
+  return (
+    <div ref={area} className="m-welcome mx-auto flex h-full w-full max-w-2xl flex-col">
+      <div className="my-auto flex shrink-0 flex-col">
+        <h1 className="m-title text-center">What are we studying today{name ? `, ${name}` : ""}?</h1>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** "Thinking..." that says more if the wait is long, so a slow reply doesn't look like a frozen one. */
 function Waiting() {
   const [s, setS] = useState(0);
@@ -668,18 +707,13 @@ function Waiting() {
 }
 
 /** Top-left brand: logo image, hairline divider, two-tone "Mobic AI". Lives inside a `group` button. */
-const Brand = ({ theme, rail = false }: { theme: ResolvedTheme; rail?: boolean }) => (
+const Brand = () => (
   <>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/logo.png" alt="" className="h-7 w-auto border-0 bg-transparent object-contain" />
-    {!rail && (
-      <>
-        <span aria-hidden className={`h-5 w-px shrink-0 ${theme === "dark" || theme === "contrast" ? "bg-white/15" : "bg-gray-300"}`} />
-        <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
-          Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
-        </span>
-      </>
-    )}
+    <img src="/logo.png" alt="" className="h-7 w-auto object-contain" />
+    <span className="font-display text-[19px] font-semibold tracking-tight underline-offset-4 group-hover:underline">
+      Mobic <span className="text-[color:var(--m-accent-text)]">AI</span>
+    </span>
   </>
 );
 
@@ -813,7 +847,13 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </div>
 );
 
-function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: string) => void }) {
+function Reply({ m, busy, onStep, onRegenerate }: { onRegenerate?: () => void; m: UIMsg; busy: boolean; onStep: (s: string) => void }) {
+  const [copyState, setCopyState] = useState("");
+  useEffect(() => {
+    if (!copyState) return;
+    const timer = window.setTimeout(() => setCopyState(""), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
   const d = m.data;
   if (!d) return null;
   // Defensive: chats saved by older versions may be missing some arrays.
@@ -842,18 +882,10 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
 
   return (
     <div className="w-full max-w-3xl space-y-6">
-      <div className="print:hidden">
-        <ListenButton getText={spokenText} subject="this reply" />
-      </div>
-      {showTag && (
-        <span className="inline-block max-w-full truncate rounded-full border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)]">
-          {d.specTag}
-        </span>
-      )}
       {pct !== null && (
         <div className="space-y-3">
           <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] border-mark font-display text-xl font-bold tabular-nums text-mark">{d.score}/{d.maxMarks}</span>
+            <span className="shrink-0 text-2xl font-semibold tabular-nums text-[color:var(--m-heading)]">{d.score}/{d.maxMarks}</span>
             <div>
               <div className="font-display text-lg font-semibold text-[color:var(--m-heading)]">{pct}% of the marks</div>
               <div className="text-sm text-[color:var(--m-muted)]">Marked against the mark scheme</div>
@@ -898,6 +930,22 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
         </Section>
       )}
       {!exFirst && explanation && <div className="border-t border-[color:var(--m-divider)] pt-6">{explanation}</div>}
+      <div className="m-reply-tools !mt-3 -ml-2 flex flex-wrap items-center gap-0.5 text-[color:var(--m-muted)] print:hidden">
+        <button type="button" className="m-icon-button" aria-label="Copy reply" title="Copy reply"
+          onClick={async () => setCopyState(await copyText(spokenText()) ? "Copied" : "Couldn’t copy")}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {copyState === "Copied" ? <path d="m5 12 4 4 10-10" /> : <><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2"/></>}
+          </svg>
+        </button>
+        {onRegenerate && (
+          <button type="button" className="m-icon-button disabled:opacity-40" disabled={busy} onClick={onRegenerate} aria-label="Regenerate reply" title="Regenerate reply">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 10a9 9 0 0 1 15-4l2 2m0-5v5h-5m6 6a9 9 0 0 1-15 4l-2-2m0 5v-5h5"/></svg>
+          </button>
+        )}
+        <ListenButton compact className="m-icon-button" getText={spokenText} subject="this reply" />
+        <span role="status" className="text-xs">{copyState}</span>
+        {showTag && <span className="ml-auto max-w-full truncate pl-2 text-xs" title={d.specTag}>{d.specTag}</span>}
+      </div>
       {nextSteps.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {nextSteps.map((s, i) => (
@@ -905,7 +953,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
               key={i}
               disabled={busy}
               onClick={() => onStep(s)}
-              className="rounded-full border border-[color:var(--m-border)] px-3.5 py-2 text-left text-[13px] leading-snug text-[color:var(--m-muted)] transition hover:border-primary-light/50 hover:text-[color:var(--m-text)] disabled:opacity-40"
+              className="rounded-lg px-2 py-2 text-left text-sm text-[color:var(--m-muted)] hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-text)] disabled:opacity-40"
             >
               {s}
             </button>
@@ -932,11 +980,15 @@ const TopicCard = ({ on, onClick, num, name, wide = false }: { on: boolean; onCl
   <button
     onClick={onClick}
     aria-pressed={on}
-    className={`flex min-h-12 items-center gap-3 border-b border-l-4 border-b-[color:var(--m-border)] py-2 pl-3 pr-2 text-left transition ${wide ? "sm:col-span-2" : ""} ${
-      on ? "border-l-primary bg-primary/10" : "border-l-transparent hover:bg-[color:var(--m-box)]"
+    className={`flex min-h-12 items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors ${wide ? "col-span-full" : ""} ${
+      on ? "bg-primary/10" : "hover:bg-[color:var(--m-box)]"
     }`}
   >
-    <span className="w-8 shrink-0 text-[13px] font-bold tabular-nums text-[color:var(--m-accent-text)]">{num}</span>
+    {wide ? (
+      <svg aria-hidden className="w-9 shrink-0 text-[color:var(--m-accent-text)]" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+        <path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" />
+      </svg>
+    ) : <span className="min-w-9 shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--m-accent-text)]">{num}</span>}
     <span className={`min-w-0 flex-1 text-[14px] leading-snug ${on ? "font-semibold text-[color:var(--m-heading)]" : "text-[color:var(--m-text)]"}`}>{name}</span>
     {on && (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 text-[color:var(--m-accent-text)]">
@@ -1023,42 +1075,30 @@ const FlaskIcon = ({ size = 14 }: { size?: number }) => (
 );
 
 /** Big navigation button used at the top of the sidebar. */
-/** On tablet-width screens the side menu shrinks to a rail of icons. */
-const RailContext = createContext(false);
-const NavHeading = ({ children }: { children: ReactNode }) => {
-  const rail = useContext(RailContext);
-  return rail ? <div aria-hidden className="mx-3 my-3 border-t border-[color:var(--m-divider)]" /> : <div className="px-3 pb-1 pt-4 text-xs font-semibold text-[color:var(--m-faint)]">{children}</div>;
-};
 const NavItem = ({
   active,
   onClick,
   icon,
   children,
-  accent = false,
 }: {
   active: boolean;
   onClick: () => void;
   icon: ReactNode;
   children: ReactNode;
-  accent?: boolean;
-}) => {
-  const rail = useContext(RailContext);
-  return (
+}) => (
   <button
     onClick={onClick}
     aria-current={active ? "page" : undefined}
-    title={rail && typeof children === "string" ? children : undefined}
-    className={`flex w-full cursor-pointer items-center rounded-xl py-2 text-left text-[14px] transition ${rail ? "justify-center px-0" : "gap-3 px-3"} ${
+    className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[15px] transition-colors ${
       active
-        ? "bg-primary/15 font-semibold text-[color:var(--m-accent-text)] ring-1 ring-primary/30"
-        : "font-medium text-[color:var(--m-muted)] hover:bg-primary/10 hover:text-[color:var(--m-text)]"
+        ? "bg-[color:var(--m-track)] font-medium text-[color:var(--m-heading)]"
+        : "font-normal text-[color:var(--m-muted)] hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-heading)]"
     }`}
   >
-    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active ? "bg-primary text-white" : "bg-[color:var(--m-box)] text-[color:var(--m-accent-text)]"}`}>{icon}</span>
-    {rail ? <span className="sr-only">{children}</span> : children}
+    <span className="grid size-5 shrink-0 place-items-center" aria-hidden>{icon}</span>
+    {children}
   </button>
-  );
-};
+);
 
 function ContactRow({ label, value, href, external }: Contact) {
   const [copied, setCopied] = useState(false);
@@ -1155,7 +1195,7 @@ function CourseSwitcher({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="course-menu"
-        className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2 text-sm transition hover:bg-[color:var(--m-surface)] -ml-2"
+        className="flex min-h-10 min-w-0 max-w-[calc(100%+0.5rem)] items-center gap-2 rounded-lg px-2 text-sm transition hover:bg-[color:var(--m-surface)] -ml-2"
       >
         {label}
         <span className="sr-only">, change course</span>
@@ -1167,7 +1207,7 @@ function CourseSwitcher({
         <>
         {/* Catches the tap that closes the menu, so it never also presses whatever is underneath. */}
         <div aria-hidden className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-        <div id="course-menu" className="absolute left-0 top-full z-30 mt-1 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-2rem)] flex-col rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] p-1 shadow-xl">
+        <div id="course-menu" className="absolute left-0 top-full z-30 mt-1 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw/var(--zoom)-2rem)] flex-col rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] p-1.5 shadow-lg">
           <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {courses.map((c) => {
               const k = SUBJECT_CARDS.find((x) => x.id === c.subject);
@@ -1180,7 +1220,7 @@ function CourseSwitcher({
                       onPick(c.subject);
                     }}
                     aria-current={on ? "true" : undefined}
-                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition hover:bg-[color:var(--m-surface)] ${on ? "bg-primary/10" : ""}`}
+                    className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[color:var(--m-surface)] ${on ? "bg-primary/10" : ""}`}
                   >
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SUBJECT_THEME[c.subject].ring }} />
                     <span className="min-w-0 flex-1">
@@ -1290,6 +1330,8 @@ function SettingsModal({
   onChange: (patch: Partial<Appearance>) => void;
   onClose: () => void;
 }) {
+  const sections = ["Appearance", "Profile", "About"] as const;
+  const [section, setSection] = useState<(typeof sections)[number]>("Appearance");
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -1298,7 +1340,7 @@ function SettingsModal({
     const before = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -1316,17 +1358,17 @@ function SettingsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] m-dialog-shadow"
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3.5">
-          <h2 id="settings-title" className="text-base font-semibold text-[color:var(--m-heading)]">
+        <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-2">
+          <h2 id="settings-title" className="text-lg font-semibold text-[color:var(--m-heading)]">
             Settings
           </h2>
           <button
             ref={closeRef}
             onClick={onClose}
             aria-label="Close settings"
-            className="cursor-pointer rounded-lg p-1.5 text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-surface)] hover:text-[color:var(--m-text)]"
+            className="m-icon-button text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-surface)] hover:text-[color:var(--m-text)]"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M6 6l12 12M18 6 6 18" />
@@ -1334,7 +1376,18 @@ function SettingsModal({
           </button>
         </div>
 
-        <div className="space-y-6 overflow-y-auto px-5 py-5">
+        <div role="group" aria-label="Settings sections" className="flex shrink-0 flex-wrap gap-1 border-b border-[color:var(--m-divider)] px-3 py-2">
+          {sections.map((item) => (
+            <button key={item} type="button" onClick={() => setSection(item)} aria-pressed={section === item}
+              className="min-h-10 flex-1 rounded-lg px-2 text-sm font-medium text-[color:var(--m-muted)] hover:bg-[color:var(--m-track)] aria-pressed:bg-primary/10 aria-pressed:text-[color:var(--m-accent-text)]">
+              {item}
+            </button>
+          ))}
+        </div>
+        <div hidden={section !== "Appearance"} className="m-settings">
+          <AppearanceSettings appearance={appearance} resolved={resolved} onChange={onChange} />
+        </div>
+        <div hidden={section !== "Profile"} className="m-settings">
           <NameSetting name={name} onName={onName} />
 
           <section aria-labelledby="set-courses">
@@ -1358,14 +1411,15 @@ function SettingsModal({
             </button>
           </section>
 
-          <AppearanceSettings appearance={appearance} resolved={resolved} onChange={onChange} />
-
           <InstallApp />
+        </div>
+        <div hidden={section !== "About"} className="m-settings">
 
           <section aria-labelledby="set-tour">
             <h3 id="set-tour" className="mb-2 text-[13px] font-semibold text-[color:var(--m-muted)]">
               New to Mobic?
             </h3>
+            <div className="mb-3"><VideoWalkthrough /></div>
             <button
               type="button"
               onClick={onTour}
@@ -1467,7 +1521,7 @@ function HistoryModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="history-title"
-        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] m-dialog-shadow"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3.5">
           <h2 id="history-title" className="text-base font-semibold text-[color:var(--m-heading)]">
@@ -1750,6 +1804,8 @@ function ExamView({
   }, [subject]);
   const subjectName = SUBJECTS.find((s) => s.id === subject)?.label ?? "";
   const [allTopics, setAllTopics] = useState(true);
+  const [topicQuery, setTopicQuery] = useState("");
+  const paperStart = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<string[]>([]);
   const [chemPaper, setChemPaper] = useState<ChemPaper | null>(null); // AQA 7405 paper filter (Chemistry only)
   const [count, setCount] = useState(8);
@@ -1773,6 +1829,7 @@ function ExamView({
       ),
     [pool],
   );
+  const visibleTopics = topics.filter((name) => name.toLowerCase().includes(topicQuery.trim().toLowerCase()));
   // A Paper pill and a Topic pill are mutually exclusive: when a paper is active the topic filter is ignored.
   const filtered = activePaper
     ? pool.filter((q) => q.papers?.includes(activePaper))
@@ -1882,8 +1939,8 @@ function ExamView({
             Couldn&apos;t load the {subjectName} questions. Check your connection and reload the page.
           </p>
         ) : (
-          <p role="status" className="mt-3 text-[15px] text-[color:var(--m-muted)]">
-            Loading {subjectName} questions...
+          <p role="status" className="m-loading mt-3 text-[15px]">
+            Loading {subjectName} questions…
           </p>
         )}
       </div>
@@ -1938,6 +1995,10 @@ function ExamView({
     const onlyList = typeof only === "string" ? [only] : only;
     const p = buildPaper(onlyList ? pool.filter((q) => onlyList.includes(q.topic)) : filtered, n ?? count);
     setPaper(p);
+    requestAnimationFrame(() => {
+      paperStart.current?.focus({ preventScroll: true });
+      paperStart.current?.scrollIntoView({ block: "start" });
+    });
     setMeta({
       subject,
       year,
@@ -1968,7 +2029,6 @@ function ExamView({
     setAllTopics(false);
     setChemPaper(null);
     generate(t);
-    document.querySelector(".m-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const savePaper = () => {
@@ -1994,112 +2054,114 @@ function ExamView({
   };
 
   return (
-    <div className="m-page space-y-8">
+    <div className="m-page m-container space-y-6">
       <div className="space-y-5 print:hidden">
         <div>
-          <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Papers</h1>
+          <h1 className="m-title">Papers</h1>
           <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
             {SUBJECT_LABEL[subject]} · {yearLabel(year)}
           </p>
         </div>
 
-        <div>
-          <Label>Topics</Label>
-          <div className="grid gap-x-6 sm:grid-cols-2 min-[1700px]:grid-cols-3">
-            <TopicCard on={allTopics && !activePaper} onClick={selectAllTopics} num="★" name="All topics" wide />
-            {topics.map((t) => {
-              const m = /^([\d.]+)\s+(.*)$/.exec(t);
-              return <TopicCard key={t} on={!activePaper && !allTopics && sel.includes(t)} onClick={() => toggleTopic(t)} num={m ? m[1] : "•"} name={m ? m[2] : t} />;
-            })}
-          </div>
+        <div className="m-paper-builder grid grid-cols-1 items-start gap-5">
+          <section aria-label="Paper topics" className="min-w-0">
+            <input type="search" className="m-search" value={topicQuery} onChange={(e) => setTopicQuery(e.target.value)}
+              aria-label="Find a paper topic" placeholder="Find a topic by name or number" />
+            <div className="m-paper-topics mt-3 grid gap-1 overflow-y-auto pr-1">
+              <TopicCard on={allTopics && !activePaper} onClick={() => { selectAllTopics(); setTopicQuery(""); }} num="" name="All topics" wide />
+              {visibleTopics.map((t) => {
+                const m = /^([\d.]+)\s+(.*)$/.exec(t);
+                return <TopicCard key={t} on={!activePaper && !allTopics && sel.includes(t)} onClick={() => toggleTopic(t)} num={m ? m[1] : "•"} name={m ? m[2] : t} />;
+              })}
+              {!visibleTopics.length && <p role="status" className="p-3 text-sm text-[color:var(--m-muted)]">No matching topics. Try another name or number.</p>}
+            </div>
+          </section>
 
-          {isChem && (
-            <div className="mt-4">
-              <Label>Or pick an AQA 7405 paper</Label>
-              <div className="flex flex-wrap gap-2">
-                {CHEM_PAPERS.map((p) => (
-                  <Pill key={p} on={activePaper === p} onClick={() => togglePaper(p)}>
-                    {p}
-                  </Pill>
-                ))}
+          <section className="m-paper-options space-y-4 rounded-2xl bg-[color:var(--m-surface)] p-4 sm:p-5" aria-label="Paper options">
+            <h2 className="m-section-title">Build a paper</h2>
+            <p className="text-sm text-[color:var(--m-muted)]" role="status">
+              {activePaper ?? (allTopics ? "All topics" : `${sel.length} ${sel.length === 1 ? "topic" : "topics"} selected`)}
+              {" · "}{filtered.length} {filtered.length === 1 ? "question" : "questions"} available
+            </p>
+            {isChem && (
+              <div className="mt-4">
+                <Label>Or pick an AQA 7405 paper</Label>
+                <div className="flex flex-wrap gap-2">
+                  {CHEM_PAPERS.map((p) => (
+                    <Pill key={p} on={activePaper === p} onClick={() => togglePaper(p)}>
+                      {p}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <Label>Number of questions</Label>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-1 rounded-lg border border-[color:var(--m-border)] bg-[color:var(--m-surface)]">
+                  <button
+                    onClick={() => setCount((c) => Math.max(1, c - 1))}
+                    aria-label="Fewer questions"
+                    className="size-10 rounded-lg text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-text)]"
+                  >
+                    −
+                  </button>
+                  <span className="w-8 text-center text-sm font-medium text-[color:var(--m-text)]" aria-live="polite">
+                    {count}
+                  </span>
+                  <button
+                    onClick={() => setCount((c) => Math.min(20, c + 1))}
+                    aria-label="More questions"
+                    className="size-10 rounded-lg text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-text)]"
+                  >
+                    +
+                  </button>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={20}
+                  value={count}
+                  onChange={(e) => setCount(Number(e.target.value))}
+                  aria-label="Number of questions"
+                  className="min-w-24 flex-1 accent-primary"
+                />
               </div>
             </div>
-          )}
 
-          <p className="mt-2 text-xs text-[color:var(--m-faint)]" aria-live="polite">
-            {filtered.length} question{filtered.length === 1 ? "" : "s"} available
-          </p>
-        </div>
-
-        <div>
-          <Label>Number of questions</Label>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1 rounded-lg border border-[color:var(--m-border)] bg-[color:var(--m-surface)]">
+            {filtered.length > 0 && count > filtered.length && (
+              <p className="text-sm text-[color:var(--m-muted)]">{filtered.length === 1 ? "This paper will contain one question." : `This paper will use all ${filtered.length} available questions.`}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                onClick={() => setCount((c) => Math.max(1, c - 1))}
-                aria-label="Fewer questions"
-                className="px-3 py-1.5 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]"
+                onClick={() => generate()}
+                disabled={filtered.length === 0}
+                className="btn-chunk flex-1 whitespace-nowrap !text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
-                −
+                {paper ? "New paper" : "Generate paper"}
               </button>
-              <span className="w-8 text-center text-sm font-medium text-[color:var(--m-text)]" aria-live="polite">
-                {count}
-              </span>
-              <button
-                onClick={() => setCount((c) => Math.min(20, c + 1))}
-                aria-label="More questions"
-                className="px-3 py-1.5 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]"
-              >
-                +
-              </button>
+              {paper && (
+                <button
+                  onClick={() => window.print()}
+                  className="cursor-pointer rounded-lg border border-[color:var(--m-border)] px-4 py-2 text-sm text-[color:var(--m-text)] transition hover:border-[color:var(--m-border-strong)]"
+                >
+                  Print / Save PDF
+                </button>
+              )}
             </div>
-            <input
-              type="range"
-              min={1}
-              max={20}
-              value={count}
-              onChange={(e) => setCount(Number(e.target.value))}
-              aria-label="Number of questions"
-              className="min-w-[140px] flex-1 accent-primary"
-            />
-          </div>
-        </div>
-
-        {/* On a phone the topic list pushes this below the fold, so until a paper exists it sticks above the tab bar. */}
-        <div
-          className={`flex flex-wrap items-center gap-2 ${
-            paper ? "" : "max-md:sticky max-md:-bottom-10 max-md:z-10 max-md:-mx-4 max-md:border-t max-md:border-[color:var(--m-divider)] max-md:bg-[color:var(--m-canvas)] max-md:px-4 max-md:py-3"
-          }`}
-        >
-          {!paper && (
-            <span className="mr-auto text-sm text-[color:var(--m-muted)] md:hidden">
-              {count} {count === 1 ? "question" : "questions"} · {activePaper ?? (allTopics ? "All topics" : `${sel.length} ${sel.length === 1 ? "topic" : "topics"}`)}
-            </span>
-          )}
-          <button
-            onClick={() => generate()}
-            disabled={filtered.length === 0}
-            className="cursor-pointer rounded-lg border border-primary bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]"
-          >
-            {paper ? "New paper" : "Generate paper"}
-          </button>
-          {paper && (
-            <button
-              onClick={() => window.print()}
-              className="cursor-pointer rounded-lg border border-[color:var(--m-border)] px-4 py-2 text-sm text-[color:var(--m-text)] transition hover:border-[color:var(--m-border-strong)]"
-            >
-              Print / Save PDF
-            </button>
-          )}
+          </section>
         </div>
       </div>
 
       {paper && meta && (
-        <PaperTimer baseMinutes={Math.round(meta.total * 1.2)} extraPercent={settings.extraTime} resetKey={paper.map((q) => q.key).join("|")} />
+        <div ref={paperStart} tabIndex={-1} role="region" aria-label="Generated paper" className="scroll-mt-5 outline-none print:hidden">
+          <PaperTimer baseMinutes={Math.round(meta.total * 1.2)} extraPercent={settings.extraTime} resetKey={paper.map((q) => q.key).join("|")} />
+        </div>
       )}
 
       {paper && meta && (
-        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 font-sans text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
+        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-3 font-sans text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
           <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-black pb-3 font-sans">
             <div className="min-w-0">
               <h2 className="text-[17px] font-bold uppercase leading-snug text-neutral-950">{examTitle(meta.subject, meta.year)}</h2>
@@ -2160,24 +2222,19 @@ function ExamView({
                       <p className="pl-6 font-sans text-[15px] italic text-neutral-600">Question text unavailable.</p>
                     ) : null}
 
-                    {q.svg && (
-                      // Diagrams are shown 15% smaller (CSS zoom shrinks the layout box too, so no dead space is left below).
-                      <div className="my-2 flex justify-center overflow-x-auto">
-                        <div className="[zoom:0.85]" dangerouslySetInnerHTML={{ __html: q.svg }} />
-                      </div>
-                    )}
+                    {q.diagram && <ExamDiagram id={q.diagram} />}
 
                     <Options options={options} className="pl-6" />
 
                     {parts.map((p, j) => (
-                      <div key={j} className="mt-2.5 flex items-start justify-between gap-4 pl-6 leading-relaxed">
+                      <div key={j} className="mt-2.5 flex flex-wrap items-start justify-between gap-2 leading-relaxed sm:gap-4 sm:pl-6">
                         <span className="w-7 shrink-0 font-sans text-[15.25px] leading-relaxed text-neutral-950">{p.label}</span>
                         <div className="min-w-0 flex-1">
                           <PaperMd leading="!leading-relaxed">{p.text}</PaperMd>
                           <Options options={p.options} />
                         </div>
                         {p.marks > 0 && (
-                          <span className="shrink-0 self-end whitespace-nowrap font-sans text-[15.25px] font-bold leading-relaxed text-neutral-950">
+                          <span className="w-full shrink-0 self-end whitespace-nowrap text-right font-sans text-[15.25px] font-bold leading-relaxed text-neutral-950 sm:w-auto">
                             {markLabel(p.marks)}
                           </span>
                         )}
@@ -2247,7 +2304,7 @@ function ExamView({
                           Model answer
                         </div>
                         {q.model ? (
-                          <ModelAnswer text={q.model} />
+                          <>{q.diagram === "sketch" && <ExamDiagram id="modulus" />}<ModelAnswer text={q.model} /></>
                         ) : (
                           <p className="font-sans text-[15px] italic text-neutral-600">No model answer available.</p>
                         )}
@@ -2405,9 +2462,26 @@ export default function Page() {
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [nav, setNav] = useState(false);
-  // tablet width (counting the text-size zoom): the side menu shrinks to a rail of icons
-  const effW = useEffectiveWidth();
-  const rail = effW >= 768 && effW < 1024;
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+  const closeMenu = useRef<HTMLButtonElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const mobile = viewW < 768;
+  const sidebarOpen = mobile ? nav : !sidebarHidden;
+  const dismissMenu = () => {
+    setNav(false);
+    requestAnimationFrame(() => moreButton.current?.focus());
+  };
+  useEffect(() => {
+    try {
+      setSidebarHidden(localStorage.getItem("mobic.sidebar.hidden") === "true");
+    } catch { /* Storage is optional. */ }
+  }, []);
+  const toggleSidebar = () => {
+    setSidebarHidden(!sidebarHidden);
+    try {
+      localStorage.setItem("mobic.sidebar.hidden", String(!sidebarHidden));
+    } catch { /* Still works for this visit. */ }
+  };
   const [historyHidden, setHistoryHidden] = useState(true);
   const [histSheet, setHistSheet] = useState(false);
   /** True while the on-screen keyboard is up (touch screens). The app then fits the space above the keyboard, so the composer rides on top of it. */
@@ -2458,7 +2532,6 @@ export default function Page() {
     setGreeting(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
     setStudentName(localStorage.getItem("mobic_student_name") ?? "");
   }, [showWelcome]);
-  const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<string | null>(null);
   const draftRef = useRef(0); // bumps when the draft is cleared, so late photos are dropped
@@ -2587,8 +2660,8 @@ export default function Page() {
     if (ready) saveAppearance(appearance);
   }, [appearance, ready]);
   useEffect(() => {
-    applyToDocument(appearance, resolved, reduceMotion);
-  }, [appearance, resolved, reduceMotion]);
+    if (ready) applyToDocument(appearance, resolved, reduceMotion);
+  }, [ready, appearance, resolved, reduceMotion]);
   // "Auto" follows the device, live.
   useEffect(() => {
     const queries = ["(prefers-color-scheme: dark)", "(prefers-contrast: more)", "(prefers-reduced-motion: reduce)"].map((q) => window.matchMedia(q));
@@ -2604,15 +2677,20 @@ export default function Page() {
       : starterPrompts(subject);
     setStarters((prev) => samplePrompts(prompts, prev));
   }, [subject, year, shuffle, ready]);
-  // Escape closes the mobile menu.
+  // Do not leave the main screen inert if a phone is rotated with the drawer open.
   useEffect(() => {
     if (!nav) return;
+    if (!mobile) {
+      setNav(false);
+      return;
+    }
+    closeMenu.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setNav(false);
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) dismissMenu();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [nav]);
+  }, [nav, mobile]);
   useEffect(() => {
     if (view !== "chat") return;
     const last = msgs[msgs.length - 1];
@@ -2622,12 +2700,13 @@ export default function Page() {
     }
     if (last.role === "user") {
       // just sent: bring the question and loading dots into view
-      endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      const scroller = scrollRef.current;
+      scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reduceMotion ? "instant" : "smooth" });
     } else {
       // reply arrived (or chat opened): stop at the START of the answer
-      document.getElementById(`msg-${last.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById(`msg-${last.id}`)?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
     }
-  }, [msgs, view]);
+  }, [msgs, view, reduceMotion]);
 
   /** Average percentage of the saved practice papers for each subject. */
   const paperStats = useMemo(
@@ -2643,9 +2722,10 @@ export default function Page() {
   /** Paper averages for the courses the student has added (history for removed courses is kept, just not shown here). */
   const courseStats = useMemo(() => courses.map((c) => paperStats.find((s) => s.id === c.subject)!).filter(Boolean), [courses, paperStats]);
 
-  const saveChat = (id: string, messages: UIMsg[], subj: Subject) =>
+  const saveChat = (id: string, messages: UIMsg[], subj: Subject, completing = false) =>
     setChats((prev) => {
       const old = prev.find((c) => c.id === id);
+      if (completing && !old) return prev; // Deleted while waiting for the tutor.
       const chat: SavedChat = {
         id,
         title: old?.title ?? titleFrom(messages),
@@ -2711,6 +2791,7 @@ export default function Page() {
     setView(v);
     setNav(false);
     setSettingsOpen(false);
+    if (nav) requestAnimationFrame(() => document.getElementById("main")?.focus({ preventScroll: true }));
     if (v === "home" || v === "exam" || v === "practice" || v === "progress" || v === "notes" || v === "topic" || v === "games" || isContentGame(v) || v === "blitz" || v === "chess" || v === "flashcards" || v === "practicals")
       scrollRef.current?.scrollTo({ top: 0 });
   };
@@ -2822,19 +2903,28 @@ export default function Page() {
     setHistoryOpen(f);
   };
 
-  const send = async (override?: string, base?: UIMsg[]) => {
+  const send = async (override?: string, base?: UIMsg[], original?: UIMsg) => {
     const chip = override !== undefined;
-    const im = chip ? [] : imgs;
+    const im = original?.images ?? (chip ? [] : imgs);
     const q = (override ?? input).trim();
     if (loading || (!chip && pending > 0) || (!q && !im.length)) return;
+    if (needsSupport(q)) {
+      setError(supportMessage);
+      setRetryable(false);
+      if (!chip) { setInput(""); setImgs([]); }
+      return;
+    }
     const text = q || IMAGE_ONLY_PROMPT;
-    const user: UIMsg = { id: uid(), role: "user", content: text, images: im, createdAt: Date.now() };
+    const user: UIMsg = original ?? { id: uid(), role: "user", content: text, images: im, marks, createdAt: Date.now() };
     const next = [...(base ?? msgs), user];
     const chatId = activeRef.current ?? uid();
     const subj = subject;
     setActive(chatId);
-    setMsgs(next);
-    saveChat(chatId, next, subj);
+    // Keep the old response (and any unsent draft) until its replacement succeeds.
+    if (!original) {
+      setMsgs(next);
+      saveChat(chatId, next, subj);
+    }
     if (!chip) {
       setInput("");
       setImgs([]);
@@ -2855,7 +2945,7 @@ export default function Page() {
           messages: payload,
           subject: subj,
           year,
-          marks,
+          marks: user.marks ?? marks,
           images: im.map(toInline).filter(Boolean),
         }),
       });
@@ -2890,10 +2980,10 @@ export default function Page() {
         model: r.model,
         createdAt: Date.now(),
       };
-      if (typeof d.score === "number" && typeof d.maxMarks === "number" && d.maxMarks > 0)
+      if (!original && typeof d.score === "number" && typeof d.maxMarks === "number" && d.maxMarks > 0)
         recordEvidence({ subject: subj, topic: d.specTag, text: `${text} ${d.explanation ?? ""}`, src: "tutor", got: d.score, max: d.maxMarks, ref: `tutor:${reply.id}` });
-      const final = [...next, reply];
-      saveChat(chatId, final, subj);
+      const final = [...stripImages(next), reply];
+      saveChat(chatId, final, subj, true);
       if (activeRef.current === chatId) setMsgs(final);
     } catch (e) {
       if (activeRef.current === chatId)
@@ -2903,6 +2993,14 @@ export default function Page() {
       setLoadingId(null);
     }
   };
+
+  // Photos are intentionally stripped from saved history. Never silently
+  // regenerate a photo question without its attachment.
+  const question = msgs[msgs.length - 2];
+  const regenerate = question?.role === "user" && (question.images?.length ||
+    (!question.hadImage && question.content !== IMAGE_ONLY_PROMPT))
+    ? () => send(question.content, msgs.slice(0, -2), question)
+    : undefined;
 
   const showLoading = loading && loadingId === activeId;
 
@@ -2922,7 +3020,7 @@ export default function Page() {
     send(last.content, base);
   };
   /** The last question got no reply: its error is shown under that question, not by the composer. */
-  const sendFailed = !!error && !loading && msgs.length > 0 && msgs[msgs.length - 1].role === "user";
+  const sendFailed = error !== supportMessage && !!error && !loading && msgs.length > 0 && msgs[msgs.length - 1].role === "user";
   const canRetry = sendFailed && retryable;
   /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
   const gameOpen = view === "blitz" || view === "chess" || isContentGame(view);
@@ -2942,7 +3040,10 @@ export default function Page() {
   useEffect(() => {
     if (wasCovered.current && !covered) {
       const el = lastFocus.current;
-      if (el && el.isConnected) requestAnimationFrame(() => el.focus());
+      if (el?.isConnected) requestAnimationFrame(() => {
+        if (el.closest("[inert]")) moreButton.current?.focus();
+        else el.focus();
+      });
     }
     wasCovered.current = covered;
   }, [covered]);
@@ -2978,19 +3079,23 @@ export default function Page() {
   }, [ready, subject, year, view, papers, chats]);
 
 
-  const askSection = (
-    <section aria-labelledby="ask-h">
+  const askSection = (chat: boolean) => (
+    <section aria-labelledby={chat ? "ask-h-chat" : "ask-h"}>
       <div className="mb-1 flex items-center justify-between">
-        <h2 id="ask-h" className="text-base font-bold text-[color:var(--m-heading)]">Try asking</h2>
-        <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
+        <h2 id={chat ? "ask-h-chat" : "ask-h"} className={chat ? "text-sm font-medium text-[color:var(--m-muted)]" : "m-section-title"}>Try asking</h2>
+        <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-track)]">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
           Shuffle
         </button>
       </div>
-      <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
-        {starters.slice(0, 3).map((q) => (
+      <ul className="divide-y divide-[color:var(--m-divider)]">
+        {starters.slice(0, chat ? 4 : 3).map((q) => (
           <li key={q}>
-            <button disabled={loading} onClick={() => startWith(q)} className="w-full py-2.5 text-left text-sm leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
-              {q}
+            <button disabled={loading} onClick={() => startWith(q)} className="group flex w-full items-center gap-4 py-3 text-left text-sm leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
+              <span className="min-w-0 flex-1">{q}</span>
+              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[color:var(--m-muted)] group-hover:text-[color:var(--m-accent-text)]">
+                <path d="M6 18 18 6M6 6h12v12" />
+              </svg>
             </button>
           </li>
         ))}
@@ -2999,69 +3104,71 @@ export default function Page() {
   );
 
   const sidebar = (
-    <RailContext.Provider value={rail}>
     <aside
-      inert={covered}
-      className={`fixed inset-y-0 left-0 z-40 flex ${rail ? "w-[76px]" : "w-[300px]"} flex-col pt-[var(--sat)] pb-[var(--sab)] pl-[var(--sal)] border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] transition-transform md:static md:translate-x-0 print:hidden ${
-        nav ? "translate-x-0" : "-translate-x-full"
-      }`}
+      id="main-sidebar"
+      aria-label="Site navigation"
+      inert={covered || !sidebarOpen}
+      className={`m-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] pl-[var(--sal)] pt-[var(--sat)] md:static md:translate-x-0 print:hidden ${nav ? "translate-x-0" : "-translate-x-full"}`}
+      data-collapsed={sidebarHidden}
     >
-      <div className={`shrink-0 py-4 ${rail ? "flex justify-center px-2" : "px-5"}`}>
-        <button onClick={() => goView("home")} className="group flex cursor-pointer items-center gap-3 text-left" aria-label="Mobic AI home">
-          <Brand theme={resolved} rail={rail} />
+      <div className="flex h-14 shrink-0 items-center justify-between px-4">
+        <button onClick={() => goView("home")} className="group flex min-h-11 items-center gap-2 text-left" aria-label="Mobic AI home">
+          <Brand />
+        </button>
+        <button ref={closeMenu} type="button" aria-label="Close navigation" onClick={dismissMenu} className="m-icon-button md:hidden">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
 
       {/* Chat history lives on the Chat screen, so this is just the links. On a very short window they scroll here, under the logo and above Settings. */}
-      <div tabIndex={0} role="region" aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <nav aria-label="Main" className={`space-y-0.5 pb-4 ${rail ? "px-2" : "px-4"}`}>
-        <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={16} />}>
+      <div tabIndex={0} role="region" aria-label="Menu" className="m-sidebar-menu min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <nav aria-label="Main" className="space-y-0.5 px-2 pb-4 pt-2">
+        <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={19} />}>
           Home
         </NavItem>
-        <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={16} />}>
+        <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={19} />}>
           Chat
         </NavItem>
-        <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={16} />} accent>
+        <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={19} />}>
           Progress
         </NavItem>
-        <NavHeading>Revise</NavHeading>
-        <NavItem active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={16} />} accent>
+        <div className="px-3 pb-1 pt-5 text-[13px] font-medium text-[color:var(--m-faint)]">Study</div>
+        <NavItem active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={19} />}>
           Notes
         </NavItem>
-        <NavItem active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={16} />} accent>
+        <NavItem active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={19} />}>
           Flashcards
         </NavItem>
-        <NavHeading>Practise</NavHeading>
-        <NavItem active={view === "practice"} onClick={() => goView("practice")} icon={<PracticeIcon size={16} />} accent>
+        <NavItem active={view === "practice"} onClick={() => goView("practice")} icon={<PracticeIcon size={19} />}>
           Practice
         </NavItem>
-        <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={16} />} accent>
+        <NavItem active={view === "exam"} onClick={() => goView("exam")} icon={<PaperIcon size={19} />}>
           Papers
         </NavItem>
-        <NavItem active={view === "games" || view === "blitz" || view === "chess" || isContentGame(view)} onClick={() => goView("games")} icon={<GamesIcon size={16} />} accent>
+        <NavItem active={view === "games" || view === "blitz" || view === "chess" || isContentGame(view)} onClick={() => goView("games")} icon={<GamesIcon size={19} />}>
           Games
         </NavItem>
-        <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={16} />} accent>
+        <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={19} />}>
           Required practicals
         </NavItem>
       </nav>
 
       </div>
 
-      <div className={`shrink-0 border-t border-[color:var(--m-divider)] py-2 ${rail ? "px-2" : "px-4"}`}>
+      <div className="shrink-0 border-t border-[color:var(--m-divider)] px-3 py-2">
         <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
-        <div className={rail ? "" : "px-2"}><LegalLinks compact={rail} /></div>
+        <div className="m-sidebar-legal px-1"><LegalLinks /></div>
       </div>
     </aside>
-    </RailContext.Provider>
   );
 
   return (
     <AppearanceContext.Provider value={appearance}>
     <div
       data-mobic
+      data-loading={ready ? undefined : "true"}
       data-theme={resolved}
       data-cb={appearance.colourSafe ? "on" : "off"}
       data-narrow={narrow ? "true" : "false"}
@@ -3073,11 +3180,26 @@ export default function Page() {
         Skip to main content
       </a>
       {sidebar}
-      {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={() => setNav(false)} />}
+      {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={dismissMenu} />}
 
       <main id="main" tabIndex={-1} inert={covered || nav} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
-        <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 md:px-8 xl:px-10 print:hidden">
-          <div className="m-page flex h-14 items-center gap-2 sm:gap-3">
+        <header className="shrink-0 px-4 md:px-6 print:hidden">
+          <div className="m-toolbar flex h-14 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              aria-controls="main-sidebar"
+              aria-expanded={!sidebarHidden}
+              aria-label={sidebarHidden ? "Show sidebar" : "Hide sidebar"}
+              title={sidebarHidden ? "Show sidebar" : "Hide sidebar"}
+              onClick={toggleSidebar}
+              className="m-icon-button -ml-2 hidden md:inline-flex"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <path d="M9 4v16" />
+                {sidebarHidden && <path d="m13 9 3 3-3 3" />}
+              </svg>
+            </button>
             <CourseSwitcher courses={courses} subject={subject} year={year} onPick={pick} onManage={() => setCoursesOpen(true)} />
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {view === "chat" && (
@@ -3090,9 +3212,7 @@ export default function Page() {
                   New chat
                 </button>
               )}
-              <span className="sm:hidden">
-                <Streak n={streak} size={22} />
-              </span>
+              {view !== "chat" && <span className="sm:hidden"><Streak n={streak} size={22} /></span>}
             </div>
           </div>
         </header>
@@ -3107,7 +3227,7 @@ export default function Page() {
               aria-expanded={!historyHidden}
               aria-controls="chat-history-panel"
               onClick={() => setHistoryHidden(hidden => !hidden)}
-              className="absolute left-full top-1/2 z-10 flex w-7 -translate-y-1/2 flex-col items-center gap-1.5 rounded-r-xl border border-l-0 border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] py-3 text-xs font-semibold text-[color:var(--m-accent-text)] shadow-sm hover:bg-[color:var(--m-track)]"
+              className="absolute left-full top-1/2 z-10 flex w-7 -translate-y-1/2 flex-col items-center gap-1.5 rounded-r-xl border border-l-0 border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] py-3 text-xs font-medium text-[color:var(--m-muted)] hover:bg-[color:var(--m-track)]"
             >
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d={historyHidden ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"} />
@@ -3121,8 +3241,8 @@ export default function Page() {
             </div>
           </div>
         )}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 py-8 max-md:pb-6 md:px-8 xl:px-10 ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
+        <div className="m-workspace flex min-h-0 min-w-0 flex-1 flex-col">
+        <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 md:px-8 xl:px-10 ${view === "chat" && !msgs.length ? "m-empty-chat" : ""} ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
           <div className={view === "exam" ? "m-fade" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
@@ -3142,15 +3262,18 @@ export default function Page() {
               }}
             />
           </div>
-          {(view === "flashcards" || view === "practicals") && (
-            <div className="m-fade m-page space-y-5">
+          {view === "flashcards" && (
+            <div className="m-fade m-page space-y-3">
               <header>
-                <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">{view === "flashcards" ? "Flashcards" : "Required practicals"}</h1>
-                <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
-                  {view === "flashcards" ? "Revise with decks of cards, and make your own." : "Every required practical: method, results, maths and exam questions."}
-                </p>
+                <h1 className="m-title">Flashcards</h1>
+                <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Study a deck or create your own cards with text, photos and AI.</p>
               </header>
-              {view === "flashcards" ? <FlashcardsGame embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} /> : <RequiredPracticals embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />}
+              <FlashcardsGame embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />
+            </div>
+          )}
+          {view === "practicals" && (
+            <div className="m-fade m-page">
+              <RequiredPracticals embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />
             </div>
           )}
           {view === "games" && (
@@ -3159,7 +3282,7 @@ export default function Page() {
             </div>
           )}
           {view === "practice" && (
-            <div className="m-fade">
+            <div className="m-fade h-full">
               <PracticeView
                 subject={subject}
                 year={year}
@@ -3174,7 +3297,7 @@ export default function Page() {
             </div>
           )}
           {view === "progress" && (
-            <div className="m-fade">
+            <div className="m-fade m-container">
               <ProgressView subject={subject} year={year} actions={progressActions} />
             </div>
           )}
@@ -3184,14 +3307,15 @@ export default function Page() {
             </div>
           )}
           {view === "topic" && topicId && (
-            <div className="m-fade">
+            <div className="m-fade m-container">
               <TopicPage key={`${subject}-${topicId}`} subject={subject} year={year} topicId={topicId} from={topicFrom} onBack={() => goView(topicFrom)} actions={progressActions} />
             </div>
           )}
           {view === "home" && (
-            <div className="m-fade m-page">
+            <div className="m-fade m-page m-container">
               <div className="space-y-8">
                 <Dashboard
+                  subject={subject}
                   name={studentName}
                   greeting={greeting}
                   stats={courseStats}
@@ -3210,138 +3334,88 @@ export default function Page() {
                     if (sj && sj !== subject) pick(sj);
                     openTopic(id, "progress");
                   }}
-                  askSlot={askSection}
+                  askSlot={askSection(false)}
                 />
               </div>
             </div>
           )}
 
-          <div className={`m-page ${view === "chat" ? "" : "hidden"}`}><div className={`max-w-3xl flex-col gap-7 ${view === "chat" ? "m-fade flex" : "hidden"}`}>
-            {msgs.length === 0 && (
-              <div className="space-y-8">
-                <header>
-                  <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Chat</h1>
-                  <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
-                    Ask a question, paste an exam question, or type your answer to get it marked. You can also attach a photo of your working.
-                  </p>
-                </header>
-                <section aria-labelledby="ask-h-chat">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 id="ask-h-chat" className="text-xl font-bold text-[color:var(--m-heading)]">Try asking</h2>
-                    <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
-                      </svg>
-                      Shuffle
-                    </button>
-                  </div>
-                  <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
-                    {starters.map((q) => (
-                      <li key={q}>
-                        <button disabled={loading} onClick={() => startWith(q)} className="w-full py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
-                          {q}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              </div>
-            )}
-
-            {msgs.length > 0 && <h1 className="sr-only">Conversation</h1>}
-
-            {msgs.map((m) => (
-              <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
-                {m.role === "user" ? (
-                  <div className="flex justify-end">
-                    <div className="max-w-[85%] space-y-2 rounded-xl rounded-br-sm bg-primary px-4 py-3 text-white">
-                      {!!m.images?.length && (
-                        <div className="flex flex-wrap gap-2">
-                          {m.images.map((u, i) => (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-[color:var(--m-border)] object-cover" />
-                          ))}
-                        </div>
-                      )}
-                      <div className="whitespace-pre-wrap text-[16px] font-normal leading-relaxed text-white">{m.content}</div>
+          {view === "chat" && !msgs.length && (
+            <ChatWelcome name={studentName} prompts={starters}>{askSection(true)}</ChatWelcome>
+          )}
+          {view === "chat" && msgs.length > 0 && (
+            <div className="m-conversation m-fade mx-auto flex w-full max-w-3xl flex-col gap-7">
+              <h1 className="sr-only">Conversation</h1>
+              {msgs.map((m) => (
+                <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
+                  {m.role === "user" ? (
+                    <div className="flex justify-end">
+                      <div className="min-w-0 max-w-[85%] space-y-2 rounded-[1.25rem] bg-[color:var(--m-box)] px-4 py-2.5 text-[color:var(--m-heading)]">
+                        {m.hadImage && !m.images?.length && <p className="text-xs text-[color:var(--m-muted)]">Photo removed after sending</p>}
+                        {!!m.images?.length && (
+                          <div className="flex flex-wrap gap-2">
+                            {m.images.map((u, i) => (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-[color:var(--m-border)] object-cover" />
+                            ))}
+                          </div>
+                        )}
+                        <div className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.content}</div>
+                      </div>
                     </div>
-                  </div>
-                ) : m.data ? (
-                  <Reply m={m} busy={loading} onStep={send} />
-                ) : null}
-              </div>
-            ))}
+                  ) : m.data ? (
+                    <Reply m={m} busy={loading} onStep={send} onRegenerate={m === msgs[msgs.length - 1] ? regenerate : undefined} />
+                  ) : null}
+                </div>
+              ))}
 
-            {showLoading && (
-              <div role="status" className="flex items-center gap-3 text-[15px] text-[color:var(--m-muted)]">
-                <span className="flex gap-1" aria-hidden>
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:-0.3s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:-0.15s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:0s]" />
-                </span>
-                <Waiting />
-              </div>
-            )}
-            {sendFailed && (
-              <div role="alert" className="ml-auto flex max-w-[85%] flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
-                <span className="min-w-0 flex-1">{error}</span>
-                {canRetry && (
-                  <button onClick={retry} className="min-h-9 shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
-                    {msgs[msgs.length - 1].images?.length ? "Re-attach image and try again" : "Try again"}
-                  </button>
-                )}
-              </div>
-            )}
-            <div ref={endRef} />
-          </div></div>
+              {showLoading && (
+                <div role="status" className="flex items-center gap-3 text-[15px] text-[color:var(--m-muted)]">
+                  <span className="size-2 animate-pulse rounded-full bg-[color:var(--m-muted)]" aria-hidden />
+                  <Waiting />
+                </div>
+              )}
+              {sendFailed && (
+                <div role="alert" className="ml-auto flex max-w-[85%] flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
+                  <span className="min-w-0 flex-1">{error}</span>
+                  {canRetry && (
+                    <button onClick={retry} className="min-h-9 shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
+                      {msgs[msgs.length - 1].images?.length ? "Re-attach image and try again" : "Try again"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {view === "chat" && (
-          <div className="shrink-0 px-4 pb-2 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
-            <div className="m-page"><div className="max-w-3xl space-y-2.5">
+          <div className="m-compose-area shrink-0 px-4 pb-2 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
+            <div className="m-page"><div className="mx-auto max-w-3xl space-y-2.5">
               {/* Problems with the draft (an unreadable photo) stay by the composer; a failed reply shows under its question. */}
-              {error && !sendFailed && (
+              {error === supportMessage && (
+                <section role="alert" className="max-h-[38dvh] overflow-y-auto rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-4">
+                  <h2 className="font-semibold">You deserve support</h2>
+                  <p className="mt-1 text-sm leading-relaxed">{supportMessage}</p>
+                </section>
+              )}
+              {error && error !== supportMessage && !sendFailed && (
                 <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
                   {error}
                 </div>
               )}
 
-              <label className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--m-muted)] sm:hidden">
-                Marks
-                <select
-                  value={marks}
-                  onChange={(e) => setMarks(Number(e.target.value))}
-                  className="min-h-9 rounded-full border-0 bg-[color:var(--m-track)] px-3 text-xs font-medium text-[color:var(--m-heading)]"
-                >
-                  {markOptions.map((n) => (
-                    <option key={n} value={n}>
-                      {n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div role="group" aria-labelledby="marks-l" className="hidden flex-wrap items-center gap-1.5 sm:flex">
-                <span id="marks-l" className="mr-1 shrink-0 text-[13px] font-semibold text-[color:var(--m-muted)]">Marks</span>
-                {markOptions.map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => setMarks(n)}
-                    aria-pressed={marks === n}
-                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                      marks === n ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"
-                    }`}
-                  >
-                    {n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}
-                  </button>
-                ))}
-              </div>
-
+              {(imgs.length > 0 || pending > 0) ? (
+                <p className="text-xs text-[color:var(--m-muted)]">Cover names and candidate numbers. Google Gemini receives these photos when you send. Mobic removes them from the chat after a reply.</p>
+              ) : !msgs.length && (
+                <p className="text-xs text-[color:var(--m-muted)]">Google Gemini receives your question and recent chat. Chat text stays in this browser until you delete it.</p>
+              )}
               {(imgs.length > 0 || pending > 0) && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="m-attachments flex items-center gap-2 overflow-x-auto p-1.5">
                   {imgs.map((u, i) => (
-                    <div key={i} className="relative">
+                    <div key={i} className="relative shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-[color:var(--m-border)] object-cover" />
+                      <img src={u} alt="Attachment preview" className="h-16 max-w-24 rounded-lg border border-[color:var(--m-border)] object-cover" />
                       <button
                         onClick={() => setImgs((p) => p.filter((_, j) => j !== i))}
                         className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[color:var(--m-border)] bg-[color:var(--m-surface)] text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
@@ -3359,15 +3433,7 @@ export default function Page() {
                 </div>
               )}
 
-              <div className="flex items-end gap-1.5 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-1.5 shadow-lg shadow-black/10 sm:gap-2 sm:p-2 transition-all duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/25">
-                <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-                <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <circle cx="9" cy="9" r="1.5" />
-                    <path d="m21 15-4.5-4.5L6 21" />
-                  </svg>
-                </button>
+              <div className="m-composer rounded-[1.4rem] p-2 sm:p-2.5">
                 <textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -3381,27 +3447,33 @@ export default function Page() {
                   id="composer"
                   rows={1}
                   aria-label="Your question or answer"
-                  placeholder={viewW < 640 ? "Ask or paste a question…" : "Ask a question, paste an exam question, or add your answer to get it marked…"}
-                  className="max-h-40 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
+                  placeholder={msgs.length ? "Ask a follow-up…" : narrow ? "Ask a question…" : "Ask a question or paste your answer…"}
+                  className="block max-h-[min(10rem,25dvh)] min-h-11 w-full resize-none bg-transparent px-2.5 py-2 text-base leading-relaxed text-[color:var(--m-text)] placeholder:text-[color:var(--m-faint)]"
                 />
-                <button
-                  onClick={() => send()}
-                  disabled={loading || pending > 0 || !hasContent}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition sm:px-5 sm:py-2.5 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
-                    hasContent
-                      ? "border-primary bg-primary text-white hover:brightness-90"
-                      : "border-[color:var(--m-border)] bg-[color:var(--m-btn)] text-[color:var(--m-btn-text)]"
-                  }`}
-                >
-                  Send
-                </button>
+                <div className="m-compose-tools flex items-center gap-1">
+                  <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+                  <button onClick={() => fileRef.current?.click()} className="m-icon-button rounded-full" aria-label="Attach image" title="Attach image (or paste a screenshot)">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 12h16M12 4v16"/></svg>
+                  </button>
+                  <label className="flex min-w-0 items-center gap-1 text-sm text-[color:var(--m-muted)]">
+                    <span className="hide-narrow">Marks</span>
+                    <select aria-label="Marks" value={marks} onChange={(e) => setMarks(Number(e.target.value))}
+                      className="min-h-10 min-w-0 rounded-lg bg-transparent px-1 text-sm font-medium hover:bg-[color:var(--m-track)]">
+                      {markOptions.map((n) => <option key={n} value={n}>{n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}</option>)}
+                    </select>
+                  </label>
+                  <button onClick={() => send()} aria-label="Send" title="Send" disabled={loading || pending > 0 || !hasContent}
+                    className="ml-auto grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+                  </button>
+                </div>
               </div>
             </div></div>
           </div>
         )}
         </div>
         </div>
-      <nav aria-label="Quick navigation" inert={covered} className={`${kbd ? "!hidden" : ""} grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] md:hidden print:hidden`}>
+      <nav aria-label="Quick navigation" inert={covered} className={`${kbd ? "!hidden" : ""} m-quick-nav grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] md:hidden print:hidden`}>
         {([
           ["home", "Home", <HomeIcon key="h" size={20} />],
           ["chat", "Chat", <ChatIcon key="c" size={20} />],
@@ -3416,14 +3488,14 @@ export default function Page() {
             </button>
           );
         })}
-        <button onClick={() => setNav(true)} aria-expanded={nav} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${["notes", "games", "flashcards", "practicals"].includes(view) || (view === "topic" && topicFrom === "notes") ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-faint)]"}`}>
+        <button ref={moreButton} onClick={() => setNav(true)} aria-controls="main-sidebar" aria-expanded={nav} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${["notes", "games", "flashcards", "practicals"].includes(view) || (view === "topic" && topicFrom === "notes") ? "text-[color:var(--m-accent-text)]" : "text-[color:var(--m-faint)]"}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           More
         </button>
       </nav>
       </main>
       {view === "blitz" && (
-        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] pt-[var(--sat)] text-slate-100">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] pt-[var(--sat)] text-[color:var(--m-text)]">
           <BlitzGame
             initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}
@@ -3520,7 +3592,7 @@ export default function Page() {
       {histSheet && (
         <div className="fixed inset-0 z-50 lg:hidden print:hidden">
           <div className="absolute inset-0 bg-black/55" onClick={() => setHistSheet(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="hist-sheet" className="absolute inset-x-0 bottom-0 top-[max(4rem,calc(var(--sat)+1rem))] flex flex-col rounded-t-2xl border-t border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="hist-sheet" className="absolute inset-x-0 bottom-0 top-[max(4rem,calc(var(--sat)+1rem))] flex flex-col rounded-t-2xl border-t border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] m-dialog-shadow">
             <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[color:var(--m-border)]" />
             <ChatHistory chats={chats} activeId={activeId} headingId="hist-sheet" sheet onClose={() => setHistSheet(false)} onOpen={openById} onDelete={deleteChat} onNew={() => { newChat(); setHistSheet(false); }} />
           </div>

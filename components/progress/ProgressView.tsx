@@ -126,20 +126,22 @@ export default function ProgressView({
   })();
 
   return (
-    <div className="m-page grid gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12">
-      <div className="space-y-8 xl:col-span-2">
-      <header>
-        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Progress</h1>
-        <p className="mt-1 text-[15px] text-[color:var(--m-muted)]"><span className="sm:hidden">Where you are strong and what to work on next.</span><span className="max-sm:hidden">Where you are strong, where to work next, and what to do about it. It updates every time you practise.</span></p>
+    <div className="m-page m-detail grid grid-cols-1 gap-y-6">
+      <div className="min-w-0 space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div>
+          <h1 className="m-title">Progress</h1>
+          <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">See how your results change and what to practise next.</p>
+        </div>
         {actions.onHistory && (
-          <button onClick={actions.onHistory} className="mt-2 min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
+          <button onClick={actions.onHistory} className="min-h-10 rounded-lg px-3 text-sm font-medium text-[color:var(--m-accent-text)] hover:bg-primary/10">
             View paper history
           </button>
         )}
       </header>
-      <div className="mt-5 sm:mt-8">
-          <StyledProgressTop colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade as never} target={target} results={total} touched={touched} total={strengths.length} pct={avg} />
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="min-w-0">
+          <StyledProgressTop colour={sj?.colour ?? "#6366F1"} courseName={sj?.name ?? ""} grade={grade} target={target} results={total} touched={touched} total={strengths.length} pct={avg} />
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <WeekStrip week={week} />
             <p className="text-sm text-[color:var(--m-muted)]">
               <strong className="text-lg tabular-nums text-[color:var(--m-heading)]">{week.reduce((a, b) => a + b, 0)}</strong> answered in the last 7 days
@@ -148,7 +150,7 @@ export default function ProgressView({
         </div>
       </div>
 
-      <div className="space-y-8 xl:col-start-2 xl:row-start-2 xl:self-start">
+      <div className="m-detail-side min-w-0 space-y-8">
       <section aria-labelledby="pg-summary" className={`border-y py-5 ${rule}`}>
         <h2 id="pg-summary" className="sr-only">
           Summary
@@ -171,7 +173,7 @@ export default function ProgressView({
                 setTarget(v);
                 writeTarget(subject, v);
               }}
-              className="min-h-11 rounded-lg border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-2 text-[color:var(--m-text)]"
+              className="min-h-11 rounded-lg border border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-2 text-[color:var(--m-text)]"
             >
               <option value="">Not set</option>
               {(grade.ready ? grade.order.filter((g) => g !== "U") : ["A*", "A", "B", "C", "D", "E"]).map((g) => (
@@ -188,7 +190,7 @@ export default function ProgressView({
 
       {focus.length > 0 && total > 0 && (
         <section aria-labelledby="pg-next">
-          <h2 id="pg-next" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+          <h2 id="pg-next" className="mb-1 m-section-title">
             Do this next
           </h2>
           <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
@@ -220,9 +222,9 @@ export default function ProgressView({
 
       </div>
 
-      <section aria-labelledby="pg-topics" className="xl:col-start-1 xl:row-start-2">
+      <section aria-labelledby="pg-topics" className="m-detail-content min-w-0">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="pg-topics" className="text-xl font-bold text-[color:var(--m-heading)]">
+          <h2 id="pg-topics" className="m-section-title">
             All topics
           </h2>
           <div role="group" aria-label="Sort topics" className="flex gap-1 text-sm">

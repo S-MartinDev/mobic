@@ -14,7 +14,7 @@ const TEX_WORDS =
   "frac|sqrt|pi|theta|alpha|beta|gamma|delta|Delta|sigma|mu|lambda|omega|phi|rho|tau|epsilon|sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|ln|log|int|sum|prod|lim|infty|times|div|pm|mp|leq|geq|le|ge|neq|approx|equiv|propto|cdot|ldots|cdots|mathrm|text|mathbf|overrightarrow|bar|hat|vec|left|right";
 const BARE_CMD = new RegExp(`(?<![a-zA-Z\\\\])(${TEX_WORDS})(?![a-zA-Z])(\\d?)`, "g");
 /** "\\mathbf{i}" (two backslashes = a KaTeX line break) -> "\mathbf{i}". */
-const DOUBLE_BS = new RegExp(`(?<!\\\\)\\\\\\\\(?=(?:${TEX_WORDS}|to|ce)(?![a-zA-Z]))`, "g");
+const DOUBLE_BS = new RegExp(`(?<!\\\\)\\\\\\\\(?=(?:${TEX_WORDS}|to|ce|ne|circ|mathbb|in|subset|mapsto|setminus)(?![a-zA-Z])|[,!%:;{}])`, "g");
 /** "$...$" (not currency such as "$5") and "$$...$$". */
 const MATH_SPAN = /\$\$[\s\S]*?\$\$|\$(?=\S)[^$\n]*?(?<=\S)\$(?!\d)/g;
 /** Text inside these commands is prose or chemistry, so bare words there are left alone (a lost backslash is put back). */
@@ -97,7 +97,7 @@ const CODE_SPLIT = /(```[\s\S]*?```|`[^`\n]+`)/g;
  * a clause or an ordinary word ("$5 to", "$10.", "$3,000 million"), but not by a unit or function name ("$3 cm$", "$2 sin x$").
  */
 const CURRENCY =
-  /(^|[\s(\[])\$(?=\d[\d,]*(?:\.\d+)?(?:\s*(?:million|billion|thousand|bn|m|k)\b)?(?:[.,;:!?)\]]|\s+(?!(?:cm|mm|km|kg|mol|dm|ms|Hz|eV|Pa|mg|ml|mL|cos|sin|tan|ln|log|sqrt)\b)[A-Za-z]{2,}\b|$))/gm;
+  /(^|[\s(\[])\$(?![^$\n]*[^$\s]\$)(?=\d[\d,]*(?:\.\d+)?(?:\s*(?:million|billion|thousand|bn|m|k)\b)?(?:[.,](?!\d)|[;:!?)\]]|\s+(?!(?:cm|mm|km|kg|mol|dm|ms|Hz|eV|Pa|mg|ml|mL|cos|sin|tan|ln|log|sqrt)\b)[A-Za-z]{2,}\b|$))/gm;
 
 /** Models sometimes write maths as \( ... \) and \[ ... \]; Markdown would eat the backslashes, so use $ ... $ and $$ ... $$. */
 const normaliseMathMarkup = (s: string): string =>

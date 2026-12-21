@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * The width the page has to lay out in, in CSS pixels. The text-size setting zooms the whole app, so a 1440px window at the
@@ -28,7 +28,16 @@ export function useEffectiveWidth() {
   return w;
 }
 
-/** True when there is at least `px` CSS pixels of room (see useEffectiveWidth). */
+/** Measure the reading area after the sidebar, margins and text zoom. */
 export function useMinWidth(px: number) {
-  return useEffectiveWidth() >= px;
+  const ref = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= px));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [px]);
+  return { ref, wide };
 }

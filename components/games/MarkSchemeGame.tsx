@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
+import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import Md from "./Md";
 import { scopeText, shuffled, type Scope } from "@/lib/gameContent";
 import { loadQuestions, type PaperQuestion } from "@/lib/content";
@@ -25,13 +25,13 @@ const clean = (s: string) =>
 
 function buildRounds(bank: PaperQuestion[], year: number, decoyBank: PaperQuestion[] = bank): Round[] {
   const usable = bank.filter(
-    (q) => q.year <= year && !q.svg && q.question.length < 520 && q.markScheme.length >= 2 && q.markScheme.length <= 6 && q.markScheme.every((m) => clean(m).length > 3 && clean(m).length < 230),
+    (q) => q.year <= year && !q.diagram && q.question.length < 520 && q.markScheme.length >= 2 && q.markScheme.length <= 6 && q.markScheme.every((m) => clean(m).length > 3 && clean(m).length < 230),
   );
   const picks = shuffled(usable).slice(0, ROUNDS);
   return picks.map((q) => {
     const correct = q.markScheme.map(clean);
     const need = Math.min(4, Math.max(2, correct.length));
-    const decoyPool = decoyBank === bank ? usable : decoyBank.filter((o) => o.year <= year && !o.svg && o.markScheme.length >= 2 && o.markScheme.length <= 6);
+    const decoyPool = decoyBank === bank ? usable : decoyBank.filter((o) => o.year <= year && !o.diagram && o.markScheme.length >= 2 && o.markScheme.length <= 6);
     const same = shuffled(decoyPool.filter((o) => o.id !== q.id && o.topic === q.topic)).flatMap((o) => o.markScheme.map(clean));
     const any = shuffled(decoyPool.filter((o) => o.id !== q.id)).flatMap((o) => o.markScheme.map(clean));
     const decoys: string[] = [];
@@ -114,7 +114,7 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
   const slipped = log.filter((x) => x.earned < x.max);
 
   return (
-    <GameShell title="Mark Scheme Match" course={courseName} onClose={onClose}>
+    <GameShell subject={subject} game="markscheme" title="Mark Scheme Match" course={courseName} onClose={onClose}>
       {!bank ? (
         <Loading failed={failed} what="questions" />
       ) : rounds.length === 0 ? (
@@ -145,11 +145,12 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
               Question {i + 1} of {rounds.length}. Select the statements that would earn marks.
               {scope !== "all" ? ` ${scopeText(subject, topicId, scope, "Questions")}` : ""}
             </p>
+            <RoundMeter count={rounds.length} filled={i + 1} />
             <div className="mt-4 border-y border-[color:var(--m-border)] py-4 text-[17px] text-[color:var(--m-heading)]">
               <Md>{r.q.question}</Md>
             </div>
             <h2 id="ms-opts" className="mt-4 text-sm font-semibold text-[color:var(--m-muted)]">
-              {correctCount} of these {r.opts.length} statements earn marks
+              {correctCount} of these {r.opts.length} statements earn marks · {picked.length} selected
             </h2>
             <ul aria-labelledby="ms-opts" className="mt-2 space-y-2">
               {r.opts.map((o) => {
@@ -160,16 +161,17 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
                     <button
                       role="checkbox"
                       aria-checked={on}
+                      data-result={checked && on ? (o.correct ? "good" : "bad") : undefined}
                       onClick={() => toggle(o.id)}
-                      className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left text-[15px] leading-snug transition ${
+                      className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left text-[15px] leading-snug transition ${
                         checked
                           ? o.correct
-                            ? "border-[color:var(--m-good)] bg-[color:var(--m-surface)]"
+                            ? "border-[color:var(--m-good)] bg-[color:var(--m-good-bg)]"
                             : on
                               ? "border-[color:var(--m-bad)] bg-[color:var(--m-error-bg)]"
                               : "border-[color:var(--m-border)] opacity-70"
                           : on
-                            ? "border-primary bg-primary/10 ring-2 ring-primary/40"
+                            ? "border-primary bg-primary/10 ring-1 ring-primary/40"
                             : "border-[color:var(--m-field)] bg-[color:var(--m-surface)] hover:border-primary"
                       }`}
                     >

@@ -1,22 +1,10 @@
 "use client";
 
-/*
- * Notes for integration (not compiled or run before delivery: please run `tsc` and play a match).
- *
- * 1. "Ask AI Why": the previous version only called `onAskAI`; it did not call /api/chat itself.
- *    `onAskAI` is still honoured when passed. Without it, this file POSTs to /api/chat with
- *    { messages: [{ role: "user", content }] }. Check that against your route (see `buildChatBody`).
- * 2. Friend challenge links use the query string:
- *    /?view=chess&mode=friend&host=<name>&sub=<subject>&fen=<fen>
- *    `app/page.tsx` opens this component when `view=chess`, `mode=friend` or `host` is present.
- *    A link shares a position snapshot, not a live game. Old `#mobic-chess?...` hash links still open.
- * 3. ELO values are difficulty settings, not calibrated ratings. "Extreme" is unlikely to play at a
- *    true 2000+ strength, and its search runs on the main thread, so it can pause the UI briefly.
- * 4. The decorative pixel-art panels have been removed. The Mathematics calculator remains.
- */
-
+import { replay } from "@/lib/friendChess";
+import { useFriendGame } from "./games/useFriendGame";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { GameArt, gameStyle } from "./games/GameArt";
 import { Chess } from "chess.js";
 import type { Color, Move, PieceSymbol, Square } from "chess.js";
 import katex from "katex";
@@ -142,8 +130,8 @@ const SUBJECTS: readonly BlitzSubject[] = ["Biology", "Chemistry", "Mathematics"
 
 const SUBJECT_THEME: Record<BlitzSubject, { accent: string; blurb: string }> = {
   Biology: { accent: "#7FB08F", blurb: "Cells, genetics, physiology and ecology" },
-  Chemistry: { accent: "#9AA3D4", blurb: "Physical, inorganic and organic chemistry" },
-  Mathematics: { accent: "#C4AD75", blurb: "Pure, statistics and mechanics" },
+  Chemistry: { accent: "#E7AC58", blurb: "Physical, inorganic and organic chemistry" },
+  Mathematics: { accent: "#62C7E1", blurb: "Pure, statistics and mechanics" },
   Physics: { accent: "#C48BDB", blurb: "Forces, waves, fields and nuclear physics" },
   "Further Maths": { accent: "#7FA0E8", blurb: "Complex numbers, matrices and differential equations" },
   "Computer Science": { accent: "#6FC7BD", blurb: "Systems, algorithms and data structures" },
@@ -151,8 +139,8 @@ const SUBJECT_THEME: Record<BlitzSubject, { accent: string; blurb: string }> = {
 };
 
 const BOARD_THEMES: Record<BoardThemeName, { light: string; dark: string }> = {
-  green: { light: "#EBECD0", dark: "#739552" },
-  slate: { light: "#EBECD0", dark: "#4B648A" },
+  green: { light: "#E7E8D8", dark: "#678C78" },
+  slate: { light: "#DFE8F2", dark: "#546F93" },
 };
 
 const C = {
@@ -1324,7 +1312,8 @@ function capturedPieces(game: Chess, baseline: Record<Color, PieceSymbol[]>): Re
 
 /** Friend challenge link: opens the app on the chess board with the host name, subject and position. */
 function buildFriendLink(playerName: string, subject: BlitzSubject, fen: string): string {
-  return `https://mobicai.vercel.app}/?view=chess&mode=friend&host={encodeURIComponent(playerName)}&sub=${encodeURIComponent(subject)}&fen=${encodeURIComponent(fen)}`;
+  const params = new URLSearchParams({ view: "chess", mode: "friend", host: playerName, sub: subject, fen });
+  return `${window.location.origin}/?${params}`;
 }
 
 /** Legacy hash links (#mobic-chess?...) are still understood. */
@@ -1502,9 +1491,9 @@ function pieceBody(type: PieceSymbol, detail: string): ReactNode {
 function ChessPiece({ type, color, silhouette = false }: { type: PieceSymbol; color: Color; silhouette?: boolean }) {
   const white = color === "w";
   const flat = white ? "#CBD5E1" : "#8B9BB4";
-  const fill = silhouette ? flat : white ? "#F9F9F6" : "#3A3936";
-  const stroke = silhouette ? flat : white ? "#33322E" : "#141413";
-  const detail = silhouette ? "#141E3D" : white ? "#33322E" : "#D6D3C8";
+  const fill = silhouette ? flat : white ? "#FAF9F4" : "#273248";
+  const stroke = silhouette ? flat : white ? "#283146" : "#101A2D";
+  const detail = silhouette ? "#1B2335" : white ? "#283146" : "#DDE6F3";
   return (
     <svg
       viewBox="0 0 45 45"
@@ -1526,13 +1515,24 @@ function ChessPiece({ type, color, silhouette = false }: { type: PieceSymbol; co
 /*  Board with drag-and-drop and click-to-move                        */
 /* ================================================================== */
 
+/** Include the rook when castling. The board is always rendered from the
+ * committed position, so animation never changes move legality or hit tests. */
+function moveOrigin(move: Move | null, square: Square) {
+  if (!move) return null;
+  if (move.to === square) return move.from;
+  if (square[1] !== move.to[1]) return null;
+  if (move.flags.includes("k") && square[0] === "f") return "h" + square[1];
+  if (move.flags.includes("q") && square[0] === "d") return "a" + square[1];
+  return null;
+}
+
 interface BoardProps {
   position: Chess;
   orientation: Color;
   theme: BoardThemeName;
   selected: Square | null;
   targets: Move[];
-  lastMove: { from: Square; to: Square } | null;
+  lastMove: Move | null;
   pending: PendingMove | null;
   interactive: boolean;
   onSelect: (square: Square | null) => void;
@@ -1694,7 +1694,8 @@ function Board({
           gridTemplateRows: "repeat(8, minmax(0, 1fr))",
           width: "100%",
           aspectRatio: "1 / 1",
-          borderRadius: 4,
+          borderRadius: 10,
+          boxShadow: "0 6px 24px rgb(0 0 0 / 14%), 0 0 0 1px var(--m-border)",
           overflow: "hidden",
           userSelect: "none",
           WebkitUserSelect: "none",
@@ -1708,6 +1709,9 @@ function Board({
             const light = (r + c) % 2 === 0;
             const labelColor = light ? colors.dark : colors.light;
             const target = targets.find((move) => move.to === square);
+            const origin = moveOrigin(lastMove, square);
+            const direction = orientation === "w" ? 1 : -1;
+            const captureSquare = lastMove?.flags.includes("e") ? lastMove.to[0] + lastMove.from[1] : lastMove?.to;
             const highlighted =
               selected === square || lastMove?.from === square || lastMove?.to === square;
             const isPending = pending?.from === square || pending?.to === square;
@@ -1739,10 +1743,11 @@ function Board({
                   border: "none",
                   borderRadius: 0,
                   background: light ? colors.light : colors.dark,
+                  zIndex: origin ? 4 : undefined,
                   cursor: interactive && (target || piece?.color === turn) ? "grab" : "default",
                 }}
               >
-                {highlighted && <span style={{ ...overlayStyle, background: "rgba(245, 230, 80, 0.48)" }} />}
+                {highlighted && <span style={{ ...overlayStyle, background: "rgba(108, 218, 243, 0.48)" }} />}
                 {kingInCheck && (
                   <span
                     style={{
@@ -1766,12 +1771,19 @@ function Board({
                 {displayRow === 7 && (
                   <span className="mc-coord" aria-hidden="true" data-c={FILES[c]} style={{ ...coordStyle, bottom: 2, right: 3, color: labelColor }} />
                 )}
+                {lastMove?.captured && square === captureSquare && (
+                  <span className="mc-capture" aria-hidden>
+                    <ChessPiece type={lastMove.captured} color={lastMove.color === "w" ? "b" : "w"} />
+                  </span>
+                )}
                 {piece && (
                   <span
+                    className={origin ? "mc-piece mc-slide" : "mc-piece"}
                     style={{
-                      display: "block",
-                      width: "92%",
-                      height: "92%",
+                      ...(origin && {
+                        "--move-x": `${(origin.charCodeAt(0) - square.charCodeAt(0)) * 100 * direction}%`,
+                        "--move-y": `${(Number(square[1]) - Number(origin[1])) * 100 * direction}%`,
+                      }),
                       opacity: beingDragged ? 0.3 : 1,
                       pointerEvents: "none",
                     }}
@@ -1919,18 +1931,24 @@ const GLOBAL_CSS = `
 .mc-root button, .mc-root input { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 .mc-root button:focus-visible, .mc-root input:focus-visible { outline: 2px solid #94A3B8; outline-offset: 2px; }
 .mc-btn { transition: background-color 0.12s ease, border-color 0.12s ease, filter 0.12s ease; }
+.mc-piece, .mc-capture { width: 100%; height: 100%; padding: 4%; filter: drop-shadow(0 2px 1px rgb(0 0 0 / .18)); }
+.mc-slide { animation: mcMove .2s cubic-bezier(.2,.65,.3,1); }
+.mc-capture { position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: mcCapture .2s ease-out; }
+@keyframes mcMove { from { transform: translate(var(--move-x),var(--move-y)); } }
+@keyframes mcCapture { from { opacity: 1; } to { opacity: 0; transform: scale(.72); } }
+.mc-root [aria-label="Chess board"] button:focus-visible { outline-offset: -3px !important; outline-color: #101522 !important; box-shadow: inset 0 0 0 4px #fff; }
 .mc-coord::after { content: attr(data-c); }
 .mc-btn:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--m-border-strong) !important; }
 .mc-btn:disabled { cursor: default; opacity: 0.45; }
 .mc-answer:disabled { opacity: 1; }
 .mc-arena { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px; }
 .mc-board-column { width: min(92vw, 440px); max-width: 100%; flex: 0 0 auto; }
-@media (min-width: 900px) { .mc-board-column { width: min(76vh, 640px); } }
+@media (min-width: 900px) { .mc-board-column { width: min(max(300px, calc(100dvh / var(--zoom, 1) - 14rem)), 640px, 54%); } }
 .mc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; cursor: pointer; margin: 0; }
 .mc-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--m-track); }
 .mc-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--m-track); }
-.mc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; border: 3px solid #141E3D; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
-.mc-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 3px solid #141E3D; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
+.mc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; border: 3px solid #1B2335; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
+.mc-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 3px solid #1B2335; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
 @keyframes mcFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mc-root * { animation: none !important; transition: none !important; } }
 `;
@@ -2156,8 +2174,8 @@ function SubjectPicker({
                 textAlign: "left",
                 cursor: "pointer",
                 color: C.text,
-                border: `1px solid ${active ? C.borderStrong : C.border}`,
-                background: active ? C.raised : C.matte,
+                border: `1px solid ${active ? theme.accent : C.border}`,
+                background: active ? `color-mix(in srgb, ${theme.accent} 10%, ${C.matte})` : C.matte,
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -2232,8 +2250,8 @@ function LifeIndicators({ lives }: { lives: number }) {
         <svg key={i} width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
           <path
             d="M8 1.5 L14 3.8 V8 C14 11.4 11.4 13.6 8 15 C4.6 13.6 2 11.4 2 8 V3.8 Z"
-            fill={i < lives ? "var(--m-text)" : "none"}
-            stroke={i < lives ? "var(--m-text)" : "var(--m-faint)"}
+            fill={i < lives ? "var(--game-tone)" : "none"}
+            stroke={i < lives ? "var(--game-tone)" : "var(--m-faint)"}
             strokeWidth="1.3"
             strokeLinejoin="round"
           />
@@ -2263,6 +2281,7 @@ function PlayerBar({ name, detail, color, lives, captured, advantage, active }: 
       style={{
         background: C.matte,
         border: `1px solid ${active ? C.borderStrong : C.border}`,
+        boxShadow: active ? "inset 3px 0 var(--game-tone)" : undefined,
         borderRadius: 8,
         padding: "8px 10px",
         margin: "6px 0",
@@ -2280,7 +2299,7 @@ function PlayerBar({ name, detail, color, lives, captured, advantage, active }: 
               border: `1px solid ${C.borderStrong}`,
             }}
           />
-          <span style={{ fontSize: 13, fontWeight: 700, overflowWrap: "anywhere" }}>{name}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, overflowWrap: "anywhere" }}>{name}</span>
           <span style={{ fontSize: 12, color: C.faint }}>{detail}</span>
         </div>
         {lives !== null && <LifeIndicators lives={lives} />}
@@ -2323,7 +2342,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
   };
   const answered = picked !== null;
   const wasCorrect = picked === question.correctIndex;
-  const accent = SUBJECT_THEME[question.subject].accent;
+  const accent = "color-mix(in srgb, var(--game-ink) 35%, var(--m-heading))";
   return (
     <div
       role="dialog"
@@ -2338,7 +2357,8 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
         padding: "clamp(12px, 3vw, 24px)",
         background: C.panel,
         border: HAIRLINE,
-        borderRadius: 8,
+        borderRadius: 12,
+        boxShadow: "inset 0 3px var(--game-tone)",
         animation: "mcFade 0.16s ease-out",
       }}
     >
@@ -2362,6 +2382,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
               key={`${question.id}-${index}`}
               type="button"
               className="mc-btn mc-answer"
+              data-result={index === picked ? (wasCorrect ? "good" : "bad") : undefined}
               disabled={answered}
               onClick={(event) => guardedAnswer(index, event)}
               style={{
@@ -2373,7 +2394,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
                 padding: "10px 12px",
                 borderRadius: 8,
                 border: `1px solid ${isCorrect ? C.positive : isWrongPick ? C.negative : C.border}`,
-                background: isCorrect ? "var(--m-good-bg)" : isWrongPick ? "var(--m-bad-bg)" : C.matte,
+                background: isCorrect ? "var(--m-good-bg)" : isWrongPick ? "var(--m-bad-bg)" : C.bg,
                 color: C.text,
                 fontSize: 14,
                 lineHeight: 1.45,
@@ -2381,7 +2402,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
               }}
             >
               <span style={{ flex: "0 0 auto", width: 18, fontFamily: MONO, fontWeight: 700, color: C.faint }}>
-                {LETTERS[index]}
+                {isCorrect ? "✓" : isWrongPick ? "×" : LETTERS[index]}
               </span>
               <span style={{ minWidth: 0 }}>
                 <MathText text={option} />
@@ -2453,7 +2474,7 @@ function PromotionPicker({
                 padding: 4,
                 border: HAIRLINE,
                 borderRadius: 8,
-                background: "#739552",
+                background: "#678C78",
                 cursor: "pointer",
               }}
             >
@@ -2654,13 +2675,134 @@ const EMPTY_STATS: Record<Color, PlayerStats> = {
 };
 const NO_CAPTURES: Record<Color, PieceSymbol[]> = { w: [], b: [] };
 
+/** Classic chess shares the same board, legal targets, promotion picker and sounds as revision. */
+function FriendMatch({ invite, theme, back, revise, play }: {
+  invite: string; theme: BoardThemeName; back: () => void; revise: () => void; play: (sound: SoundName) => void;
+}) {
+  const { session, act, busy, error, offline, resume } = useFriendGame(invite);
+  const [selected, select] = useState<Square | null>(null);
+  const [promotion, promote] = useState<[Square, Square] | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [flip, setFlip] = useState(false);
+  const state = session?.state;
+  const game = useMemo(() => replay(state?.moves ?? []), [state]);
+  const history = useMemo(() => game.history({ verbose: true }), [game]);
+  const last = history.at(-1);
+  const turn = game.turn();
+  const orientation = session?.color ?? (flip ? turn : "w");
+  const targets = useMemo(() => selected ? game.moves({ square: selected, verbose: true }) : [], [game, selected]);
+  const outcome = state?.resigned
+    ? { title: state.resigned === "w" ? "Black wins" : "White wins", detail: "By resignation." }
+    : detectGameOver(game, "friend");
+  const previous = useRef(0);
+  useEffect(() => {
+    if (history.length > previous.current) play(outcome ? "end" : game.inCheck() ? "check" : last?.captured ? "capture" : "move");
+    previous.current = history.length;
+    select(null);
+    promote(null);
+    setConfirm(false);
+  }, [game]);
+  const control = "mc-btn rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-2 text-sm font-semibold";
+  const message = <p role="alert" className="text-sm text-[color:var(--m-error-text)]">{error || (offline ? "Connection lost. Reconnecting…" : "")}</p>;
+  const header = (
+    <header className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2">
+      <button className={control} onClick={back} disabled={busy}>← Back</button>
+      <h1 className="text-lg font-semibold">Play with a Friend</h1>
+    </header>
+  );
+  if (!session || !state) return <>{header}
+    <main className="mx-auto mt-8 flex max-w-lg flex-col gap-4 px-4 pb-8">
+      <section className="game-result rounded-2xl bg-[color:var(--m-surface)] p-5">
+        <h2 className="text-2xl font-bold">{invite ? "You’re invited" : "Classic chess"}</h2>
+        <p className="my-2 text-sm leading-relaxed text-[color:var(--m-muted)]">
+          {invite ? "Join as Black, or return to your seat on this browser." : "Play a full game without quizzes. Share one board or invite a friend to play online."}
+        </p>
+        <button disabled={busy} className="btn-chunk mt-3 w-full" onClick={() => act(invite ? "join" : "create")}>
+          {busy ? "Connecting…" : invite ? "Join game" : "Create online game"}
+        </button>
+        {!invite && resume && <button className={control + " mt-2 w-full"} disabled={busy} onClick={() => act("read")}>Resume last online game</button>}
+        <p className="mt-3 text-xs leading-relaxed text-[color:var(--m-muted)]">Anyone with the invitation can take the open seat. The server stores moves and anonymous seat IDs. Games expire after 24 hours of inactivity. Return using the same browser.</p>
+        {message}
+      </section>
+      {!invite && <>
+        <button className={control + " text-left"} disabled={busy} onClick={() => act("local")}>Pass and play
+          <span className="block font-normal text-[color:var(--m-muted)]">Two players on this device</span>
+        </button>
+        <button className={control + " text-left"} disabled={busy} onClick={revise}>Revision match
+          <span className="block font-normal text-[color:var(--m-muted)]">Take turns answering questions to unlock moves</span>
+        </button>
+      </>}
+    </main>
+  </>;
+  const link = location.origin + location.pathname + "?view=chess&mode=friend#room=" + session.room;
+  const interactive = !busy && !offline && !promotion && !outcome && state.joined && (!session.color || session.color === turn);
+  const status = outcome ? outcome.title + " · " + outcome.detail : !state.joined ? "Waiting for your friend" :
+    (session.color ? (turn === session.color ? "Your turn" : "Friend’s turn") : COLOR_NAMES[turn] + " to move") + (game.inCheck() ? " · Check!" : "");
+  const move = (from: Square, to: Square, piece?: PromotionPiece) => {
+    if (!piece && game.get(from)?.type === "p" && /[18]$/.test(to)) { promote([from,to]); return; }
+    promote(null);
+    void act("move", from + to + (piece || ""));
+  };
+  return <>{header}
+    <main className="mc-arena px-3 pb-8">
+      <section className="mc-board-column">
+        <div role="status" className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[color:var(--m-surface)] p-3">
+          <strong>{status}</strong>
+          <span className="text-sm">{session.color ? "You play " + COLOR_NAMES[session.color] : "Pass and play"}</span>
+        </div>
+        <div className="grid">
+          <div className="col-start-1 row-start-1 min-w-0">
+            <Board position={game} orientation={orientation} theme={theme} selected={selected}
+              targets={targets} lastMove={last || null} pending={null} interactive={interactive}
+              onSelect={select} onMove={move} />
+          </div>
+          {promotion && <PromotionPicker color={turn} onPick={p => move(...promotion,p)} onCancel={() => promote(null)} />}
+        </div>
+        {message}
+      </section>
+      <aside className="flex w-full max-w-sm flex-col gap-3 md:max-w-xs">
+        {!state.joined && (
+          <div className="rounded-xl bg-[color:var(--m-surface)] p-4">
+            <h2 className="font-semibold">Invite a friend to play Black</h2>
+            <input aria-label="Invitation link" readOnly value={link} onFocus={e => e.target.select()}
+              className="my-3 min-h-11 w-full rounded-lg bg-[color:var(--m-canvas)] p-2 text-sm" />
+            <button className="btn-chunk w-full" onClick={async () => {
+              try { await navigator.clipboard.writeText(link); setCopied(true); }
+              catch { document.querySelector<HTMLInputElement>('[aria-label="Invitation link"]')?.select(); }
+            }}>{copied ? "Link copied ✓" : "Copy invitation"}</button>
+          </div>
+        )}
+        {outcome && <button className="btn-chunk" disabled={busy || !!state.rematch && state.rematch === session.color} onClick={() => act("rematch")}>
+          {state.rematch ? state.rematch === session.color ? "Waiting for rematch…" : "Accept rematch" : "Rematch"}
+        </button>}
+        {state.joined && <div className="rounded-xl bg-[color:var(--m-surface)] p-4">
+          <h2 className="font-semibold">Moves</h2>
+          {history.length === 0 && <p className="mt-1 text-sm">Tap a piece to see legal moves. Tap a dot or drag to move.</p>}
+          <div className="mt-2 flex max-h-48 flex-col-reverse overflow-auto font-mono text-sm">
+            {history.filter((_,i) => i%2 === 0).map((m,i) => (
+              <div key={i} className="grid grid-cols-3 py-1"><span>{i+1}.</span><span>{m.san}</span><span>{history[i*2+1]?.san}</span></div>
+            )).reverse()}
+          </div>
+        </div>}
+        {!session.room && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={flip} onChange={() => setFlip(!flip)} /> Flip after each move</label>}
+        {!outcome && state.joined && <button disabled={busy} className={control} onClick={() => confirm ? act("resign") : setConfirm(true)}>
+          {confirm ? "Confirm resignation" : "Resign"}
+        </button>}
+        {confirm && <button className={control} onClick={() => setConfirm(false)}>Keep playing</button>}
+      </aside>
+    </main>
+  </>;
+}
+
 export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: ChessRevisionGameProps) {
   const startWord = (initialSubject ? getSubject(initialSubject).game.word : "Biology") as BlitzSubject;
   const [screen, setScreen] = useState<Screen>("lobby");
+  const [friends, setFriends] = useState<string | null>(null);
   const [mode, setMode] = useState<GameMode>("bot");
   const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: startWord, b: startWord });
   const [elo, setElo] = useState(1000);
-  const [boardTheme, setBoardTheme] = useState<BoardThemeName>("green");
+  const [boardTheme, setBoardTheme] = useState<BoardThemeName>("slate");
   const [autoFlip, setAutoFlip] = useState(true);
   const [orientation, setOrientation] = useState<Color>("w");
 
@@ -2668,7 +2810,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   const [startFen, setStartFen] = useState<string>(() => new Chess().fen());
   const [history, setHistory] = useState<string[]>([]);
   const [captured, setCaptured] = useState<Record<Color, PieceSymbol[]>>(NO_CAPTURES);
-  const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [lastMove, setLastMove] = useState<Move | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
@@ -2871,6 +3013,8 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   /* On mount: open a shared friend challenge (?mode=friend&host=...&sub=...&fen=...), or a legacy hash link. */
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const room = new URLSearchParams(window.location.hash.slice(1)).get("room");
+    if (room) { setFriends(room); return; }
     if (params.get("mode") === "friend" || params.has("host")) {
       const host = (params.get("host") ?? "").trim().slice(0, MAX_NAME_LENGTH) || "Your friend";
       const sub = SUBJECTS.find((item) => item === params.get("sub")) ?? "Biology";
@@ -2920,7 +3064,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     setFen(game.fen());
     setHistory(game.history());
     setCaptured(capturedPieces(game, baselineRef.current));
-    setLastMove({ from: move.from, to: move.to });
+    setLastMove(move);
     setShare({ copied: false, link: null });
     play(game.inCheck() ? "check" : move.captured ? "capture" : "move");
   };
@@ -3115,7 +3259,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   };
 
   const changeMode = (next: GameMode) => {
-    if (next === mode) return;
+    if (next === mode && next !== "friend") return;
     if (screen === "arena") {
       if (inProgress && confirming !== "mode") {
         setConfirming("mode");
@@ -3125,8 +3269,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
       goToLobby();
     }
     if (next === "friend") {
-      // Friend mode starts only after a username has been confirmed.
-      openFriendModal();
+      setFriends("");
       return;
     }
     setMode(next);
@@ -3217,7 +3360,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     keyHandlerRef.current = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       // The username modals own the keyboard while they are open.
-      if (nameModal || joinInvite) return;
+      if (nameModal || joinInvite || friends !== null) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       const key = event.key.toLowerCase();
@@ -3366,19 +3509,35 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     borderBottom: HAIRLINE,
   };
 
+  const boardSubject = subjectFromGameWord(subjects[screen === "arena" && mode === "friend" ? turn : "w"]) ?? initialSubject ?? "aqa-biology";
   const friendBoard = screen === "arena" && mode === "friend";
   const canCopyLink = playerName.length >= MIN_NAME_LENGTH && joinInvite === null;
+
+  if (friends !== null) return (
+    <div className="mc-root game-stage h-full overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]" style={gameStyle(boardSubject)}>
+      <style>{GLOBAL_CSS}</style>
+      <GameArt subject={boardSubject} />
+      <FriendMatch invite={friends} theme={boardTheme} play={play}
+        back={() => {
+          if (friends) window.history.replaceState(window.history.state, "", window.location.pathname + "?view=chess");
+          setFriends(null);
+          goToLobby();
+        }}
+        revise={() => { setFriends(null); openFriendModal(); }} />
+    </div>
+  );
 
   /* ---------------- render ---------------- */
 
   return (
     <div
       ref={rootRef}
-      className="mc-root"
+      className="mc-root game-stage"
       style={{
+        ...gameStyle(boardSubject),
         position: "relative",
         width: "100%",
-        height: "100dvh",
+        height: "100%",
         minWidth: 0,
         overflowY: "auto",
         overflowX: "hidden",
@@ -3389,6 +3548,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     >
       <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
 
+      <GameArt subject={boardSubject} />
       <header style={topBarStyle}>
         {screen === "arena" ? (
           <button type="button" className="mc-btn" onClick={leaveArena} style={buttonStyle}>
@@ -3404,7 +3564,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
           {friendBoard && (
             <>
               <span role="status" aria-live="polite" style={{ display: "inline-flex" }}>
-                {share.copied && <span style={copiedPillStyle}>Challenge link copied</span>}
+                {share.copied && <span style={copiedPillStyle}>Position copied</span>}
               </span>
               <button
                 type="button"
@@ -3413,7 +3573,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
                 disabled={!canCopyLink}
                 style={{ ...buttonStyle, borderColor: C.borderStrong }}
               >
-                Copy Challenge Link
+                Copy position
               </button>
             </>
           )}
@@ -3498,7 +3658,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
 
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             <span style={{ fontSize: 13, color: C.muted }}>
-              Untimed. {MAX_LIVES} lives {mode === "friend" ? "per player" : ""}; each wrong answer costs one.
+              Untimed · {MAX_LIVES} lives{mode === "friend" ? " per player" : ""}. Each wrong answer costs one.
             </span>
             <button type="button" className="mc-btn" onClick={() => startMatch()} style={primaryButtonStyle}>
               Start match
@@ -3540,7 +3700,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
                       whiteSpace: "nowrap",
                     }}
                   >
-                    Friend Match · Live Position
+                    Revision · Shared device
                   </span>
                   <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35, overflowWrap: "anywhere" }}>
                     {whiteName} <span style={{ color: C.faint, fontWeight: 600 }}>vs</span> {blackName}
@@ -3557,7 +3717,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
                     color: share.copied ? C.positive : C.text,
                   }}
                 >
-                  {share.copied ? "Link copied" : "Copy Link"}
+                  {share.copied ? "Link copied" : "Copy position"}
                 </button>
               </div>
             )}
@@ -3762,8 +3922,8 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
       {nameModal && (
         <NameModal
           eyebrow="Play with a Friend"
-          title="Choose your Player Username"
-          subtitle="Your name appears in the match banner and on the challenge link you send to your friend."
+          title="Revision match"
+          subtitle="Take turns on this device. Your nickname appears in any position link you copy. Position links open a separate board."
           label="Player Username"
           placeholder="Enter your username"
           value={nameDraft}
