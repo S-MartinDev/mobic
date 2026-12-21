@@ -473,3 +473,32 @@ html[data-motion="reduce"] :is(.match-deal, .blitz-lobby section > div > div) { 
 }
 
 .m-game[data-game="daily"] { background: color-mix(in srgb,var(--m-canvas) 96%,transparent); max-width: 42rem; }
+
+/* Use the spare width on short laptop screens for the walkthrough. */
+[data-onboarding]:not([data-onboarding="0"]) { container: setup / size; }
+@container setup (height < 990px) {
+  [data-onboarding] > [role="dialog"] { padding-block: max(.5rem, var(--sat)) 0; }
+  .setup-step.m-fade { padding-block: .75rem 0; }
+  .setup-step .setup-video { margin-bottom: .75rem; }
+  .setup-step ul { margin-top: .75rem; padding-bottom: 0; gap: .5rem; }
+  .setup-step h1 + p { margin-top: .25rem; line-height: 1.35; }
+  .setup-step li { padding-block: .25rem; }
+  .setup-step li > button { padding-block: .25rem; }
+  .setup-step .border-t { margin-top: .5rem; padding-block: .25rem max(.25rem, var(--sab)); }
+  .setup-step [role="status"] { margin-bottom: 0; }
+}
+@container setup (min-width: 960px) and (height < 900px) {
+  [data-onboarding] > [role="dialog"] { max-width: 76rem; padding-inline: 1.5rem; }
+  .setup-step.m-fade { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; align-items: center; }
+  .setup-step .setup-video > button { flex-direction: column; text-align: center; }
+  .setup-video button > span:last-child { margin: auto; }
+  .setup-step ul { gap: .375rem; }
+  .setup-step li > button[aria-pressed] { min-height: 2.75rem; }
+  .setup-step li [role="group"] { margin-block: .125rem; }
+  .setup-step li [role="group"] button { min-height: 2rem; }
+  .setup-step [role="status"] { flex-basis: auto; }
+  .setup-step .border-t { margin-inline: 0; padding-inline: 0; }
+  .setup-step li:has([role="group"]) { display: flex; align-items: center; gap: .5rem; }
+  .setup-step li [role="group"] { flex: none; flex-direction: column; gap: .125rem; }
+  .setup-step li [role="group"] button { min-height: 1.75rem; font-size: .75rem; }
+}
