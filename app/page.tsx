@@ -66,7 +66,7 @@ import {
 type Year = 12 | 13;
 type View = "home" | "chat" | "exam" | "practice" | "progress" | "notes" | "topic" | "games" | "blitz" | "chess" | "flashcards" | "practicals" | ContentGameId;
 type ChemPaper = "Paper 1" | "Paper 2" | "Paper 3";
-type UIMsg = ChatMessage & { images?: string[] };
+type UIMsg = ChatMessage & { images?: string[]; hadImage?: boolean; marks?: number };
 type ReplyData = NonNullable<ChatMessage["data"]>;
 type SavedChat = {
   id: string;
@@ -256,7 +256,7 @@ const titleFrom = (msgs: UIMsg[]) => {
   const t = (msgs.find((m) => m.role === "user")?.content ?? "New chat").replace(/\s+/g, " ").trim();
   return t.length > 60 ? t.slice(0, 57) + "..." : t || "New chat";
 };
-const stripImages = (msgs: UIMsg[]): UIMsg[] => msgs.map((m) => (m.images ? { ...m, images: undefined } : m));
+const stripImages = (msgs: UIMsg[]): UIMsg[] => msgs.map((m) => (m.images ? { ...m, images: undefined, hadImage: m.hadImage || m.images.length > 0 } : m));
 // Keep retired courses on the device, separate from the active course's history.
 function saveHistory(key: string, current: unknown[]) {
   const previous = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -807,7 +807,13 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   </div>
 );
 
-function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: string) => void }) {
+function Reply({ m, busy, onStep, onRegenerate }: { onRegenerate?: () => void; m: UIMsg; busy: boolean; onStep: (s: string) => void }) {
+  const [copyState, setCopyState] = useState("");
+  useEffect(() => {
+    if (!copyState) return;
+    const timer = window.setTimeout(() => setCopyState(""), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
   const d = m.data;
   if (!d) return null;
   // Defensive: chats saved by older versions may be missing some arrays.
@@ -836,18 +842,10 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
 
   return (
     <div className="w-full max-w-3xl space-y-6">
-      <div className="print:hidden">
-        <ListenButton getText={spokenText} subject="this reply" />
-      </div>
-      {showTag && (
-        <span className="inline-block max-w-full truncate rounded-full border border-[color:var(--m-border)] px-3 py-1 text-xs text-[color:var(--m-muted)]">
-          {d.specTag}
-        </span>
-      )}
       {pct !== null && (
         <div className="space-y-3">
           <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] border-mark font-display text-xl font-bold tabular-nums text-mark">{d.score}/{d.maxMarks}</span>
+            <span className="shrink-0 text-2xl font-semibold tabular-nums text-[color:var(--m-heading)]">{d.score}/{d.maxMarks}</span>
             <div>
               <div className="font-display text-lg font-semibold text-[color:var(--m-heading)]">{pct}% of the marks</div>
               <div className="text-sm text-[color:var(--m-muted)]">Marked against the mark scheme</div>
@@ -892,6 +890,22 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
         </Section>
       )}
       {!exFirst && explanation && <div className="border-t border-[color:var(--m-divider)] pt-6">{explanation}</div>}
+      <div className="m-reply-tools !mt-3 -ml-2 flex flex-wrap items-center gap-0.5 text-[color:var(--m-muted)] print:hidden">
+        <button type="button" className="m-icon-button" aria-label="Copy reply" title="Copy reply"
+          onClick={async () => setCopyState(await copyText(spokenText()) ? "Copied" : "Couldn’t copy")}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {copyState === "Copied" ? <path d="m5 12 4 4 10-10" /> : <><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2"/></>}
+          </svg>
+        </button>
+        {onRegenerate && (
+          <button type="button" className="m-icon-button disabled:opacity-40" disabled={busy} onClick={onRegenerate} aria-label="Regenerate reply" title="Regenerate reply">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 10a9 9 0 0 1 15-4l2 2m0-5v5h-5m6 6a9 9 0 0 1-15 4l-2-2m0 5v-5h5"/></svg>
+          </button>
+        )}
+        <ListenButton compact className="m-icon-button" getText={spokenText} subject="this reply" />
+        <span role="status" className="text-xs">{copyState}</span>
+        {showTag && <span className="ml-auto max-w-full truncate pl-2 text-xs" title={d.specTag}>{d.specTag}</span>}
+      </div>
       {nextSteps.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {nextSteps.map((s, i) => (
@@ -899,7 +913,7 @@ function Reply({ m, busy, onStep }: { m: UIMsg; busy: boolean; onStep: (s: strin
               key={i}
               disabled={busy}
               onClick={() => onStep(s)}
-              className="rounded-full border border-[color:var(--m-border)] px-3.5 py-2 text-left text-[13px] leading-snug text-[color:var(--m-muted)] transition hover:border-primary-light/50 hover:text-[color:var(--m-text)] disabled:opacity-40"
+              className="rounded-lg px-2 py-2 text-left text-sm text-[color:var(--m-muted)] hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-text)] disabled:opacity-40"
             >
               {s}
             </button>
@@ -1035,10 +1049,10 @@ const NavItem = ({
   <button
     onClick={onClick}
     aria-current={active ? "page" : undefined}
-    className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+    className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[15px] transition-colors ${
       active
-        ? "bg-primary/10 font-semibold text-[color:var(--m-accent-text)]"
-        : "font-medium text-[color:var(--m-muted)] hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-heading)]"
+        ? "bg-[color:var(--m-track)] font-medium text-[color:var(--m-heading)]"
+        : "font-normal text-[color:var(--m-muted)] hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-heading)]"
     }`}
   >
     <span className="grid size-5 shrink-0 place-items-center" aria-hidden>{icon}</span>
@@ -2651,12 +2665,12 @@ export default function Page() {
     }
     if (last.role === "user") {
       // just sent: bring the question and loading dots into view
-      endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      endRef.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "end" });
     } else {
       // reply arrived (or chat opened): stop at the START of the answer
-      document.getElementById(`msg-${last.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById(`msg-${last.id}`)?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
     }
-  }, [msgs, view]);
+  }, [msgs, view, reduceMotion]);
 
   /** Average percentage of the saved practice papers for each subject. */
   const paperStats = useMemo(
@@ -2672,9 +2686,10 @@ export default function Page() {
   /** Paper averages for the courses the student has added (history for removed courses is kept, just not shown here). */
   const courseStats = useMemo(() => courses.map((c) => paperStats.find((s) => s.id === c.subject)!).filter(Boolean), [courses, paperStats]);
 
-  const saveChat = (id: string, messages: UIMsg[], subj: Subject) =>
+  const saveChat = (id: string, messages: UIMsg[], subj: Subject, completing = false) =>
     setChats((prev) => {
       const old = prev.find((c) => c.id === id);
+      if (completing && !old) return prev; // Deleted while waiting for the tutor.
       const chat: SavedChat = {
         id,
         title: old?.title ?? titleFrom(messages),
@@ -2852,19 +2867,22 @@ export default function Page() {
     setHistoryOpen(f);
   };
 
-  const send = async (override?: string, base?: UIMsg[]) => {
+  const send = async (override?: string, base?: UIMsg[], original?: UIMsg) => {
     const chip = override !== undefined;
-    const im = chip ? [] : imgs;
+    const im = original?.images ?? (chip ? [] : imgs);
     const q = (override ?? input).trim();
     if (loading || (!chip && pending > 0) || (!q && !im.length)) return;
     const text = q || IMAGE_ONLY_PROMPT;
-    const user: UIMsg = { id: uid(), role: "user", content: text, images: im, createdAt: Date.now() };
+    const user: UIMsg = original ?? { id: uid(), role: "user", content: text, images: im, marks, createdAt: Date.now() };
     const next = [...(base ?? msgs), user];
     const chatId = activeRef.current ?? uid();
     const subj = subject;
     setActive(chatId);
-    setMsgs(next);
-    saveChat(chatId, next, subj);
+    // Keep the old response (and any unsent draft) until its replacement succeeds.
+    if (!original) {
+      setMsgs(next);
+      saveChat(chatId, next, subj);
+    }
     if (!chip) {
       setInput("");
       setImgs([]);
@@ -2885,7 +2903,7 @@ export default function Page() {
           messages: payload,
           subject: subj,
           year,
-          marks,
+          marks: user.marks ?? marks,
           images: im.map(toInline).filter(Boolean),
         }),
       });
@@ -2920,10 +2938,10 @@ export default function Page() {
         model: r.model,
         createdAt: Date.now(),
       };
-      if (typeof d.score === "number" && typeof d.maxMarks === "number" && d.maxMarks > 0)
+      if (!original && typeof d.score === "number" && typeof d.maxMarks === "number" && d.maxMarks > 0)
         recordEvidence({ subject: subj, topic: d.specTag, text: `${text} ${d.explanation ?? ""}`, src: "tutor", got: d.score, max: d.maxMarks, ref: `tutor:${reply.id}` });
       const final = [...next, reply];
-      saveChat(chatId, final, subj);
+      saveChat(chatId, final, subj, true);
       if (activeRef.current === chatId) setMsgs(final);
     } catch (e) {
       if (activeRef.current === chatId)
@@ -2933,6 +2951,14 @@ export default function Page() {
       setLoadingId(null);
     }
   };
+
+  // Photos are intentionally stripped from saved history. Never silently
+  // regenerate a photo question without its attachment.
+  const question = msgs[msgs.length - 2];
+  const regenerate = question?.role === "user" && (question.images?.length ||
+    (!question.hadImage && question.content !== IMAGE_ONLY_PROMPT))
+    ? () => send(question.content, msgs.slice(0, -2), question)
+    : undefined;
 
   const showLoading = loading && loadingId === activeId;
 
@@ -3011,16 +3037,17 @@ export default function Page() {
   }, [ready, subject, year, view, papers, chats]);
 
 
-  const askSection = (
-    <section aria-labelledby="ask-h">
+  const askSection = (chat: boolean) => (
+    <section aria-labelledby={chat ? "ask-h-chat" : "ask-h"}>
       <div className="mb-1 flex items-center justify-between">
-        <h2 id="ask-h" className="m-section-title">Try asking</h2>
-        <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
+        <h2 id={chat ? "ask-h-chat" : "ask-h"} className={chat ? "text-sm font-medium text-[color:var(--m-muted)]" : "m-section-title"}>Try asking</h2>
+        <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-track)]">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
           Shuffle
         </button>
       </div>
       <ul className="divide-y divide-[color:var(--m-divider)]">
-        {starters.slice(0, 3).map((q) => (
+        {starters.slice(0, chat ? 4 : 3).map((q) => (
           <li key={q}>
             <button disabled={loading} onClick={() => startWith(q)} className="group flex w-full items-center gap-4 py-3 text-left text-sm leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
               <span className="min-w-0 flex-1">{q}</span>
@@ -3053,21 +3080,20 @@ export default function Page() {
 
       {/* Chat history lives on the Chat screen, so this is just the links. On a very short window they scroll here, under the logo and above Settings. */}
       <div tabIndex={0} role="region" aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <nav aria-label="Main" className="space-y-0.5 px-3 pb-4 pt-2">
+      <nav aria-label="Main" className="space-y-0.5 px-2 pb-4 pt-2">
         <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={19} />}>
           Home
         </NavItem>
         <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={19} />}>
           Chat
         </NavItem>
-        <div className="px-3 pb-1 pt-4 text-xs font-medium text-[color:var(--m-faint)]">Revise</div>
+        <div className="px-3 pb-1 pt-5 text-[13px] font-medium text-[color:var(--m-faint)]">Study</div>
         <NavItem active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={19} />}>
           Notes
         </NavItem>
         <NavItem active={view === "flashcards"} onClick={() => goView("flashcards")} icon={<CardsIcon size={19} />}>
           Flashcards
         </NavItem>
-        <div className="px-3 pb-1 pt-4 text-xs font-medium text-[color:var(--m-faint)]">Practise</div>
         <NavItem active={view === "practice"} onClick={() => goView("practice")} icon={<PracticeIcon size={19} />}>
           Practice
         </NavItem>
@@ -3080,7 +3106,6 @@ export default function Page() {
         <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={19} />}>
           Required practicals
         </NavItem>
-        <div className="px-3 pb-1 pt-4 text-xs font-medium text-[color:var(--m-faint)]">Diagnose</div>
         <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={19} />}>
           Progress
         </NavItem>
@@ -3116,8 +3141,8 @@ export default function Page() {
       {nav && <div className="fixed inset-0 z-30 bg-black/60 md:hidden print:hidden" onClick={dismissMenu} />}
 
       <main id="main" tabIndex={-1} inert={covered || nav} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
-        <header className="shrink-0 border-b border-[color:var(--m-divider)] px-4 md:px-8 xl:px-10 print:hidden">
-          <div className="m-page flex h-14 items-center gap-2 sm:gap-3">
+        <header className="shrink-0 px-4 md:px-6 print:hidden">
+          <div className="flex h-14 items-center gap-2 sm:gap-3">
             <button
               type="button"
               aria-controls="main-sidebar"
@@ -3162,7 +3187,7 @@ export default function Page() {
               aria-expanded={!historyHidden}
               aria-controls="chat-history-panel"
               onClick={() => setHistoryHidden(hidden => !hidden)}
-              className="absolute left-full top-1/2 z-10 flex w-7 -translate-y-1/2 flex-col items-center gap-1.5 rounded-r-xl border border-l-0 border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] py-3 text-xs font-semibold text-[color:var(--m-accent-text)] shadow-sm hover:bg-[color:var(--m-track)]"
+              className="absolute left-full top-1/2 z-10 flex w-7 -translate-y-1/2 flex-col items-center gap-1.5 rounded-r-xl border border-l-0 border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] py-3 text-xs font-medium text-[color:var(--m-muted)] hover:bg-[color:var(--m-track)]"
             >
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d={historyHidden ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"} />
@@ -3266,41 +3291,17 @@ export default function Page() {
                     if (sj && sj !== subject) pick(sj);
                     openTopic(id, "progress");
                   }}
-                  askSlot={askSection}
+                  askSlot={askSection(false)}
                 />
               </div>
             </div>
           )}
 
-          <div className={`m-page ${view === "chat" ? "" : "hidden"}`}><div className={`max-w-3xl flex-col gap-7 ${view === "chat" ? "m-fade flex" : "hidden"}`}>
+          <div className={`m-page ${view === "chat" ? "" : "hidden"}`}><div className={`m-conversation mx-auto w-full max-w-3xl flex-col gap-7 ${view === "chat" ? "m-fade flex" : "hidden"}`}>
             {msgs.length === 0 && (
-              <div className="space-y-8">
-                <header>
-                  <h1 className="m-title">Chat</h1>
-                  <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
-                    Ask a question, paste an exam question, or type your answer to get it marked. You can also attach a photo of your working.
-                  </p>
-                </header>
-                <section aria-labelledby="ask-h-chat">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 id="ask-h-chat" className="m-section-title">Try asking</h2>
-                    <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
-                      </svg>
-                      Shuffle
-                    </button>
-                  </div>
-                  <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
-                    {starters.map((q) => (
-                      <li key={q}>
-                        <button disabled={loading} onClick={() => startWith(q)} className="w-full py-3 text-left text-[15px] leading-relaxed text-[color:var(--m-text)] transition hover:text-[color:var(--m-accent-text)] disabled:opacity-40">
-                          {q}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+              <div className="mx-auto w-full max-w-2xl space-y-8 pt-[clamp(1rem,10dvh,7rem)]">
+                <h1 className="m-title text-center">What are we studying today{studentName ? `, ${studentName}` : ""}?</h1>
+                {askSection(true)}
               </div>
             )}
 
@@ -3310,7 +3311,7 @@ export default function Page() {
               <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
                 {m.role === "user" ? (
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] space-y-2 rounded-xl rounded-br-sm bg-primary px-4 py-3 text-white">
+                    <div className="min-w-0 max-w-[85%] space-y-2 rounded-[1.25rem] bg-[color:var(--m-box)] px-4 py-2.5 text-[color:var(--m-heading)]">
                       {!!m.images?.length && (
                         <div className="flex flex-wrap gap-2">
                           {m.images.map((u, i) => (
@@ -3319,22 +3320,18 @@ export default function Page() {
                           ))}
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap text-[16px] font-normal leading-relaxed text-white">{m.content}</div>
+                      <div className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.content}</div>
                     </div>
                   </div>
                 ) : m.data ? (
-                  <Reply m={m} busy={loading} onStep={send} />
+                  <Reply m={m} busy={loading} onStep={send} onRegenerate={m === msgs[msgs.length - 1] ? regenerate : undefined} />
                 ) : null}
               </div>
             ))}
 
             {showLoading && (
               <div role="status" className="flex items-center gap-3 text-[15px] text-[color:var(--m-muted)]">
-                <span className="flex gap-1" aria-hidden>
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:-0.3s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:-0.15s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--m-muted)] [animation-delay:0s]" />
-                </span>
+                <span className="size-2 animate-pulse rounded-full bg-[color:var(--m-muted)]" aria-hidden />
                 <Waiting />
               </div>
             )}
@@ -3354,43 +3351,13 @@ export default function Page() {
 
         {view === "chat" && (
           <div className="shrink-0 px-4 pb-2 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
-            <div className="m-page"><div className="max-w-3xl space-y-2.5">
+            <div className="m-page"><div className="mx-auto max-w-3xl space-y-2.5">
               {/* Problems with the draft (an unreadable photo) stay by the composer; a failed reply shows under its question. */}
               {error && !sendFailed && (
                 <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
                   {error}
                 </div>
               )}
-
-              <label className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--m-muted)] sm:hidden">
-                Marks
-                <select
-                  value={marks}
-                  onChange={(e) => setMarks(Number(e.target.value))}
-                  className="min-h-10 rounded-lg border-0 bg-[color:var(--m-track)] px-3 text-xs font-medium text-[color:var(--m-heading)]"
-                >
-                  {markOptions.map((n) => (
-                    <option key={n} value={n}>
-                      {n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div role="group" aria-labelledby="marks-l" className="hidden flex-wrap items-center gap-1.5 sm:flex">
-                <span id="marks-l" className="mr-1 shrink-0 text-[13px] font-semibold text-[color:var(--m-muted)]">Marks</span>
-                {markOptions.map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => setMarks(n)}
-                    aria-pressed={marks === n}
-                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                      marks === n ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"
-                    }`}
-                  >
-                    {n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}
-                  </button>
-                ))}
-              </div>
 
               {(imgs.length > 0 || pending > 0) && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -3415,15 +3382,7 @@ export default function Page() {
                 </div>
               )}
 
-              <div className="flex items-end gap-1.5 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-1.5 shadow-sm sm:gap-2 sm:p-2 transition-colors duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/25">
-                <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-                <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <circle cx="9" cy="9" r="1.5" />
-                    <path d="m21 15-4.5-4.5L6 21" />
-                  </svg>
-                </button>
+              <div className="m-composer rounded-[1.4rem] p-2 sm:p-2.5">
                 <textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -3437,20 +3396,26 @@ export default function Page() {
                   id="composer"
                   rows={1}
                   aria-label="Your question or answer"
-                  placeholder={viewW < 640 ? "Ask or paste a question…" : "Ask a question, paste an exam question, or add your answer to get it marked…"}
-                  className="max-h-40 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[15px] leading-relaxed text-[color:var(--m-text)] outline-none placeholder:text-[color:var(--m-faint)]"
+                  placeholder={msgs.length ? "Ask a follow-up…" : "Ask a question or paste your answer…"}
+                  className="block max-h-[min(10rem,25dvh)] min-h-11 w-full resize-none bg-transparent px-2.5 py-2 text-base leading-relaxed text-[color:var(--m-text)] placeholder:text-[color:var(--m-faint)]"
                 />
-                <button
-                  onClick={() => send()}
-                  disabled={loading || pending > 0 || !hasContent}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition sm:px-5 sm:py-2.5 disabled:cursor-not-allowed disabled:border-[color:var(--m-border)] disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)] ${
-                    hasContent
-                      ? "border-primary bg-primary text-white hover:brightness-90"
-                      : "border-[color:var(--m-border)] bg-[color:var(--m-btn)] text-[color:var(--m-btn-text)]"
-                  }`}
-                >
-                  Send
-                </button>
+                <div className="flex items-center gap-1">
+                  <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+                  <button onClick={() => fileRef.current?.click()} className="m-icon-button rounded-full" aria-label="Attach image" title="Attach image (or paste a screenshot)">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 12h16M12 4v16"/></svg>
+                  </button>
+                  <label className="flex min-w-0 items-center gap-1 text-sm text-[color:var(--m-muted)]">
+                    <span className="hide-narrow">Marks</span>
+                    <select aria-label="Marks" value={marks} onChange={(e) => setMarks(Number(e.target.value))}
+                      className="min-h-10 min-w-0 rounded-lg bg-transparent px-1 text-sm font-medium hover:bg-[color:var(--m-track)]">
+                      {markOptions.map((n) => <option key={n} value={n}>{n === 0 ? "Auto" : `${n} ${n === 1 ? "mark" : "marks"}`}</option>)}
+                    </select>
+                  </label>
+                  <button onClick={() => send()} aria-label="Send" title="Send" disabled={loading || pending > 0 || !hasContent}
+                    className="ml-auto grid size-10 shrink-0 place-items-center rounded-full bg-primary text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+                  </button>
+                </div>
               </div>
             </div></div>
           </div>
@@ -3479,7 +3444,7 @@ export default function Page() {
       </nav>
       </main>
       {view === "blitz" && (
-        <div data-focus="dark" className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1226] pt-[var(--sat)] text-slate-100">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] pt-[var(--sat)] text-[color:var(--m-text)]">
           <BlitzGame
             initialSubject={subject}
             onAskAI={(p) => { goView("chat"); send(p); }}

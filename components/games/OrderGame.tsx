@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
+import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import { forTopic, loadSequences, shuffled, type Sequence } from "@/lib/gameContent";
 import { recordEvidence } from "@/lib/evidence";
 import { submitBest, getBest } from "@/lib/gameStats";
@@ -83,7 +83,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
   const weak = scores.filter((s) => s.right < s.total);
 
   return (
-    <GameShell title="Order the Steps" course={courseName} onClose={onClose}>
+    <GameShell subject={subject} game="order" title="Order the Steps" course={courseName} onClose={onClose}>
       {!all ? (
         <Loading failed={failed} what="processes" />
       ) : done ? (
@@ -118,14 +118,15 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
             <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
               Process {i + 1} of {rounds.length}. Use the arrows to move each step to where it belongs.
             </p>
+            <RoundMeter count={rounds.length} filled={i + 1} />
             <h2 className="mt-4 m-section-title">{current.title}</h2>
             <ol ref={listRef} className="mt-2 divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
               {rows.map((r, k) => {
                 const ok = checked && r.id === k;
                 const bad = checked && r.id !== k;
                 return (
-                  <li key={r.id} className={`flex items-center gap-3 py-2 pl-2 ${ok ? "bg-[color:var(--m-good-bg,transparent)]" : ""}`}>
-                    <span className="w-6 shrink-0 text-right text-sm font-semibold tabular-nums text-[color:var(--m-muted)]" aria-hidden>
+                  <li key={r.id} data-result={ok ? "good" : bad ? "bad" : undefined} className={`flex items-center gap-3 py-2 pl-2 ${ok ? "bg-[color:var(--m-good-bg)]" : bad ? "bg-[color:var(--m-bad-bg)]" : ""}`}>
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[color:var(--m-track)] text-sm font-semibold tabular-nums text-[color:var(--m-heading)]" aria-hidden>
                       {k + 1}
                     </span>
                     <span className="min-w-0 flex-1 text-[15px] leading-snug text-[color:var(--m-text)]">
@@ -145,7 +146,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
                           aria-label={`Move up: ${r.text}`}
                           className="flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--m-track)] text-[color:var(--m-text)] hover:brightness-95 disabled:opacity-30"
                         >
-                          <span aria-hidden>▲</span>
+                          <span aria-hidden>↑</span>
                         </button>
                         <button
                           data-key={`${r.id}-down`}
@@ -154,7 +155,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
                           aria-label={`Move down: ${r.text}`}
                           className="flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--m-track)] text-[color:var(--m-text)] hover:brightness-95 disabled:opacity-30"
                         >
-                          <span aria-hidden>▼</span>
+                          <span aria-hidden>↓</span>
                         </button>
                       </span>
                     )}

@@ -69,22 +69,22 @@ export const ACCENT_OPTIONS: { id: Accent; label: string; swatch: string }[] = [
 const BASE: Record<ResolvedTheme, Record<string, string>> = {
   "dark": {
     "colorScheme": "dark",
-    "--m-canvas": "#0B1226",
-    "--m-sidebar": "#0E1630",
-    "--m-surface": "#141E3D",
-    "--m-text": "#ECECEF",
-    "--m-heading": "#FFFFFF",
-    "--m-muted": "#B4B8C4",
-    "--m-faint": "#9AA2B8",
-    "--m-border": "rgba(157,180,255,0.16)",
+    "--m-canvas": "#101522",
+    "--m-sidebar": "#151B2B",
+    "--m-surface": "#1B2335",
+    "--m-text": "#E4E7EE",
+    "--m-heading": "#F1F3F8",
+    "--m-muted": "#B2B9C9",
+    "--m-faint": "#929DB4",
+    "--m-border": "rgba(192,205,235,0.15)",
     "--m-border-strong": "rgba(255,255,255,0.22)",
     "--m-divider": "rgba(255,255,255,0.08)",
-    "--m-box": "#1A2447",
-    "--m-track": "rgba(255,255,255,0.10)",
-    "--m-code-bg": "#0B1226",
-    "--m-btn": "#ECECEF",
+    "--m-box": "#212B40",
+    "--m-track": "rgba(201,213,246,0.085)",
+    "--m-code-bg": "#101522",
+    "--m-btn": "#E4E7EE",
     "--m-btn-text": "#09090B",
-    "--m-field": "#7C86A8",
+    "--m-field": "#7786A3",
     "--m-error-bg": "#2A1414",
     "--m-error-border": "#5B2626",
     "--m-error-text": "#FCA5A5"
@@ -256,9 +256,9 @@ const ACCENTS: Record<Accent, { light: Record<string, string>; dark: Record<stri
       "--m-accent-text": "#2F4AB8"
     },
     "dark": {
-      "--m-primary-rgb": "69 96 216",
-      "--m-primary-light-rgb": "122 146 240",
-      "--m-accent-text": "#9DB4FF"
+      "--m-primary-rgb": "73 104 203",
+      "--m-primary-light-rgb": "137 164 243",
+      "--m-accent-text": "#A5BBF9"
     }
   },
   "teal": {

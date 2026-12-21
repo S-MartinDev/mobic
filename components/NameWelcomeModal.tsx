@@ -28,7 +28,7 @@ const STEP_MS = 220;
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 const ACCENTS: Record<Accent, string> = {
-  sky: "#7A92F0",
+  sky: "#89A4F3",
   emerald: "#34D399",
   amber: "#FBBF24",
   violet: "#A78BFA",
@@ -255,7 +255,7 @@ const styles = {
     overflow: "hidden",
     padding: "20px",
     borderRadius: "24px",
-    backgroundColor: "#0E1630",
+    backgroundColor: "#151B2B",
     border: "1px solid rgba(255, 255, 255, 0.08)",
     boxShadow:
       "0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 6px rgba(0,0,0,0.4), 0 18px 40px rgba(0,0,0,0.45), 0 48px 100px rgba(0,0,0,0.55)",
@@ -278,7 +278,7 @@ const styles = {
     padding: "0 12px",
     borderRadius: "999px",
     border: "1px solid rgba(255, 255, 255, 0.08)",
-    backgroundColor: "#141E3D",
+    backgroundColor: "#1B2335",
     fontSize: "10.5px",
     fontWeight: 600,
     letterSpacing: "0.16em",
@@ -292,7 +292,7 @@ const styles = {
     height: "32px",
     borderRadius: "10px",
     border: "1px solid rgba(255, 255, 255, 0.08)",
-    backgroundColor: "#141E3D",
+    backgroundColor: "#1B2335",
     color: "#8A94A8",
     fontSize: "13px",
   },
@@ -343,7 +343,7 @@ const styles = {
     padding: "0 20px",
     borderRadius: "12px",
     border: "1px solid rgba(255, 255, 255, 0.18)",
-    backgroundColor: "#4560D8",
+    backgroundColor: "#4968CB",
     boxShadow: "0 1px 0 rgba(255,255,255,0.3) inset, 0 6px 20px rgba(122,146,240,0.22)",
     color: "#FFFFFF",
     fontSize: "13.5px",
@@ -711,12 +711,12 @@ export default function NameWelcomeModal({ onSave, mode = "onboarding" }: NameWe
                       border: `1px solid ${
                         inputFocused ? "rgba(122, 146, 240, 0.7)" : "rgba(148, 163, 184, 0.18)"
                       }`,
-                      backgroundColor: "#0B1226",
+                      backgroundColor: "#101522",
                       boxShadow: inputFocused
                         ? "0 0 0 4px rgba(122, 146, 240, 0.14)"
                         : "0 1px 2px rgba(0,0,0,0.4) inset",
                       color: "#F8FAFC",
-                      caretColor: "#7A92F0",
+                      caretColor: "#89A4F3",
                       fontFamily: "inherit",
                       fontSize: "16px",
                       outline: "none",
@@ -799,7 +799,7 @@ export default function NameWelcomeModal({ onSave, mode = "onboarding" }: NameWe
                         padding: "6px 10px",
                         borderRadius: "999px",
                         border: "1px solid rgba(255, 255, 255, 0.08)",
-                        backgroundColor: "#141E3D",
+                        backgroundColor: "#1B2335",
                         color: "#C5CDDC",
                         fontSize: "11.5px",
                         fontWeight: 500,

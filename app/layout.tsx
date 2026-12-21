@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible, Bricolage_Grotesque, Instrument_Sans, Lexend } from "next/font/google";
+import { Atkinson_Hyperlegible, Instrument_Sans, Lexend } from "next/font/google";
 import PwaRegister from "@/components/PwaRegister";
 import { BOOT_SCRIPT } from "@/lib/appearance";
 import "./globals.css";
 
-// Display face has a bit of ink-trap character for headings; body face stays quiet and legible.
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", weight: ["500", "600", "700"] });
 const body = Instrument_Sans({ subsets: ["latin"], variable: "--font-body" });
 // Reading fonts students can switch to in Settings. preload:false so they are only fetched when actually used.
 const atkinson = Atkinson_Hyperlegible({ subsets: ["latin"], variable: "--font-atkinson", weight: ["400", "700"], preload: false });
@@ -91,7 +89,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B1226",
+  themeColor: "#101522",
   width: "device-width",
   initialScale: 1,
   // Not "cover": with it iOS Safari 26 draws its own fade and blur over the status-bar area. Without it the page sits between the bars and stays crisp.
@@ -103,7 +101,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en-GB" className={`${display.variable} ${body.variable} ${atkinson.variable} ${lexend.variable}`} suppressHydrationWarning>
+    <html lang="en-GB" className={`${body.variable} ${atkinson.variable} ${lexend.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets the saved theme before first paint so there is no flash of the wrong colours. */}
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />

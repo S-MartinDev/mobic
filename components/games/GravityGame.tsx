@@ -140,7 +140,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
   const CARD = 84;
 
   return (
-    <GameShell title="Gravity" course={courseName} onClose={onClose}>
+    <GameShell subject={subject} game="gravity" title="Gravity" course={courseName} onClose={onClose}>
       {!terms ? (
         <Loading failed={failed} what="terms" />
       ) : phase === "start" ? (
@@ -175,7 +175,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
         <>
           <div className="mt-3 flex items-center justify-between text-sm text-[color:var(--m-muted)]">
             <span>
-              Score <strong className="tabular-nums text-[color:var(--m-heading)]">{score}</strong>
+              Score <strong key={score} data-result={score ? "good" : undefined} className="inline-block tabular-nums text-[color:var(--m-heading)]">{score}</strong>
             </span>
             <span role="img" aria-label={`${lives} lives left`}>
               <span aria-hidden className="text-base tracking-widest text-[color:var(--m-bad)]">
@@ -187,7 +187,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
               {paused ? "Resume" : "Pause"}
             </button>
           </div>
-          <div className="relative mt-1 overflow-hidden rounded-t-3xl border border-b-0 border-[color:var(--m-border)] bg-[color:var(--m-surface)]" style={{ height: AREA }} aria-hidden>
+          <div className="game-fall relative mt-1 overflow-hidden rounded-t-xl border border-b-0 border-[color:var(--m-border)] bg-[color:var(--m-surface)]" style={{ height: AREA }} aria-hidden>
             {!paused &&
               s.items.map((it) => {
                 const p = Math.min(1, Math.max(0, (t - it.born) / it.life));
@@ -199,6 +199,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
                     style={{ height: CARD, top: p * (AREA - CARD - 4) + 2 }}
                   >
                     {it.term.definition}
+                    <span className="absolute inset-x-0 bottom-0 h-1 origin-left" style={{ background: p > .75 ? "var(--m-bad)" : "var(--game-tone)", transform: `scaleX(${1 - p})` }} />
                     {reduce && <span className="absolute bottom-1 right-2 text-xs font-semibold tabular-nums text-[color:var(--m-muted)]">{secs}s</span>}
                   </div>
                 );
@@ -220,7 +221,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
               autoCapitalize="off"
               spellCheck={false}
               placeholder="Type the key term"
-              className="min-h-11 min-w-0 flex-1 rounded-full border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-5 text-base text-[color:var(--m-text)] outline-none focus:border-primary"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-5 text-base text-[color:var(--m-text)] outline-none focus:border-primary"
             />
             <button type="submit" disabled={paused} className="btn-chunk shrink-0 !px-4">
               Answer

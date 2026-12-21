@@ -17,6 +17,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { GameArt, gameStyle } from "./games/GameArt";
 import { Chess } from "chess.js";
 import type { Color, Move, PieceSymbol, Square } from "chess.js";
 import katex from "katex";
@@ -142,8 +143,8 @@ const SUBJECTS: readonly BlitzSubject[] = ["Biology", "Chemistry", "Mathematics"
 
 const SUBJECT_THEME: Record<BlitzSubject, { accent: string; blurb: string }> = {
   Biology: { accent: "#7FB08F", blurb: "Cells, genetics, physiology and ecology" },
-  Chemistry: { accent: "#9AA3D4", blurb: "Physical, inorganic and organic chemistry" },
-  Mathematics: { accent: "#C4AD75", blurb: "Pure, statistics and mechanics" },
+  Chemistry: { accent: "#E7AC58", blurb: "Physical, inorganic and organic chemistry" },
+  Mathematics: { accent: "#62C7E1", blurb: "Pure, statistics and mechanics" },
   Physics: { accent: "#C48BDB", blurb: "Forces, waves, fields and nuclear physics" },
   "Further Maths": { accent: "#7FA0E8", blurb: "Complex numbers, matrices and differential equations" },
   "Computer Science": { accent: "#6FC7BD", blurb: "Systems, algorithms and data structures" },
@@ -151,8 +152,8 @@ const SUBJECT_THEME: Record<BlitzSubject, { accent: string; blurb: string }> = {
 };
 
 const BOARD_THEMES: Record<BoardThemeName, { light: string; dark: string }> = {
-  green: { light: "#EBECD0", dark: "#739552" },
-  slate: { light: "#EBECD0", dark: "#4B648A" },
+  green: { light: "#E7E8D8", dark: "#678C78" },
+  slate: { light: "#DFE8F2", dark: "#546F93" },
 };
 
 const C = {
@@ -1324,7 +1325,8 @@ function capturedPieces(game: Chess, baseline: Record<Color, PieceSymbol[]>): Re
 
 /** Friend challenge link: opens the app on the chess board with the host name, subject and position. */
 function buildFriendLink(playerName: string, subject: BlitzSubject, fen: string): string {
-  return `https://mobicai.vercel.app}/?view=chess&mode=friend&host={encodeURIComponent(playerName)}&sub=${encodeURIComponent(subject)}&fen=${encodeURIComponent(fen)}`;
+  const params = new URLSearchParams({ view: "chess", mode: "friend", host: playerName, sub: subject, fen });
+  return `${window.location.origin}/?${params}`;
 }
 
 /** Legacy hash links (#mobic-chess?...) are still understood. */
@@ -1502,9 +1504,9 @@ function pieceBody(type: PieceSymbol, detail: string): ReactNode {
 function ChessPiece({ type, color, silhouette = false }: { type: PieceSymbol; color: Color; silhouette?: boolean }) {
   const white = color === "w";
   const flat = white ? "#CBD5E1" : "#8B9BB4";
-  const fill = silhouette ? flat : white ? "#F9F9F6" : "#3A3936";
-  const stroke = silhouette ? flat : white ? "#33322E" : "#141413";
-  const detail = silhouette ? "#141E3D" : white ? "#33322E" : "#D6D3C8";
+  const fill = silhouette ? flat : white ? "#FAF9F4" : "#273248";
+  const stroke = silhouette ? flat : white ? "#283146" : "#101A2D";
+  const detail = silhouette ? "#1B2335" : white ? "#283146" : "#DDE6F3";
   return (
     <svg
       viewBox="0 0 45 45"
@@ -1526,13 +1528,24 @@ function ChessPiece({ type, color, silhouette = false }: { type: PieceSymbol; co
 /*  Board with drag-and-drop and click-to-move                        */
 /* ================================================================== */
 
+/** Include the rook when castling. The board is always rendered from the
+ * committed position, so animation never changes move legality or hit tests. */
+function moveOrigin(move: Move | null, square: Square) {
+  if (!move) return null;
+  if (move.to === square) return move.from;
+  if (square[1] !== move.to[1]) return null;
+  if (move.flags.includes("k") && square[0] === "f") return "h" + square[1];
+  if (move.flags.includes("q") && square[0] === "d") return "a" + square[1];
+  return null;
+}
+
 interface BoardProps {
   position: Chess;
   orientation: Color;
   theme: BoardThemeName;
   selected: Square | null;
   targets: Move[];
-  lastMove: { from: Square; to: Square } | null;
+  lastMove: Move | null;
   pending: PendingMove | null;
   interactive: boolean;
   onSelect: (square: Square | null) => void;
@@ -1694,7 +1707,8 @@ function Board({
           gridTemplateRows: "repeat(8, minmax(0, 1fr))",
           width: "100%",
           aspectRatio: "1 / 1",
-          borderRadius: 4,
+          borderRadius: 10,
+          boxShadow: "0 6px 24px rgb(0 0 0 / 14%), 0 0 0 1px var(--m-border)",
           overflow: "hidden",
           userSelect: "none",
           WebkitUserSelect: "none",
@@ -1708,6 +1722,9 @@ function Board({
             const light = (r + c) % 2 === 0;
             const labelColor = light ? colors.dark : colors.light;
             const target = targets.find((move) => move.to === square);
+            const origin = moveOrigin(lastMove, square);
+            const direction = orientation === "w" ? 1 : -1;
+            const captureSquare = lastMove?.flags.includes("e") ? lastMove.to[0] + lastMove.from[1] : lastMove?.to;
             const highlighted =
               selected === square || lastMove?.from === square || lastMove?.to === square;
             const isPending = pending?.from === square || pending?.to === square;
@@ -1739,10 +1756,11 @@ function Board({
                   border: "none",
                   borderRadius: 0,
                   background: light ? colors.light : colors.dark,
+                  zIndex: origin ? 4 : undefined,
                   cursor: interactive && (target || piece?.color === turn) ? "grab" : "default",
                 }}
               >
-                {highlighted && <span style={{ ...overlayStyle, background: "rgba(245, 230, 80, 0.48)" }} />}
+                {highlighted && <span style={{ ...overlayStyle, background: "rgba(108, 218, 243, 0.48)" }} />}
                 {kingInCheck && (
                   <span
                     style={{
@@ -1766,12 +1784,19 @@ function Board({
                 {displayRow === 7 && (
                   <span className="mc-coord" aria-hidden="true" data-c={FILES[c]} style={{ ...coordStyle, bottom: 2, right: 3, color: labelColor }} />
                 )}
+                {lastMove?.captured && square === captureSquare && (
+                  <span className="mc-capture" aria-hidden>
+                    <ChessPiece type={lastMove.captured} color={lastMove.color === "w" ? "b" : "w"} />
+                  </span>
+                )}
                 {piece && (
                   <span
+                    className={origin ? "mc-piece mc-slide" : "mc-piece"}
                     style={{
-                      display: "block",
-                      width: "92%",
-                      height: "92%",
+                      ...(origin && {
+                        "--move-x": `${(origin.charCodeAt(0) - square.charCodeAt(0)) * 100 * direction}%`,
+                        "--move-y": `${(Number(square[1]) - Number(origin[1])) * 100 * direction}%`,
+                      }),
                       opacity: beingDragged ? 0.3 : 1,
                       pointerEvents: "none",
                     }}
@@ -1919,6 +1944,12 @@ const GLOBAL_CSS = `
 .mc-root button, .mc-root input { font-family: inherit; -webkit-tap-highlight-color: transparent; }
 .mc-root button:focus-visible, .mc-root input:focus-visible { outline: 2px solid #94A3B8; outline-offset: 2px; }
 .mc-btn { transition: background-color 0.12s ease, border-color 0.12s ease, filter 0.12s ease; }
+.mc-piece, .mc-capture { width: 100%; height: 100%; padding: 4%; filter: drop-shadow(0 2px 1px rgb(0 0 0 / .18)); }
+.mc-slide { animation: mcMove .2s cubic-bezier(.2,.65,.3,1); }
+.mc-capture { position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: mcCapture .2s ease-out; }
+@keyframes mcMove { from { transform: translate(var(--move-x),var(--move-y)); } }
+@keyframes mcCapture { from { opacity: 1; } to { opacity: 0; transform: scale(.72); } }
+.mc-root [aria-label="Chess board"] button:focus-visible { outline-offset: -3px !important; outline-color: #101522 !important; box-shadow: inset 0 0 0 4px #fff; }
 .mc-coord::after { content: attr(data-c); }
 .mc-btn:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--m-border-strong) !important; }
 .mc-btn:disabled { cursor: default; opacity: 0.45; }
@@ -1929,8 +1960,8 @@ const GLOBAL_CSS = `
 .mc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; cursor: pointer; margin: 0; }
 .mc-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--m-track); }
 .mc-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--m-track); }
-.mc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; border: 3px solid #141E3D; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
-.mc-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 3px solid #141E3D; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
+.mc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; border: 3px solid #1B2335; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
+.mc-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 3px solid #1B2335; background: #F8FAFC; box-shadow: 0 0 0 1px rgba(255,255,255,0.3); }
 @keyframes mcFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mc-root * { animation: none !important; transition: none !important; } }
 `;
@@ -2156,8 +2187,8 @@ function SubjectPicker({
                 textAlign: "left",
                 cursor: "pointer",
                 color: C.text,
-                border: `1px solid ${active ? C.borderStrong : C.border}`,
-                background: active ? C.raised : C.matte,
+                border: `1px solid ${active ? theme.accent : C.border}`,
+                background: active ? `color-mix(in srgb, ${theme.accent} 10%, ${C.matte})` : C.matte,
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -2232,8 +2263,8 @@ function LifeIndicators({ lives }: { lives: number }) {
         <svg key={i} width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
           <path
             d="M8 1.5 L14 3.8 V8 C14 11.4 11.4 13.6 8 15 C4.6 13.6 2 11.4 2 8 V3.8 Z"
-            fill={i < lives ? "var(--m-text)" : "none"}
-            stroke={i < lives ? "var(--m-text)" : "var(--m-faint)"}
+            fill={i < lives ? "var(--game-tone)" : "none"}
+            stroke={i < lives ? "var(--game-tone)" : "var(--m-faint)"}
             strokeWidth="1.3"
             strokeLinejoin="round"
           />
@@ -2263,6 +2294,7 @@ function PlayerBar({ name, detail, color, lives, captured, advantage, active }: 
       style={{
         background: C.matte,
         border: `1px solid ${active ? C.borderStrong : C.border}`,
+        boxShadow: active ? "inset 3px 0 var(--game-tone)" : undefined,
         borderRadius: 8,
         padding: "8px 10px",
         margin: "6px 0",
@@ -2280,7 +2312,7 @@ function PlayerBar({ name, detail, color, lives, captured, advantage, active }: 
               border: `1px solid ${C.borderStrong}`,
             }}
           />
-          <span style={{ fontSize: 13, fontWeight: 700, overflowWrap: "anywhere" }}>{name}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, overflowWrap: "anywhere" }}>{name}</span>
           <span style={{ fontSize: 12, color: C.faint }}>{detail}</span>
         </div>
         {lives !== null && <LifeIndicators lives={lives} />}
@@ -2323,7 +2355,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
   };
   const answered = picked !== null;
   const wasCorrect = picked === question.correctIndex;
-  const accent = SUBJECT_THEME[question.subject].accent;
+  const accent = "color-mix(in srgb, var(--game-ink) 35%, var(--m-heading))";
   return (
     <div
       role="dialog"
@@ -2338,7 +2370,8 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
         padding: "clamp(12px, 3vw, 24px)",
         background: C.panel,
         border: HAIRLINE,
-        borderRadius: 8,
+        borderRadius: 12,
+        boxShadow: "inset 0 3px var(--game-tone)",
         animation: "mcFade 0.16s ease-out",
       }}
     >
@@ -2362,6 +2395,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
               key={`${question.id}-${index}`}
               type="button"
               className="mc-btn mc-answer"
+              data-result={index === picked ? (wasCorrect ? "good" : "bad") : undefined}
               disabled={answered}
               onClick={(event) => guardedAnswer(index, event)}
               style={{
@@ -2373,7 +2407,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
                 padding: "10px 12px",
                 borderRadius: 8,
                 border: `1px solid ${isCorrect ? C.positive : isWrongPick ? C.negative : C.border}`,
-                background: isCorrect ? "var(--m-good-bg)" : isWrongPick ? "var(--m-bad-bg)" : C.matte,
+                background: isCorrect ? "var(--m-good-bg)" : isWrongPick ? "var(--m-bad-bg)" : C.bg,
                 color: C.text,
                 fontSize: 14,
                 lineHeight: 1.45,
@@ -2381,7 +2415,7 @@ function QuestionCard({ question, moveLabel, playerLabel, picked, onAnswer, onCo
               }}
             >
               <span style={{ flex: "0 0 auto", width: 18, fontFamily: MONO, fontWeight: 700, color: C.faint }}>
-                {LETTERS[index]}
+                {isCorrect ? "✓" : isWrongPick ? "×" : LETTERS[index]}
               </span>
               <span style={{ minWidth: 0 }}>
                 <MathText text={option} />
@@ -2453,7 +2487,7 @@ function PromotionPicker({
                 padding: 4,
                 border: HAIRLINE,
                 borderRadius: 8,
-                background: "#739552",
+                background: "#678C78",
                 cursor: "pointer",
               }}
             >
@@ -2660,7 +2694,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   const [mode, setMode] = useState<GameMode>("bot");
   const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: startWord, b: startWord });
   const [elo, setElo] = useState(1000);
-  const [boardTheme, setBoardTheme] = useState<BoardThemeName>("green");
+  const [boardTheme, setBoardTheme] = useState<BoardThemeName>("slate");
   const [autoFlip, setAutoFlip] = useState(true);
   const [orientation, setOrientation] = useState<Color>("w");
 
@@ -2668,7 +2702,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   const [startFen, setStartFen] = useState<string>(() => new Chess().fen());
   const [history, setHistory] = useState<string[]>([]);
   const [captured, setCaptured] = useState<Record<Color, PieceSymbol[]>>(NO_CAPTURES);
-  const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [lastMove, setLastMove] = useState<Move | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
@@ -2920,7 +2954,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     setFen(game.fen());
     setHistory(game.history());
     setCaptured(capturedPieces(game, baselineRef.current));
-    setLastMove({ from: move.from, to: move.to });
+    setLastMove(move);
     setShare({ copied: false, link: null });
     play(game.inCheck() ? "check" : move.captured ? "capture" : "move");
   };
@@ -3366,6 +3400,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     borderBottom: HAIRLINE,
   };
 
+  const boardSubject = subjectFromGameWord(subjects[screen === "arena" && mode === "friend" ? turn : "w"]) ?? initialSubject ?? "aqa-biology";
   const friendBoard = screen === "arena" && mode === "friend";
   const canCopyLink = playerName.length >= MIN_NAME_LENGTH && joinInvite === null;
 
@@ -3374,8 +3409,9 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   return (
     <div
       ref={rootRef}
-      className="mc-root"
+      className="mc-root game-stage"
       style={{
+        ...gameStyle(boardSubject),
         position: "relative",
         width: "100%",
         height: "100dvh",
@@ -3389,6 +3425,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     >
       <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
 
+      <GameArt subject={boardSubject} />
       <header style={topBarStyle}>
         {screen === "arena" ? (
           <button type="button" className="mc-btn" onClick={leaveArena} style={buttonStyle}>
@@ -3498,7 +3535,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
 
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             <span style={{ fontSize: 13, color: C.muted }}>
-              Untimed. {MAX_LIVES} lives {mode === "friend" ? "per player" : ""}; each wrong answer costs one.
+              Untimed · {MAX_LIVES} lives{mode === "friend" ? " per player" : ""}. Each wrong answer costs one.
             </span>
             <button type="button" className="mc-btn" onClick={() => startMatch()} style={primaryButtonStyle}>
               Start match
