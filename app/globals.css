@@ -241,14 +241,15 @@ body:has([data-mobic]) { overflow: hidden; }
   .m-sidebar > * { min-width: calc(15.5rem - 1px); }
   .m-sidebar[data-collapsed="true"] { width: 0; border: 0; padding: 0; visibility: hidden; }
 }
-.m-sidebar-menu { container: menu / size; }
-@container menu (height < 28rem) {
-  .m-sidebar-menu nav { padding-block: .25rem; }
+.m-sidebar-menu { container: menu / size; scrollbar-width: none; }
+.m-sidebar-menu::-webkit-scrollbar { display: none; }
+@container menu (height < 32rem) {
+  .m-sidebar-menu nav { display: flex; flex-direction: column; height: 100%; padding-block: 0; }
   .m-sidebar-menu nav > div { padding-block: .25rem; }
+  .m-sidebar-menu nav > a { flex: 1 1 0; min-height: 1.5rem; max-height: 2.5rem; padding-block: 0; margin-block: 0; }
 }
 @container menu (height < 25rem) {
   .m-sidebar-menu nav > div { display: none; }
-  .m-sidebar-menu nav > button { margin-block: 0; padding-block: .25rem; min-height: 2.25rem; }
 }
 .m-sidebar-legal > div { column-gap: .625rem; justify-content: space-between; }
 .m-settings {
@@ -472,50 +473,3 @@ html[data-motion="reduce"] :is(.match-deal, .blitz-lobby section > div > div) { 
 }
 
 .m-game[data-game="daily"] { background: color-mix(in srgb,var(--m-canvas) 96%,transparent); max-width: 42rem; }
-
-/* Keep the walkthrough and setup actions in view on shorter screens. */
-@media (max-height: 780px), (max-width: 639px) and (max-height: 820px) {
-  [data-onboarding] > [role="dialog"] {
-    padding-top: max(.5rem, var(--sat));
-    padding-bottom: 0;
-  }
-  [data-onboarding] .ob-video { margin-top: .5rem; }
-  .ob-video > button { padding: .5rem; gap: .5rem; }
-  .ob-video > button > span:first-child { width: 2.25rem; height: 2.25rem; }
-  .ob-video img { width: 5rem; }
-  [data-onboarding] .ob-step { padding-top: .75rem; }
-  .ob-step h1 { font-size: 1.5rem; }
-  .ob-step h1 + p { margin-top: .25rem; font-size: .875rem; line-height: 1.3; }
-  .ob-step ul { margin-top: .5rem; }
-  .ob-step .ob-courses { gap: .25rem; padding-bottom: .25rem; }
-  .ob-courses li > button { min-height: 2.75rem; }
-  .ob-step .ob-actions { padding-top: .375rem; padding-bottom: max(.375rem, var(--sab)); }
-  [data-onboarding="2"] li button { padding-block: .375rem; }
-}
-@media (max-height: 650px) {
-  [data-onboarding] > [role="dialog"] > div:first-child img { width: 1.75rem; }
-  .ob-video > button > span:nth-child(2) > span:first-child { font-size: .9375rem; }
-  .ob-video > button > span:nth-child(2) > span:last-child { font-size: .8125rem; line-height: 1.2; }
-  [data-onboarding] .ob-step { padding-top: .5rem; }
-  .ob-courses li > button, .ob-courses [role="group"] button { min-height: 2.375rem; }
-  .ob-step .ob-actions { padding-top: .25rem; }
-  .ob-step .ob-courses { margin-top: .25rem; }
-}
-@media (max-height: 520px) and (min-width: 640px) {
-  [data-onboarding] > [role="dialog"] {
-    display: grid;
-    grid-template-columns: 30% 1fr;
-    grid-template-rows: auto auto 1fr;
-    column-gap: 1rem;
-    max-width: 68rem;
-    padding-inline: 1rem;
-  }
-  [data-onboarding] .ob-step { grid-column: 2; grid-row: 1 / 4; }
-  .ob-video > button { flex-direction: column; text-align: center; }
-  .ob-video > button > span:last-child { margin: auto; }
-  .ob-step .ob-actions { margin: .25rem 0 0; padding-inline: 0; }
-  .ob-courses li { padding-inline: .25rem; }
-  .ob-courses li > button { gap: .25rem; }
-  .ob-courses li > button > span:first-child { display: none; }
-  .ob-courses [role="group"] button { min-width: 2.25rem; }
-}
