@@ -154,18 +154,6 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         <p role="status" className="basis-full text-xs text-[color:var(--m-muted)] empty:hidden">{saidSaved}</p>
       </section>
 
-      {outline.length > 1 && (
-        <details className={`group -mt-4 print:hidden ${onlyNarrow}`}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold text-[color:var(--m-heading)] [&::-webkit-details-marker]:hidden">
-            Jump to a section
-            <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[color:var(--m-muted)] transition-transform group-open:rotate-90">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </summary>
-          <div className="pb-1 pt-1">{outlineList}</div>
-        </details>
-      )}
-
       <div className={`space-y-8 ${mainCol}`}>
       <section id="tp-notes" aria-labelledby="tp-notes-h" className="scroll-mt-4">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
