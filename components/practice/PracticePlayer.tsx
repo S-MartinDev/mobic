@@ -14,7 +14,7 @@ import type { MarkResponse, Subject } from "@/types/mobic";
 const clean = (s: string) => s.replace(/\s*\((?:\d+)\)\s*/g, " ").replace(/\s+([.,;:])/g, "$1").replace(/\s+/g, " ").trim();
 
 /** Turns what the server or the network said into something a student can act on. */
-function markError(code: string | undefined, message: string | undefined): string {
+export function markError(code: string | undefined, message: string | undefined): string {
   if (code === "SUPPORT") return supportMessage;
   if (code === "RATE_LIMITED") return message || "The AI marker is busy. Wait a minute and try again, or mark yourself against the mark scheme.";
   if (code === "SERVER_ERROR" && /api[_ ]?key|missing/i.test(message ?? "")) return "The AI marker isn't available right now. Check against the mark scheme and mark yourself instead.";

@@ -21,7 +21,8 @@ import ChatHistory from "@/components/ChatHistory";
 import InstallApp, { OfflineNotice } from "@/components/InstallApp";
 import rehypeKatex from "rehype-katex";
 import "katex/contrib/mhchem";
-import { SUBJECT_LABEL, type ChatMessage, type Subject } from "@/types/mobic";
+import { SUBJECT_LABEL, type ChatMessage, type MarkResponse, type Subject } from "@/types/mobic";
+import { markError } from "@/components/practice/PracticePlayer";
 import type { ExamQuestion } from "@/types/exam";
 import { fixTex, katexOpts } from "@/lib/tex";
 import { recordEvidence } from "@/lib/evidence";
@@ -1815,6 +1816,9 @@ function ExamView({
   const [showMS, setShowMS] = useState<Record<string, boolean>>({});
   const [scores, setScores] = useState<Record<string, string>>({}); // per-question self-marks, by q.key
   const [saved, setSaved] = useState(false);
+  // what the student wrote for each question, and the AI's verdict on it (by q.key)
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [aiMarks, setAiMarks] = useState<Record<string, { busy?: boolean; error?: string; score?: number; feedback?: string; improve?: string }>>({});
   const paperUid = useRef(uid());
   const [tutor, setTutor] = useState<Record<string, Tutor>>({}); // cached by bank question id
 
@@ -2009,8 +2013,34 @@ function ExamView({
     setShowModel({});
     setShowMS({});
     setScores({});
+    setAnswers({});
+    setAiMarks({});
     setSaved(false);
     paperUid.current = uid();
+  };
+
+  const aiMark = async (q: NQ) => {
+    const answer = (answers[q.key] ?? "").trim();
+    if (!meta || !answer || aiMarks[q.key]?.busy) return;
+    if (needsSupport(answer)) { setAiMarks((m) => ({ ...m, [q.key]: { error: supportMessage } })); return; }
+    setAiMarks((m) => ({ ...m, [q.key]: { ...m[q.key], busy: true, error: undefined } }));
+    const question = [cleanText(q.stem), ...q.parts.map((p) => `${p.label} ${cleanText(p.text)}${p.marks ? ` [${p.marks} marks]` : ""}`)].filter(Boolean).join("\n").slice(0, 2500);
+    try {
+      const res = await fetch("/api/mark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: meta.subject, question, marks: q.marks, markScheme: q.ms.slice(0, 14), modelAnswer: q.model, answer }),
+      });
+      const r = (await res.json()) as MarkResponse;
+      if ("error" in r) {
+        setAiMarks((m) => ({ ...m, [q.key]: { error: markError(r.error.code, r.error.message) } }));
+        return;
+      }
+      setAiMarks((m) => ({ ...m, [q.key]: { score: r.score, feedback: r.feedback, improve: r.improve } }));
+      setMark(q.key, String(Math.min(r.score, q.marks)));
+    } catch {
+      setAiMarks((m) => ({ ...m, [q.key]: { error: "You seem to be offline. Check your connection and try again, or mark yourself against the mark scheme." } }));
+    }
   };
 
   const setMark = (key: string, v: string) => {
@@ -2245,7 +2275,33 @@ function ExamView({
                   </div>
 
                   <div className="mt-3 space-y-3 pl-6">
+                    <div className="print:hidden">
+                      <label htmlFor={`ans-${q.key}`} className="font-sans text-[13px] font-semibold text-neutral-600">Your answer</label>
+                      <textarea
+                        id={`ans-${q.key}`}
+                        value={answers[q.key] ?? ""}
+                        onChange={(e) => setAnswers((a) => ({ ...a, [q.key]: e.target.value.slice(0, 4000) }))}
+                        rows={q.marks >= 6 ? 8 : q.marks >= 3 ? 5 : 3}
+                        placeholder="Write your answer here, or on paper and use the mark scheme below"
+                        className="mt-1 w-full rounded-lg border-2 border-neutral-300 bg-white p-3 font-sans text-[15px] leading-relaxed text-neutral-950 outline-none focus:border-primary"
+                      />
+                      {aiMarks[q.key]?.error && <p role="alert" className="mt-1 font-sans text-[13px] text-red-700">{aiMarks[q.key]?.error}</p>}
+                      {aiMarks[q.key]?.score !== undefined && (
+                        <div className="mt-2 border-l-[3px] border-primary pl-3 font-sans text-[14px] leading-relaxed text-neutral-800">
+                          <p><strong>AI mark: {aiMarks[q.key]?.score} / {q.marks}.</strong> {aiMarks[q.key]?.feedback}</p>
+                          {aiMarks[q.key]?.improve && <p className="mt-1"><strong>To gain the next mark:</strong> {aiMarks[q.key]?.improve}</p>}
+                          <p className="mt-1 text-[12px] text-neutral-600">Your mark below has been set to this. Change it if you disagree after checking the mark scheme.</p>
+                        </div>
+                      )}
+                    </div>
                     <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
+                      <button
+                        className={explainBtn + " disabled:cursor-not-allowed disabled:opacity-40"}
+                        disabled={!(answers[q.key] ?? "").trim() || !!aiMarks[q.key]?.busy}
+                        onClick={() => aiMark(q)}
+                      >
+                        {aiMarks[q.key]?.busy ? "Marking..." : aiMarks[q.key]?.score !== undefined ? "Ask AI again" : "Mark my answer"}
+                      </button>
                       <button
                         className={sheetBtn}
                         aria-expanded={!!showModel[q.key]}

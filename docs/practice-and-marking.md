@@ -14,6 +14,9 @@ Marks one answer against the mark scheme in `content/questions`. Input limits: a
 
 Limits to know about: the rate limit is in memory, so on serverless hosting each instance counts separately. Put a shared store or the host's rate limiting in front before a public launch. Answers go to Google's Gemini; the page says so beside the button. AI marking has not been checked against real examiner marks, so calibrate it with a teacher before relying on it.
 
+## Papers
+Each question on a generated paper has a "Your answer" box and **Mark my answer**, which uses the same /api/mark route and limits as Practice. The AI's mark fills the question's Mark box (still editable after checking the mark scheme) and feeds the saved paper score and Progress as before. Answers are kept only while the paper is open. Wrote it on paper? Use the mark scheme and the Mark box as before.
+
 ## Notes
 - On wide screens the topic tree sits on the left and the topic's page beside it; on smaller screens the tree is the page and a topic opens on its own page.
 - Notes can carry credits in header comments on their first lines: `<!-- written: Name -->`, `<!-- reviewed: Name -->`, `<!-- updated: 2026-12-01 -->`.
