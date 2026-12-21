@@ -416,7 +416,7 @@ body:has([data-mobic]) { overflow: hidden; }
 
 /* Keep the game controls on a stable surface while the scenery moves behind them. */
 [data-theme="contrast"] .blitz-art { display: none; }
-.m-game[data-game="match"] {
+.m-game:is([data-game="match"], [data-game="daily"]) {
   position: relative;
   margin-block: max(1rem, var(--sat)) max(1rem, var(--sab));
   width: calc(100% - 1.5rem);
@@ -470,3 +470,5 @@ html[data-motion="reduce"] :is(.match-deal, .blitz-lobby section > div > div) { 
   .paper figure, .paper tr { break-inside: avoid; }
   .paper figure { max-width: 105mm; }
 }
+
+.m-game[data-game="daily"] { background: color-mix(in srgb,var(--m-canvas) 96%,transparent); max-width: 42rem; }

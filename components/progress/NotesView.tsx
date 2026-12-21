@@ -1,6 +1,8 @@
 "use client";
+import { updateQuery } from "@/lib/routes";
+import { useSearchParams } from "next/navigation";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { Subject } from "@/types/mobic";
 import type { ProgressActions } from "./ProgressView";
 import TopicPage from "./TopicPage";
@@ -16,7 +18,7 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
   const { strengths, units, notes, counts, refresh } = useProgress(subject, year);
   const { ref, wide } = useMinWidth(770);
   const article = useRef<HTMLDivElement>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const picked = useSearchParams().get("topic");
   const written = notes ? strengths.filter((s) => notes[s.topic.id]?.status !== "blank").length : 0;
   const current = picked && strengths.some((s) => s.topic.id === picked) ? picked : (strengths[0]?.topic.id ?? null);
   const currentUnit = strengths.find((s) => s.topic.id === current)?.unit;
@@ -32,7 +34,7 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
       heading="Topics with revision notes"
       onPick={(id) => {
         if (!wide) return onOpenTopic(id);
-        setPicked(id);
+        updateQuery({topic:id});
         requestAnimationFrame(() => article.current?.scrollIntoView({ block: "start" }));
       }}
     />
@@ -55,7 +57,8 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
           </div>
         </div>
       ) : (
-        tree
+        current && current === picked ?
+          <TopicPage subject={subject} year={year} topicId={current} from="notes" onBack={() => updateQuery({topic:null})} actions={actions} onChange={refresh} /> : tree
       )}
     </div>
   );

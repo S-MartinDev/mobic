@@ -2,8 +2,8 @@
  {
   "id": "daily",
   "title": "Daily Challenge",
-  "blurb": "Five questions, the same for everyone on your course today. Keep your streak going.",
-  "minutes": "2 min",
+  "blurb": "Five timed problems with worked explanations. A new set each day.",
+  "minutes": "4 min",
   "mode": "Once a day",
   "group": "Today",
   "kind": "content",

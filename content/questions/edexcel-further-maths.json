@@ -210,7 +210,7 @@
  {
   "id": "fm-15",
   "subject": "furthermaths",
-  "year": 12,
+  "year": 13,
   "topic": "Core 6.1 Vector and Cartesian equations of a line",
   "marks": 4,
   "question": "The points $A(1,2,3)$ and $B(3,0,-1)$ lie on a line $l$. (a) Find a vector equation of $l$. [2 marks] (b) Show that the point $C(5,-2,-5)$ lies on $l$. [2 marks]",
@@ -225,7 +225,7 @@
  {
   "id": "fm-16",
   "subject": "furthermaths",
-  "year": 12,
+  "year": 13,
   "topic": "Stats1 2 Poisson and binomial distributions",
   "marks": 4,
   "question": "The number of faults per hour in a machine follows a Poisson distribution with mean $3.5$. Find (a) the probability of exactly $2$ faults in one hour [2 marks] and (b) the probability of at least one fault in one hour. [2 marks]",
@@ -256,7 +256,7 @@
  {
   "id": "fm-18",
   "subject": "furthermaths",
-  "year": 12,
+  "year": 13,
   "topic": "Mech1 3 Elastic strings and springs and elastic energy",
   "marks": 5,
   "question": "A particle of mass $0.5\\ \\mathrm{kg}$ hangs in equilibrium from a light elastic string of natural length $0.8\\ \\mathrm{m}$ and modulus of elasticity $20\\ \\mathrm{N}$. Use $g=9.8\\ \\mathrm{m\\,s^{-2}}$. Find (a) the extension of the string [3 marks] and (b) the elastic potential energy stored. [2 marks]",
@@ -272,7 +272,7 @@
  {
   "id": "fm-19",
   "subject": "furthermaths",
-  "year": 12,
+  "year": 13,
   "topic": "Mech1 4 Elastic collisions in one dimension",
   "marks": 5,
   "question": "A particle $A$ of mass $2\\ \\mathrm{kg}$ moving at $5\\ \\mathrm{m\\,s^{-1}}$ collides directly with a particle $B$ of mass $3\\ \\mathrm{kg}$ at rest. The coefficient of restitution is $0.4$. Find the speeds of $A$ and $B$ after the collision. [5 marks]",
@@ -288,7 +288,7 @@
  {
   "id": "fm-20",
   "subject": "furthermaths",
-  "year": 12,
+  "year": 13,
   "topic": "Dec1 1 Algorithms and graph theory",
   "marks": 4,
   "question": "Items of sizes $7,5,4,4,3,2,2,1$ are to be packed into bins of capacity $10$. (a) Use the first-fit decreasing algorithm to pack the items. [3 marks] (b) Explain why your solution uses the minimum possible number of bins. [1 mark]",
@@ -303,7 +303,7 @@
  {
   "id": "fm-21",
   "subject": "furthermaths",
-  "year": 12,
+  "year": 13,
   "topic": "Dec1 1 Algorithms and graph theory",
   "marks": 2,
   "question": "State the condition for a connected graph to have an Eulerian cycle. [2 marks]",
@@ -373,7 +373,7 @@
  {
   "id": "fm-27",
   "subject": "furthermaths",
-  "year": 12,
+  "year": 13,
   "topic": "FP2 3 Further matrix algebra",
   "marks": 4,
   "question": "Find the eigenvalues of $\\begin{pmatrix}4 & 1\\\\ 2 & 3\\end{pmatrix}$. [4 marks]",
@@ -441,6 +441,23 @@
    "Expand the cube using the binomial theorem (1).",
    "Equate real parts: $\\cos 3\\theta = \\cos^3\\theta - 3\\cos\\theta\\sin^2\\theta$ (1).",
    "Use $\\sin^2\\theta = 1 - \\cos^2\\theta$ to reach $4\\cos^3\\theta - 3\\cos\\theta$ (1)."
+  ]
+ },
+ {
+  "id": "fm-33",
+  "subject": "furthermaths",
+  "year": 12,
+  "topic": "Core 4.4 The method of differences",
+  "marks": 6,
+  "question": "(a) Express $1/(r(r+2))$ in partial fractions. [2 marks] (b) Hence, using the method of differences, find the sum of these terms for $r=1$ to $n$. [3 marks] (c) Deduce the sum to infinity. [1 mark]",
+  "modelAnswer": "(a) $\\frac12(1/r-1/(r+2))$. (b) All but the first two positive and final two negative terms cancel. The sum is $\\frac12(1+\\frac12-\\frac1{n+1}-\\frac1{n+2})$. (c) Both final fractions tend to zero, leaving $3/4$.",
+  "markScheme": [
+   "M1: Forms two fractions with linear denominators.",
+   "A1: Coefficients one half and negative one half.",
+   "M1: Expands first and last terms.",
+   "M1: Demonstrates cancellation two places apart.",
+   "A1: Correct four surviving terms including the factor one half.",
+   "B1: Limit 3/4."
   ]
  }
 ]

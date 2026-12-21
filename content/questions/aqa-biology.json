@@ -768,7 +768,7 @@
   "id": "bio-t3-12",
   "subject": "biology",
   "year": 12,
-  "topic": "3.3.4 Mass transport",
+  "topic": "3.3.2 Gas exchange",
   "marks": 5,
   "question": "Explain how xerophytic plants reduce water loss by transpiration. [5 marks]",
   "modelAnswer": "Sunken stomata trap humid air, reducing the water potential gradient. Rolled leaves trap moist air around stomata. A thick waxy cuticle reduces evaporation. Reduced leaf surface area lowers the area available for water loss. Leaf hairs reduce air movement near stomata.",
@@ -850,7 +850,7 @@
  {
   "id": "bio-t3-17",
   "subject": "biology",
-  "year": 12,
+  "year": 13,
   "topic": "3.6.4 Homeostasis is the maintenance of a stable internal environment",
   "marks": 6,
   "question": "(a) Describe the process of ultrafiltration in the kidney. [3 marks]\n(b) Explain why plasma proteins remain in the blood. [2 marks]\n(c) Name the structure where ultrafiltration occurs. [1 mark]",
@@ -971,7 +971,7 @@
  {
   "id": "bio-t4-05",
   "subject": "biology",
-  "year": 12,
+  "year": 13,
   "topic": "3.7.1 Inheritance",
   "marks": 2,
   "question": "Define codominance and give one example of its genetic expression. [2 marks]",
@@ -1014,7 +1014,7 @@
  {
   "id": "bio-t4-08",
   "subject": "biology",
-  "year": 12,
+  "year": 13,
   "topic": "3.7.1 Inheritance",
   "marks": 4,
   "question": "A heterozygous individual with genotype Aa is crossed with another heterozygous individual. Calculate the probability of producing offspring with genotype aa. [4 marks]",
@@ -1089,9 +1089,9 @@
   "id": "bio-t4-13",
   "subject": "biology",
   "year": 12,
-  "topic": "3.4.5 Species and taxonomy",
+  "topic": "3.4.7 Investigating diversity between species",
   "marks": 5,
-  "question": "A student compares DNA sequences from two species. Species A has 240 differences across 1200 bases, while species B has 90 differences across the same number of bases. Calculate the percentage sequence difference for each species and identify which is more closely related to the reference species. [5 marks]",
+  "question": "A student compares DNA sequences from each of two species with a third reference species. Species A has 240 differences across 1200 bases, while species B has 90 differences across the same number of bases. Calculate the percentage sequence difference for each species and identify which is more closely related to the reference species. [5 marks]",
   "modelAnswer": "Species A: (240 / 1200) × 100 = 20%. Species B: (90 / 1200) × 100 = 7.5%. Species B has fewer sequence differences and is therefore more closely related to the reference species.",
   "markScheme": [
    "Correct percentage formula (1).",
@@ -1104,7 +1104,7 @@
  {
   "id": "bio-t4-14",
   "subject": "biology",
-  "year": 12,
+  "year": 13,
   "topic": "3.8.4 Gene technologies allow the study and alteration of gene function allowing a better understanding of organism function and the design of new industrial and medical processes",
   "marks": 6,
   "question": "(a) Describe how DNA is extracted from plant tissue. [3 marks]\n(b) Explain why detergent and salt are added. [2 marks]\n(c) State the purpose of adding cold ethanol. [1 mark]",
@@ -1121,7 +1121,7 @@
  {
   "id": "bio-t4-15",
   "subject": "biology",
-  "year": 12,
+  "year": 13,
   "topic": "3.8.4 Gene technologies allow the study and alteration of gene function allowing a better understanding of organism function and the design of new industrial and medical processes",
   "marks": 6,
   "question": "(a) Describe how gel electrophoresis separates DNA fragments. [3 marks]\n(b) Explain why shorter fragments move further through the gel. [2 marks]\n(c) State one application of this technique. [1 mark]",
@@ -1138,7 +1138,7 @@
  {
   "id": "bio-t4-16",
   "subject": "biology",
-  "year": 12,
+  "year": 13,
   "topic": "3.8.4 Gene technologies allow the study and alteration of gene function allowing a better understanding of organism function and the design of new industrial and medical processes",
   "marks": 6,
   "question": "(a) Describe the stages of polymerase chain reaction (PCR). [3 marks]\n(b) Explain the role of primers. [2 marks]\n(c) Name the enzyme used in PCR. [1 mark]",
@@ -1155,7 +1155,7 @@
  {
   "id": "bio-t4-17",
   "subject": "biology",
-  "year": 12,
+  "year": 13,
   "topic": "3.7.1 Inheritance",
   "marks": 6,
   "question": "(a) Describe how a student could use a chi-squared test to investigate whether observed genetic ratios differ significantly from an expected ratio. [3 marks]\n(b) Explain the meaning of a calculated value greater than the critical value at the chosen significance level. [2 marks]\n(c) State the null hypothesis. [1 mark]",
@@ -2148,12 +2148,14 @@
   "id": "bio-t8-01",
   "subject": "biology",
   "year": 13,
-  "topic": "3.8.2 Gene expression is controlled by a number of features",
-  "marks": 1,
-  "question": "Name the enzyme responsible for removing introns from pre-mRNA during RNA processing. [1 mark]",
-  "modelAnswer": "The spliceosome.",
+  "topic": "3.4.2 DNA and protein synthesis",
+  "marks": 3,
+  "question": "A single gene produces two polypeptides of different lengths in two cell types. Explain how this can occur after transcription. [3 marks]",
+  "modelAnswer": "Introns are removed from the pre-mRNA. Different combinations of exons are joined in each cell type, giving mature mRNAs with different numbers of coding triplets. Translation therefore produces different lengths of polypeptide.",
   "markScheme": [
-   "**Spliceosome**."
+   "Introns are removed. (1)",
+   "Different combinations of exons are spliced together. (1)",
+   "Links different coding sequences to translation of different length chains. (1)"
   ]
  },
  {
@@ -2449,6 +2451,23 @@
    "mRNA can be converted into cDNA using reverse transcriptase (1).",
    "**Quantitative PCR** can measure gene expression (1).",
    "Comparisons between cancerous and healthy tissue identify abnormal expression (1)."
+  ]
+ },
+ {
+  "id": "bio-applied-01",
+  "subject": "biology",
+  "year": 12,
+  "topic": "3.3.3 Digestion and absorption",
+  "marks": 6,
+  "question": "A student measures glucose absorption by isolated small intestine. At equal glucose concentrations, uptake is 8.2 arbitrary units with sodium ions and 1.6 without. (a) Calculate the percentage decrease when sodium ions are removed. [2 marks] (b) Explain the role of ATP in the absorption of glucose against its concentration gradient. [4 marks]",
+  "modelAnswer": "(a) (8.2 − 1.6) / 8.2 × 100 = 80.5%. (b) ATP hydrolysis powers the sodium–potassium pump in the membrane facing the blood. Sodium ions leave the epithelial cell, keeping its sodium concentration low. Sodium enters from the lumen down its gradient through a cotransporter, moving glucose into the cell against its gradient.",
+  "markScheme": [
+   "(a) Uses original uptake as denominator. (1)",
+   "(a) 80.5%, allow 80%. (1)",
+   "(b) ATP supplies energy for active transport. (1)",
+   "(b) Sodium pumped out towards blood. (1)",
+   "(b) Low intracellular sodium maintains gradient. (1)",
+   "(b) Sodium moves down its gradient with glucose through a cotransporter. (1)"
   ]
  }
 ]

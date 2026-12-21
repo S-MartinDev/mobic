@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   const { key, room, action, move, version } = await req.json().catch(() => null) ?? {};
   const player = identity(key);
   if (!player || (action !== "create" && !identity(room))) return gameReply({}, 400);
-  if (action !== "read" && (action === "create" ? createLimit : writeLimit)(clientIp(req))) return gameReply({}, 429);
+  if (action !== "read" && action !== "inspect" && (action === "create" ? createLimit : writeLimit)(clientIp(req))) return gameReply({}, 429);
   const now = Date.now();
   try {
     const db = await gameDB();
@@ -40,8 +40,9 @@ export async function POST(req: Request) {
       });
       return result.rowsAffected ? gameReply({ room, color: "b", state: next }) : gameReply({}, 409);
     }
+    if (action === "inspect" && !color && !row.black) return gameReply({ open:true });
     if (!color) return gameReply({}, 403);
-    if (action === "read" || action === "join") return gameReply({ room, color, state });
+    if (action === "read" || action === "inspect" || action === "join") return gameReply({ room, color, state });
     if (version !== state.version) return gameReply({}, 409);
     const next = playTurn(state, color, action, move);
     if (!next) return gameReply({}, 400);

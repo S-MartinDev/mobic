@@ -435,7 +435,7 @@
  {
   "id": "chem-3.1-23",
   "subject": "chemistry",
-  "year": 12,
+  "year": 13,
   "topic": "3.1.9 Rate equations",
   "marks": 3,
   "question": "A reaction between magnesium and hydrochloric acid is investigated using the initial-rate method. Explain why the initial rate is measured rather than the rate later in the reaction. [3 marks]",
@@ -453,7 +453,7 @@
  {
   "id": "chem-3.1-24",
   "subject": "chemistry",
-  "year": 12,
+  "year": 13,
   "topic": "3.1.9 Rate equations",
   "marks": 5,
   "question": "For the reaction $\\ce{A + B -> products}$, the following initial-rate data are obtained: Experiment $1$: $[A]=0.10$, $[B]=0.10$, rate $=2.0\\times10^{-3}$; Experiment $2$: $[A]=0.20$, $[B]=0.10$, rate $=8.0\\times10^{-3}$; Experiment $3$: $[A]=0.10$, $[B]=0.30$, rate $=6.0\\times10^{-3}$. Determine the order with respect to each reactant and the overall order. [5 marks]",
@@ -697,7 +697,7 @@
   "id": "chem-3.1-36",
   "subject": "chemistry",
   "year": 13,
-  "topic": "3.1.6 Chemical equilibria, Le Chatelier’s principle and Kc",
+  "topic": "3.1.10 Equilibrium constant Kp for homogeneous systems",
   "marks": 5,
   "question": "For the equilibrium $\\ce{N2(g) + 3H2(g) <=> 2NH3(g)}$, write the expression for $K_p$ in terms of equilibrium partial pressures and explain how pressure affects the equilibrium position. [5 marks]",
   "modelAnswer": "$K_p=\\frac{(p_{\\ce{NH3}})^2}{p_{\\ce{N2}}(p_{\\ce{H2}})^3}$. Increasing pressure by decreasing volume shifts the equilibrium to the right, towards the side with fewer gaseous molecules. There are four moles of gas on the left and two on the right. At constant temperature, $K_p$ remains unchanged.",
@@ -717,7 +717,7 @@
   "id": "chem-3.1-37",
   "subject": "chemistry",
   "year": 13,
-  "topic": "3.1.6 Chemical equilibria, Le Chatelier’s principle and Kc",
+  "topic": "3.1.10 Equilibrium constant Kp for homogeneous systems",
   "marks": 6,
   "question": "A gas mixture at equilibrium contains $1.0\\text{ mol}$ of nitrogen, $3.0\\text{ mol}$ of hydrogen and $2.0\\text{ mol}$ of ammonia in a vessel at a total pressure of $20.0\\text{ bar}$. Calculate the partial pressure of each gas and write the corresponding $K_p$ expression for the Haber equilibrium. [6 marks]",
   "modelAnswer": "Total moles $=1.0+3.0+2.0=6.0$. Partial pressure of nitrogen $=\\frac{1}{6}\\times20.0=3.33\\text{ bar}$. Partial pressure of hydrogen $=\\frac{3}{6}\\times20.0=10.0\\text{ bar}$. Partial pressure of ammonia $=\\frac{2}{6}\\times20.0=6.67\\text{ bar}$. $K_p=\\frac{(p_{\\ce{NH3}})^2}{p_{\\ce{N2}}(p_{\\ce{H2}})^3}$. Substitution gives $K_p=\\frac{6.67^2}{3.33\\times10.0^3}=0.0134\\text{ bar}^{-2}$.",
@@ -2400,7 +2400,7 @@
   "id": "chem-3.3-121",
   "subject": "chemistry",
   "year": 13,
-  "topic": "3.3.10 Aromatic chemistry",
+  "topic": "3.3.11 Amines",
   "marks": 6,
   "question": "Explain the difference in basicity between ammonia and phenylamine. Include a discussion of the availability of the nitrogen lone pair and its interaction with the benzene ring. [6 marks]",
   "modelAnswer": "Ammonia is a stronger base than phenylamine. In ammonia, the nitrogen lone pair is localised and readily available to accept a proton. In phenylamine, the nitrogen lone pair is partially delocalised into the benzene ring through interaction with its pi electron system. This reduces the availability of the lone pair for proton acceptance, so phenylamine is less basic.",
@@ -2821,6 +2821,26 @@
    "Correct assignment of the triplet and quartet using the $(n+1)$ rule.",
    "Correct assignment of the singlet to the carbonyl-adjacent methyl group.",
    "Four $^{13}\\text{C}$ signals indicate four distinct carbon environments, with the signal near $170\\,\\text{ppm}$ assigned to the ester carbonyl."
+  ],
+  "papers": [
+   "Paper 2",
+   "Paper 3"
+  ]
+ },
+ {
+  "id": "chem-applied-01",
+  "subject": "chemistry",
+  "year": 13,
+  "topic": "3.3.16 Chromatography",
+  "marks": 5,
+  "question": "A mixture gives two spots on a thin-layer chromatogram. Their centres are 24 mm and 42 mm from the baseline. The solvent front travels 60 mm. (a) Calculate both Rf values. [2 marks] (b) Explain the separation in terms of the stationary and mobile phases. [2 marks] (c) Explain why a matching Rf value alone cannot prove identity. [1 mark]",
+  "modelAnswer": "(a) 24/60 = 0.40 and 42/60 = 0.70. (b) The components have different relative affinities for the two phases. The more strongly adsorbed component spends less time moving in the solvent and travels less far. (c) Different compounds can have the same Rf in a particular solvent.",
+  "markScheme": [
+   "(a) 0.40. (1)",
+   "(a) 0.70. (1)",
+   "(b) Different relative attractions to the two phases. (1)",
+   "(b) Stronger adsorption reduces distance travelled. (1)",
+   "(c) Values may coincide under these conditions. (1)"
   ],
   "papers": [
    "Paper 2",

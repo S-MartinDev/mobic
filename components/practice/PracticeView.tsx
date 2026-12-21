@@ -1,4 +1,5 @@
 "use client";
+import { updateQuery } from "@/lib/routes";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { btn2, Loading, useContent } from "@/components/games/GameShell";
@@ -6,7 +7,7 @@ import TopicTree from "@/components/progress/TopicTree";
 import { useProgress } from "@/components/progress/useProgress";
 import { loadQuestions, type PaperQuestion } from "@/lib/content";
 import { attemptedIds, buildQuestionSet, deleteTest, LENGTH_LABEL, lengthOf, readSaved, readTests, writeTest, type Length, type Test } from "@/lib/practice";
-import { allTopics, getTopic } from "@/lib/topics";
+import { getTopic } from "@/lib/topics";
 import type { Subject } from "@/types/mobic";
 import PracticePlayer from "./PracticePlayer";
 
@@ -39,19 +40,39 @@ export default function PracticeView({
   const { units, counts } = useProgress(subject, year);
   const [tests, setTests] = useState<Test[]>([]);
   const [active, setActive] = useState<Test | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [lengths, setLengths] = useState<Length[]>([]);
-  const [count, setCount] = useState(8);
-  const [savedOnly, setSavedOnly] = useState(false);
+  const [query] = useState(() => new URLSearchParams(location.search));
+  const [picked, setPicked] = useState(() => (query.get("topics") || query.get("topic") || "").split(",").filter(id => getTopic(subject,id)));
+  const [lengths, setLengths] = useState<Length[]>(() => (Object.keys(LENGTH_LABEL) as Length[]).filter(l => query.get("lengths")?.split(",").includes(l)));
+  const [count, setCount] = useState(() => COUNTS.find(n => n === Number(query.get("count"))) ?? 8);
+  const [savedOnly, setSavedOnly] = useState(query.has("saved"));
   const [confirm, setConfirm] = useState<string | null>(null);
   const [say, setSay] = useState("");
 
   const refresh = useCallback(() => setTests(readTests(subject)), [subject]);
   useEffect(() => {
     refresh();
-    setActive(null);
-    setPicked([]);
-  }, [subject, refresh]);
+    if (!bank || !query.has("test")) return;
+    const existing = readTests(subject).find(t => t.id === query.get("test"));
+    if (existing) { setActive(existing); return; }
+    const ids = Array.from(new Set((query.get("questions") || "").split(","))).slice(0,15);
+    const qids = ids.filter(id => bank.some(q => q.id === id && q.year <= year));
+    if (!qids.length) { setSay("This test is unavailable. Choose topics to start a new one."); return; }
+    // A recipient starts their own attempt. Never copy another student's answers.
+    const id = crypto.randomUUID();
+    setActive({id,subject,name:"Shared practice",qids,attempts:{},createdAt:Date.now(),updatedAt:Date.now()});
+    updateQuery({test:id},true);
+  }, [subject,year,bank,query,refresh]);
+
+  useEffect(() => {
+    if (!active && location.pathname === "/practice") {
+      updateQuery({topics:picked.join(","),topic:null,lengths:lengths.join(","),count,saved:savedOnly ? 1 : null},true);
+    }
+  }, [picked,lengths,count,savedOnly,active]);
+
+  const openTest = (test: Test) => {
+    setActive(test);
+    updateQuery({subject,year,test:test.id,questions:test.qids.join(","),item:null,review:null});
+  };
 
   const saved = useMemo(() => readSaved(subject), [subject, active, tests]);
   const names = useMemo(() => picked.map((id) => getTopic(subject, id)?.name).filter((n): n is string => !!n), [picked, subject]);
@@ -73,24 +94,19 @@ export default function PracticeView({
       const t: Test = { id: crypto.randomUUID(), subject, name: label, qids: set.map((q) => q.id), attempts: {}, createdAt: Date.now(), updatedAt: Date.now() };
       writeTest(t);
       refresh();
-      setActive(t);
+      openTest(t);
       setSay("");
     },
     [bank, count, year, subject, refresh],
   );
 
-  // a topic page asked for practice: use the topic's own questions, or its unit's if there are only a few
+  // a topic page asked for practice: keep the requested scope even for small topics
   useEffect(() => {
     if (!launch || !bank) return;
     const ids = launch.topicIds;
     onLaunched();
     const topicNames = ids.map((id) => getTopic(subject, id)?.name).filter((n): n is string => !!n);
-    let use = topicNames;
-    if (bank.filter((q) => topicNames.includes(q.topic)).length < 3) {
-      const t = getTopic(subject, ids[0]);
-      if (t) use = allTopics(subject).filter((x) => x.unit === t.unit).map((x) => x.name);
-    }
-    start(use, { count: 6, label: topicNames.length === 1 ? topicNames[0] : undefined });
+    if (topicNames.length) start(topicNames, { count: 6, label: topicNames.length === 1 ? topicNames[0] : undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [launch, bank]);
 
@@ -110,6 +126,7 @@ export default function PracticeView({
           onExit={() => {
             refresh();
             setActive(null);
+            updateQuery({test:null,questions:null,item:null,review:null});
           }}
           onAsk={onAsk}
           onOpenTopic={onOpenTopic}
@@ -204,7 +221,7 @@ export default function PracticeView({
                     {fmtDate(t.updatedAt)} · {s.done} of {s.n} marked{s.done ? ` · ${s.got}/${s.max} marks` : ""}
                   </p>
                 </div>
-                <button onClick={() => setActive(t)} className={complete ? btn2 : "btn-chunk !px-4 !py-2 !text-sm"}>
+                <button onClick={() => openTest(t)} className={complete ? btn2 : "btn-chunk !px-4 !py-2 !text-sm"}>
                   {complete ? "Review marks" : "Resume test"}
                 </button>
                 {confirm === t.id ? (

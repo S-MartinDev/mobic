@@ -1,5 +1,7 @@
 "use client";
 
+import { currentRoute, navigate, shareOrigin, updateQuery } from "@/lib/routes";
+import { saveRound, readRound } from "@/lib/roundStorage";
 import { replay } from "@/lib/friendChess";
 import { useFriendGame } from "./games/useFriendGame";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1312,8 +1314,8 @@ function capturedPieces(game: Chess, baseline: Record<Color, PieceSymbol[]>): Re
 
 /** Friend challenge link: opens the app on the chess board with the host name, subject and position. */
 function buildFriendLink(playerName: string, subject: BlitzSubject, fen: string): string {
-  const params = new URLSearchParams({ view: "chess", mode: "friend", host: playerName, sub: subject, fen });
-  return `${window.location.origin}/?${params}`;
+  const params = new URLSearchParams({ mode: "friend", host: playerName, sub: subject, fen });
+  return `${shareOrigin()}/chess?${params}`;
 }
 
 /** Legacy hash links (#mobic-chess?...) are still understood. */
@@ -2735,7 +2737,7 @@ function FriendMatch({ invite, theme, back, revise, play }: {
       </>}
     </main>
   </>;
-  const link = location.origin + location.pathname + "?view=chess&mode=friend#room=" + session.room;
+  const link = shareOrigin() + "/chess/" + session.room;
   const interactive = !busy && !offline && !promotion && !outcome && state.joined && (!session.color || session.color === turn);
   const status = outcome ? outcome.title + " · " + outcome.detail : !state.joined ? "Waiting for your friend" :
     (session.color ? (turn === session.color ? "Your turn" : "Friend’s turn") : COLOR_NAMES[turn] + " to move") + (game.inCheck() ? " · Check!" : "");
@@ -2762,15 +2764,15 @@ function FriendMatch({ invite, theme, back, revise, play }: {
         {message}
       </section>
       <aside className="flex w-full max-w-sm flex-col gap-3 md:max-w-xs">
-        {!state.joined && (
+        {session.room && (
           <div className="rounded-xl bg-[color:var(--m-surface)] p-4">
-            <h2 className="font-semibold">Invite a friend to play Black</h2>
+            <h2 className="font-semibold">{state.joined ? "Match link" : "Invite a friend to play Black"}</h2>
             <input aria-label="Invitation link" readOnly value={link} onFocus={e => e.target.select()}
               className="my-3 min-h-11 w-full rounded-lg bg-[color:var(--m-canvas)] p-2 text-sm" />
             <button className="btn-chunk w-full" onClick={async () => {
               try { await navigator.clipboard.writeText(link); setCopied(true); }
               catch { document.querySelector<HTMLInputElement>('[aria-label="Invitation link"]')?.select(); }
-            }}>{copied ? "Link copied ✓" : "Copy invitation"}</button>
+            }}>{copied ? "Link copied ✓" : "Copy invite link"}</button>
           </div>
         )}
         {outcome && <button className="btn-chunk" disabled={busy || !!state.rematch && state.rematch === session.color} onClick={() => act("rematch")}>
@@ -2798,12 +2800,20 @@ function FriendMatch({ invite, theme, back, revise, play }: {
 export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: ChessRevisionGameProps) {
   const startWord = (initialSubject ? getSubject(initialSubject).game.word : "Biology") as BlitzSubject;
   const [screen, setScreen] = useState<Screen>("lobby");
-  const [friends, setFriends] = useState<string | null>(null);
-  const [mode, setMode] = useState<GameMode>("bot");
-  const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: startWord, b: startWord });
-  const [elo, setElo] = useState(1000);
-  const [boardTheme, setBoardTheme] = useState<BoardThemeName>("slate");
-  const [autoFlip, setAutoFlip] = useState(true);
+  const [params] = useState(() => new URLSearchParams(location.search));
+  const [friends, setFriends] = useState<string | null>(() => currentRoute().room ||
+    new URLSearchParams(location.hash.slice(1)).get("room") ||
+    (["online","local"].includes(params.get("mode") ?? "") ? "" : null));
+  const round = useRef(params.get("game"));
+  const word = (key: string) => SUBJECTS.find(s => s === params.get(key)) ?? startWord;
+  const [mode, setMode] = useState<GameMode>(params.get("mode") === "revision" ? "friend" : "bot");
+  const [subjects, setSubjects] = useState<Record<Color, BlitzSubject>>({ w: word("white"), b: word("black") });
+  const [elo, setElo] = useState(() => {
+    const n = Number(params.get("elo"));
+    return n >= ELO_MIN && n <= ELO_MAX && !(n % ELO_STEP) ? n : 1000;
+  });
+  const [boardTheme, setBoardTheme] = useState<BoardThemeName>(params.get("theme") === "green" ? "green" : "slate");
+  const [autoFlip, setAutoFlip] = useState(params.get("flip") !== "off");
   const [orientation, setOrientation] = useState<Color>("w");
 
   const [fen, setFen] = useState<string>(() => new Chess().fen());
@@ -2831,9 +2841,9 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   const [playerName, setPlayerName] = useState("");
   const [whiteName, setWhiteName] = useState("White");
   const [blackName, setBlackName] = useState("Black");
-  const [nameModal, setNameModal] = useState(false);
-  const [nameDraft, setNameDraft] = useState("");
-  const [modalSubject, setModalSubject] = useState<BlitzSubject>(startWord);
+  const [nameModal, setNameModal] = useState(params.get("mode") === "revision-setup");
+  const [nameDraft, setNameDraft] = useState(readStoredName);
+  const [modalSubject, setModalSubject] = useState<BlitzSubject>(word("white"));
   const [joinInvite, setJoinInvite] = useState<JoinInvite | null>(null);
 
   const gameRef = useRef<Chess>(new Chess());
@@ -2973,6 +2983,13 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   const startMatch = (challenge?: Challenge, setup?: MatchSetup) => {
     clearTimers();
     const nextMode: GameMode = setup?.mode ?? (challenge ? "friend" : mode);
+    if (!challenge) {
+      round.current = crypto.randomUUID();
+      updateQuery({ mode:nextMode === "friend" ? "revision" : "bot", game:round.current,
+        white:setup?.mode === "friend" ? modalSubject : subjects.w,
+        black:setup?.mode === "friend" ? modalSubject : subjects.b, elo, theme:boardTheme,
+        host:null, fen:null, sub:null });
+    }
     const game = challenge ? new Chess(challenge.fen) : new Chess();
     gameRef.current = game;
     baselineRef.current = { w: missingPieces(game, "b"), b: missingPieces(game, "w") };
@@ -3010,11 +3027,48 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
     if (over) finishMatch(over, 0);
   };
 
-  /* On mount: open a shared friend challenge (?mode=friend&host=...&sub=...&fen=...), or a legacy hash link. */
+  // Only local games use tab snapshots. Online rooms always read the server.
+  const snapshot = {startFen, history, stats, missed, lives, outcome, orientation, whiteName, blackName,
+    playerName, phase, pending, question, promotion, notice, selected, subjects, mode};
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const room = new URLSearchParams(window.location.hash.slice(1)).get("room");
-    if (room) { setFriends(room); return; }
+    if (friends !== null || !round.current || screen === "lobby" || phase === "resolving") return;
+    saveRound("revision." + round.current, snapshot);
+  }, [screen, phase, history, orientation, selected, friends, lives, outcome]);
+  useEffect(() => {
+    if (friends !== null || params.has("host") || params.has("fen")) return;
+    if (screen === "lobby" && !nameModal && !round.current && !location.hash) {
+      updateQuery({white:subjects.w, black:subjects.b, elo, theme:boardTheme,
+        mode:mode === "friend" ? "revision" : "bot",flip:autoFlip ? null : "off"},true);
+    }
+  }, [elo, subjects, boardTheme, autoFlip, mode, nameModal, screen, friends]);
+  useEffect(() => {
+    if (friends !== null) return;
+    if (round.current) {
+      const saved = readRound<typeof snapshot>("revision." + round.current);
+      if (saved) {
+        const game = new Chess(saved.startFen);
+        baselineRef.current = {w:missingPieces(game,"b"),b:missingPieces(game,"w")};
+        for (const san of saved.history) game.move(san);
+        gameRef.current = game;
+        setStartFen(saved.startFen); setHistory(saved.history); setFen(game.fen());
+        setCaptured(capturedPieces(game,baselineRef.current)); setLastMove(game.history({verbose:true}).at(-1) ?? null);
+        setStats(saved.stats); setMissed(saved.missed); setLives(saved.lives); setOutcome(saved.outcome);
+        setOrientation(saved.orientation); setWhiteName(saved.whiteName); setBlackName(saved.blackName);
+        setPlayerName(saved.playerName); setSubjects(saved.subjects); setMode(saved.mode);
+        setQuestion(saved.question); setPending(saved.pending); setPromotion(saved.promotion);
+        setSelected(saved.selected); setNotice(saved.notice); setPhase(saved.phase);
+        setScreen(saved.outcome ? "summary" : "arena");
+        if (saved.phase === "waiting") {
+          if (saved.mode === "bot") schedule(runBot,300);
+          else { if (autoFlip) setOrientation(game.turn()); setPhase("ready"); }
+        }
+      } else {
+        // Opening another player's practice setup starts a private game here.
+        setScreen("arena");
+        setNotice("White to move. Select a piece to see legal moves.");
+      }
+      return;
+    }
     if (params.get("mode") === "friend" || params.has("host")) {
       const host = (params.get("host") ?? "").trim().slice(0, MAX_NAME_LENGTH) || "Your friend";
       const sub = SUBJECTS.find((item) => item === params.get("sub")) ?? "Biology";
@@ -3053,6 +3107,9 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
   }, []);
 
   const goToLobby = () => {
+    round.current = null;
+    navigate("/chess?mode=bot&white=" + encodeURIComponent(subjects.w) + "&elo=" + elo);
+    setMode("bot");
     clearTimers();
     clearGate();
     setConfirming(null);
@@ -3269,6 +3326,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
       goToLobby();
     }
     if (next === "friend") {
+      navigate("/chess?mode=online&theme=" + boardTheme);
       setFriends("");
       return;
     }
@@ -3519,11 +3577,11 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
       <GameArt subject={boardSubject} />
       <FriendMatch invite={friends} theme={boardTheme} play={play}
         back={() => {
-          if (friends) window.history.replaceState(window.history.state, "", window.location.pathname + "?view=chess");
+
           setFriends(null);
           goToLobby();
         }}
-        revise={() => { setFriends(null); openFriendModal(); }} />
+        revise={() => { navigate("/chess?mode=revision-setup&white=" + encodeURIComponent(subjects.w)); setFriends(null); openFriendModal(); }} />
     </div>
   );
 
@@ -3943,7 +4001,7 @@ export default function ChessRevisionGame({ onClose, onAskAI, initialSubject }: 
                     type="button"
                     className="mc-btn"
                     aria-pressed={active}
-                    onClick={() => setModalSubject(item)}
+                    onClick={() => {setModalSubject(item); updateQuery({white:item},true);}}
                     style={{
                       ...buttonStyle,
                       display: "inline-flex",

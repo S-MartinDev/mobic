@@ -1,4 +1,5 @@
 "use client";
+import { readRound, saveRound } from "@/lib/roundStorage";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -43,7 +44,15 @@ export default function PaperTimer({
   }, [total]);
 
   useEffect(() => {
+    const clock = readRound<{total: number; end?: number; left?: number}>("timer." + resetKey);
     reset();
+    if (clock?.total !== total) return;
+    if (clock.end) {
+      endAt.current = clock.end;
+      setRemaining(Math.max(0,clock.end - Date.now()));
+      saveRound("timer." + resetKey, {total,end:endAt.current});
+    setRunning(true);
+    } else if (clock.left != null) setRemaining(clock.left);
   }, [resetKey, total, reset]);
 
   useEffect(() => {
@@ -79,6 +88,7 @@ export default function PaperTimer({
     setMessage(remaining === total ? `Timer started: ${words(total)}.` : "Timer resumed.");
   };
   const pause = () => {
+    saveRound("timer." + resetKey, {total,left:Math.max(0,endAt.current-Date.now())});
     setRemaining(Math.max(0, endAt.current - Date.now()));
     setRunning(false);
     setMessage("Timer paused.");
@@ -125,7 +135,7 @@ export default function PaperTimer({
               {remaining === total ? "Start timer" : "Resume"}
             </button>
           )}
-          <button type="button" onClick={reset} className={`${btn} border-[color:var(--m-field)] text-[color:var(--m-text)] hover:border-primary-light`}>
+          <button type="button" onClick={() => { reset(); saveRound("timer." + resetKey, {total}); }} className={`${btn} border-[color:var(--m-field)] text-[color:var(--m-text)] hover:border-primary-light`}>
             Reset
           </button>
         </div>

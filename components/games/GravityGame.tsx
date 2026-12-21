@@ -1,4 +1,6 @@
 "use client";
+import { updateQuery } from "@/lib/routes";
+import { useRound } from "./useRound";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import GameShell, { useBackLabel, btn2, Loading, Result, useContent, useReducedMotion } from "./GameShell";
@@ -24,7 +26,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
   const { data: terms, failed } = useContent(() => loadGlossary(subject), subject);
   const reduce = useReducedMotion();
   const settings = useAppearance();
-  const [pace, setPace] = useState<(typeof PACES)[number]["id"]>("normal");
+  const [pace, setPace] = useState<(typeof PACES)[number]["id"]>(() => PACES.find(p => p.id === new URLSearchParams(location.search).get("pace"))?.id ?? "normal");
   const [phase, setPhase] = useState<Phase>("start");
   const [paused, setPaused] = useState(false);
   const [, force] = useState(0);
@@ -133,6 +135,21 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
     setTimeout(() => input.current?.focus(), 50);
   };
 
+  useRound("gravity", subject, topicId, !!terms, () => ({phase, pace, lives, solved, missed, score, typed, isBest, paused, board:g.current}), data => {
+    if (!data) return reset();
+    setPhase(data.phase);
+    setPace(data.pace);
+    setLives(data.lives);
+    setSolved(data.solved);
+    setMissed(data.missed);
+    setScore(data.score);
+    setTyped(data.typed);
+    setIsBest(data.isBest);
+    setPaused(data.paused);
+    g.current = data.board;
+    scoreRef.current = data.score;
+  });
+
   const s = g.current;
   const t = s.clock / 1000;
   const best = getBest("gravity", subject);
@@ -155,7 +172,7 @@ export default function GravityGame({ subject, courseName, onClose, topicId }: G
                 <button
                   key={p.id}
                   aria-pressed={pace === p.id}
-                  onClick={() => setPace(p.id)}
+                  onClick={() => { setPace(p.id); updateQuery({pace:p.id},true); }}
                   className={`min-h-11 rounded-full px-4 text-sm font-medium ${pace === p.id ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}
                 >
                   {p.label}
