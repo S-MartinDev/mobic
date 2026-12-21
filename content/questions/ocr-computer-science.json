@@ -443,5 +443,270 @@
    "Reduces **redundancy / duplicated data** (1).",
    "Improves **integrity / consistency**, avoiding update anomalies (1)."
   ]
+ },
+ {
+  "id": "cs-33",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.1.2 Types of processor",
+  "marks": 3,
+  "question": "Explain **two** differences between a CISC processor and a RISC processor. [3 marks]",
+  "modelAnswer": "CISC has a large set of complex instructions, some of which carry out several operations, whereas RISC has a small set of simple instructions that each take about one clock cycle. As a result RISC programs need more instructions, while RISC hardware is simpler and easier to pipeline.",
+  "markScheme": [
+   "CISC has many/complex instructions; RISC has fewer/simpler instructions (1).",
+   "RISC instructions take (about) one clock cycle each, whereas CISC instructions can take several cycles (1).",
+   "Any one consequence: RISC programs are longer / RISC is easier to pipeline / RISC uses simpler, cooler hardware / CISC programs are shorter (1)."
+  ]
+ },
+ {
+  "id": "cs-34",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.1.2 Types of processor",
+  "marks": 4,
+  "question": "A games company uses a GPU rather than only a CPU to render a 3D game. Explain why a GPU suits this task. [4 marks]",
+  "modelAnswer": "A GPU contains very many simple cores. Rendering involves doing the same calculation on a huge number of pixels or vertices, which is SIMD (single instruction, multiple data) work. The cores can all process their data at the same time, so a frame is produced much faster than on a CPU with a few cores.",
+  "markScheme": [
+   "A GPU has a large number of (simple) cores (1).",
+   "Graphics processing applies the same operation/instruction to many pieces of data (pixels/vertices) (1).",
+   "This is SIMD / parallel processing, so the calculations run at the same time (1).",
+   "This is quicker than a CPU, which has few cores and is designed for varied sequential tasks (1)."
+  ]
+ },
+ {
+  "id": "cs-35",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.1.3 Input, output and storage",
+  "marks": 2,
+  "question": "A school buys tablets for use in science lessons. State **one** benefit and **one** drawback of storing students' work in cloud (virtual) storage rather than on the tablets. [2 marks]",
+  "modelAnswer": "Benefit: students can open their work from any device with a connection and it is backed up automatically. Drawback: the work cannot be accessed without an internet connection.",
+  "markScheme": [
+   "Benefit, e.g. accessible from any device/anywhere / automatic backup / unlimited capacity / easy sharing (1).",
+   "Drawback, e.g. needs an internet connection / security depends on the provider / ongoing cost / slower than local storage (1)."
+  ]
+ },
+ {
+  "id": "cs-36",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.1.3 Input, output and storage",
+  "marks": 3,
+  "question": "Compare **magnetic** and **flash** storage for use in a laptop. Which would you recommend and why? [3 marks]",
+  "modelAnswer": "Magnetic storage has a high capacity for a low cost but has moving parts, making it slower, noisier and more easily damaged when moved. Flash storage has no moving parts, so it is faster, silent, uses less power and is more robust, but costs more per gigabyte. For a portable laptop I would recommend flash, as it is robust, fast and light on battery.",
+  "markScheme": [
+   "Magnetic is cheaper per GB / higher capacity, but slower and has moving parts that can be damaged (1).",
+   "Flash has no moving parts so is faster, silent, more durable and uses less power, but costs more per GB (1).",
+   "A justified recommendation linked to the laptop (e.g. flash because portable, so must withstand movement and save battery) (1)."
+  ]
+ },
+ {
+  "id": "cs-37",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.2.3 Software development",
+  "marks": 4,
+  "question": "A company is developing a system for a hospital where the requirements are fixed and well understood, and the system must be fully documented. Name the development methodology you would recommend and justify your choice. [4 marks]",
+  "modelAnswer": "I would recommend the waterfall lifecycle. Each stage (analysis, design, implementation, testing, maintenance) is completed and documented before the next begins. Because the requirements are fixed and well understood, there is little need to go back, and the thorough documentation required is a natural output of each stage.",
+  "markScheme": [
+   "Waterfall (1).",
+   "Stages are completed in order / each stage finished before the next begins (1).",
+   "Requirements are fixed and understood so unlikely to change (1).",
+   "Waterfall produces thorough documentation at each stage (1)."
+  ]
+ },
+ {
+  "id": "cs-38",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.2.3 Software development",
+  "marks": 3,
+  "question": "Describe **two** features of an agile approach to software development. [3 marks]",
+  "modelAnswer": "Agile develops the software in short cycles, each producing a working version that is shown to the customer. Feedback from the customer is used to change the requirements as the project goes on, so the product can adapt to changing needs.",
+  "markScheme": [
+   "Development is split into short iterations/sprints (1).",
+   "Each iteration produces a working piece/version of the software (1).",
+   "Customer is involved throughout and feedback is used to change the requirements/plan (1)."
+  ]
+ },
+ {
+  "id": "cs-39",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.3.4 Web technologies",
+  "marks": 3,
+  "question": "Explain the difference between client-side and server-side processing, giving **one** example of a task suited to each. [3 marks]",
+  "modelAnswer": "Client-side processing runs in the user's browser, for example using JavaScript to check that a form field is not empty before it is sent. Server-side processing runs on the web server, for example looking up a user's details in a database when they log in.",
+  "markScheme": [
+   "Client-side runs on the user's computer/browser; server-side runs on the web server (1).",
+   "An example of client-side processing, e.g. form validation/interface changes (1).",
+   "An example of server-side processing, e.g. database access/logging in/payments (1)."
+  ]
+ },
+ {
+  "id": "cs-40",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.3.4 Web technologies",
+  "marks": 3,
+  "question": "Describe how a search engine uses a web crawler and an index to return results quickly. [3 marks]",
+  "modelAnswer": "A crawler follows links from page to page and records the content of each page. This information is stored in an index that links keywords to the pages that contain them. When a user searches, the engine looks the words up in the index instead of searching the whole web, so results are returned quickly.",
+  "markScheme": [
+   "A web crawler/spider follows links and reads pages (1).",
+   "The data (keywords linked to pages) is stored in an index (1).",
+   "A search looks up the index rather than the live web, so it is fast (1)."
+  ]
+ },
+ {
+  "id": "cs-41",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.5.2 Moral and ethical issues",
+  "marks": 4,
+  "question": "Discuss the moral, social and ethical issues of using computers to make decisions automatically, for example when deciding who is offered a loan. [4 marks]",
+  "modelAnswer": "Automated decisions are fast and consistent, so applications are processed cheaply, and they remove individual human prejudice. However, if the data used to train the system is biased, then it can discriminate against some groups without anyone noticing. It can be difficult to see how a decision was made, so people cannot easily challenge it, and it is not clear who is responsible when a wrong decision causes harm.",
+  "markScheme": [
+   "Benefit: fast/consistent/cheap/removes human prejudice (1).",
+   "Risk of bias or discrimination from the data or program (1).",
+   "Lack of transparency / difficult to challenge or appeal (1).",
+   "Responsibility/accountability is unclear when decisions are wrong (1)."
+  ]
+ },
+ {
+  "id": "cs-42",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.5.2 Moral and ethical issues",
+  "marks": 3,
+  "question": "Explain **one** environmental effect of the increasing use of computers, and one way it could be reduced. [3 marks]",
+  "modelAnswer": "Old devices that are thrown away become e-waste containing toxic materials, and they waste the rare resources used to make them. This can be reduced by recycling devices, or by repairing and reusing them so that they have a longer life.",
+  "markScheme": [
+   "Identifies an effect, e.g. e-waste / high energy use / resource use in manufacture (1).",
+   "Explains the harm, e.g. toxic substances / pollution / more carbon emissions (1).",
+   "A valid way of reducing the effect, e.g. recycling/reuse/efficient devices (1)."
+  ]
+ },
+ {
+  "id": "cs-43",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.1.2 Thinking ahead",
+  "marks": 3,
+  "question": "State what is meant by **caching** and give **one** benefit and **one** drawback. [3 marks]",
+  "modelAnswer": "Caching is storing data that is likely to be needed again in a faster-to-access place. A benefit is that data is retrieved faster, which speeds up the program. A drawback is that the cached data may be out of date.",
+  "markScheme": [
+   "Storing frequently/likely to be used data in a quicker-to-access location (1).",
+   "Benefit, e.g. faster access/less network traffic (1).",
+   "Drawback, e.g. may be out of date/uses extra memory (1)."
+  ]
+ },
+ {
+  "id": "cs-44",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.1.2 Thinking ahead",
+  "marks": 2,
+  "question": "A program uses a binary search on a list of names. Identify a **precondition** for this algorithm and explain why it is needed. [2 marks]",
+  "modelAnswer": "The list must be sorted into order. A binary search compares with the middle item and discards half the list each time, which only works if all the items on one side of the middle are known to be larger and the others smaller.",
+  "markScheme": [
+   "The list must be sorted (1).",
+   "Binary search discards half the list on each comparison, which relies on the order (1)."
+  ]
+ },
+ {
+  "id": "cs-45",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.1.4 Thinking logically",
+  "marks": 3,
+  "question": "A program asks for a password. If the password is correct the user is logged in, but after three wrong attempts the account is locked. Describe the **decisions** in this program and how each affects the flow of the program. [3 marks]",
+  "modelAnswer": "The first decision tests whether the password entered matches the stored password; if so, the program continues to log the user in, otherwise it moves to the second decision. The second decision tests whether the number of failed attempts has reached 3: if it has, the account is locked and the loop ends, otherwise the user is asked to try again.",
+  "markScheme": [
+   "Decision: is the password correct? Correct leads to login / incorrect leads to a further check (1).",
+   "Decision: has the number of attempts reached three? (1).",
+   "If so the account is locked, otherwise the program loops back to ask again (1)."
+  ]
+ },
+ {
+  "id": "cs-46",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.1.4 Thinking logically",
+  "marks": 2,
+  "question": "State the output of the following pseudocode when `x` is 7. [2 marks]\n\n`if x > 5 AND x MOD 2 = 0 then print(\"A\") elseif x > 5 then print(\"B\") else print(\"C\") endif`",
+  "modelAnswer": "The output is B. x > 5 is true, but 7 MOD 2 is 1, so the first condition is false; the second condition x > 5 is true.",
+  "markScheme": [
+   "The first condition is false because x MOD 2 is not 0 (1).",
+   "Output is B (1)."
+  ]
+ },
+ {
+  "id": "cs-47",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.1.5 Thinking concurrently",
+  "marks": 2,
+  "question": "A program processes a large number of image files. Explain **one** benefit and **one** problem of using concurrent processing. [2 marks]",
+  "modelAnswer": "A benefit is that several images can be processed at the same time on different cores, so the task finishes sooner. A problem is that the processes may need to share data or wait for each other, which makes the program harder to write and can lead to deadlock.",
+  "markScheme": [
+   "Benefit, e.g. faster completion / better use of the processor (1).",
+   "Problem, e.g. harder to design/debug / synchronisation needed / deadlock / race conditions (1)."
+  ]
+ },
+ {
+  "id": "cs-48",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.1.5 Thinking concurrently",
+  "marks": 3,
+  "question": "A computer game has to update the player's graphics, play background music and calculate the opponents' movements. Explain which of these tasks could be done concurrently and why. [3 marks]",
+  "modelAnswer": "All three could be done concurrently. The music does not depend on the results of the others, and the graphics and the opponent movement can be processed separately on different cores. The graphics need the new positions of the opponents, so these two parts must be synchronised.",
+  "markScheme": [
+   "Identifies tasks which can run at the same time (1).",
+   "Reason: the tasks are independent / do not need each other's results (1).",
+   "Identifies a dependency, e.g. the graphics depend on the opponents' positions so must wait/be synchronised (1)."
+  ]
+ },
+ {
+  "id": "cs-49",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.2.2 Computational methods",
+  "marks": 3,
+  "question": "Explain what is meant by **backtracking** and give an example of where it could be used. [3 marks]",
+  "modelAnswer": "Backtracking builds a solution step by step. If a step leads to a dead end, the algorithm returns to the previous choice and tries a different option. It can be used for solving a maze or a Sudoku puzzle.",
+  "markScheme": [
+   "A solution is built step by step / one choice at a time (1).",
+   "On reaching a dead end it goes back to an earlier choice and tries another (1).",
+   "A valid example, e.g. maze/Sudoku/traversing a tree (1)."
+  ]
+ },
+ {
+  "id": "cs-50",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.2.2 Computational methods",
+  "marks": 3,
+  "question": "Explain what is meant by a **heuristic** and why one might be used in a route-finding program. [3 marks]",
+  "modelAnswer": "A heuristic is a rule of thumb that gives a good, but not necessarily the best, answer quickly. In route finding, checking every possible route would take far too long, so a heuristic such as the straight-line distance to the destination can be used to choose which route to explore first, giving a good route quickly.",
+  "markScheme": [
+   "A rule of thumb/estimate that produces a good (not necessarily optimal) solution (1).",
+   "Used when finding the exact solution would take too long/too much processing (1).",
+   "Link to route finding, e.g. estimate of the distance to the destination to guide the search (1)."
+  ]
+ },
+ {
+  "id": "cs-51",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "2.2.2 Computational methods",
+  "marks": 3,
+  "question": "Describe what is meant by **divide and conquer** and name an algorithm that uses it. [3 marks]",
+  "modelAnswer": "Divide and conquer splits a problem into smaller sub-problems of the same kind, solves each of these, often by repeating the same method, and combines the answers. A binary search uses it, as it halves the list each time.",
+  "markScheme": [
+   "Problem is repeatedly broken into smaller sub-problems (1).",
+   "The sub-problems are solved and the results combined (1).",
+   "Names an algorithm, e.g. binary search/merge sort/quick sort (1)."
+  ]
  }
 ]

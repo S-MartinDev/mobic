@@ -3129,6 +3129,9 @@ export default function Page() {
         <NavItem active={view === "chat"} onClick={() => goView("chat")} icon={<ChatIcon size={19} />}>
           Chat
         </NavItem>
+        <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={19} />}>
+          Progress
+        </NavItem>
         <div className="px-3 pb-1 pt-5 text-[13px] font-medium text-[color:var(--m-faint)]">Study</div>
         <NavItem active={view === "notes" || (view === "topic" && topicFrom === "notes")} onClick={() => goView("notes")} icon={<NotesIcon size={19} />}>
           Notes
@@ -3147,9 +3150,6 @@ export default function Page() {
         </NavItem>
         <NavItem active={view === "practicals"} onClick={() => goView("practicals")} icon={<FlaskIcon size={19} />}>
           Required practicals
-        </NavItem>
-        <NavItem active={view === "progress" || (view === "topic" && topicFrom === "progress")} onClick={() => goView("progress")} icon={<ProgressIcon size={19} />}>
-          Progress
         </NavItem>
       </nav>
 

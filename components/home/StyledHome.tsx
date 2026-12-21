@@ -208,7 +208,7 @@ export default function StyledHome({
                     <span className="block text-xl font-semibold leading-none tabular-nums text-[color:var(--m-heading)]">{big}</span>
                     <span className="mt-1 block text-[11px] text-[color:var(--m-muted)]">{s?.target ? `target ${s.target}` : s?.grade ? "estimate" : "from papers"}</span></>}
                   </span>
-                  <span className="m-subject-next col-span-3 min-w-0 text-sm font-normal text-[color:var(--m-muted)] group-hover:text-[color:var(--m-accent-text)]">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
+                  <span className="m-subject-next col-span-2 col-start-2 min-w-0 text-sm font-normal text-[color:var(--m-muted)] group-hover:text-[color:var(--m-accent-text)]">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
                   <span aria-hidden className="m-subject-arrow hidden text-[color:var(--m-muted)] transition group-hover:translate-x-0.5">→</span>
                 </button>
               </li>

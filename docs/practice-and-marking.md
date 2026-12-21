@@ -23,7 +23,7 @@ Limits to know about: the rate limit is in memory, so on serverless hosting each
 Target grade (stored on the device) with a sentence on the gap to the estimate, filters (needs work, getting there, strong, worth a refresh, not started), one line of advice on every practised topic, and **Answer questions** / **Read the notes** straight from a row that needs work.
 
 ## Sidebar
-Home, Chat, then Revise (Notes, Flashcards), Practise (Practice, Papers, Games, Required practicals) and Diagnose (Progress). On phones the tab bar is Home, Chat, Practice, Progress, More.
+Home, Chat, Progress, then Revise (Notes, Flashcards) and Practise (Practice, Papers, Games, Required practicals). On phones the tab bar is Home, Chat, Practice, Progress, More. On tablet widths the menu shrinks to a rail of icons.
 
 ## Not done
 - Flashcards and Required practicals are still separate full-screen screens with their own styling and a subject list that ignores the student's courses (design critique item 5).

@@ -248,5 +248,105 @@
   "term": "Phishing",
   "definition": "Fake messages designed to trick people into revealing personal information.",
   "topic": "1-3-3-networks"
+ },
+ {
+  "term": "CISC",
+  "definition": "A processor design with many complex instructions, some of which carry out several operations in one go.",
+  "topic": "1-1-2-types-of-processor"
+ },
+ {
+  "term": "RISC",
+  "definition": "A processor design with a small set of simple instructions that each take about one clock cycle.",
+  "topic": "1-1-2-types-of-processor"
+ },
+ {
+  "term": "GPU",
+  "definition": "A processor with very many simple cores that carries out the same operation on lots of data at once.",
+  "topic": "1-1-2-types-of-processor"
+ },
+ {
+  "term": "SIMD",
+  "definition": "One instruction applied to several pieces of data at the same time.",
+  "topic": "1-1-2-types-of-processor"
+ },
+ {
+  "term": "Volatile",
+  "definition": "Describes memory that loses its contents when the power is switched off.",
+  "topic": "1-1-3-input-output-and-storage"
+ },
+ {
+  "term": "Virtual storage",
+  "definition": "Storage that appears to be local but is physically held elsewhere on a network, such as the cloud.",
+  "topic": "1-1-3-input-output-and-storage"
+ },
+ {
+  "term": "Waterfall",
+  "definition": "A development model in which each stage must be completed before the next begins.",
+  "topic": "1-2-3-software-development"
+ },
+ {
+  "term": "Agile",
+  "definition": "A development approach using short cycles that produce working software and respond quickly to customer feedback.",
+  "topic": "1-2-3-software-development"
+ },
+ {
+  "term": "Spiral model",
+  "definition": "A development model that repeats planning, risk analysis, building and evaluating in a series of loops.",
+  "topic": "1-2-3-software-development"
+ },
+ {
+  "term": "Web crawler",
+  "definition": "A program that follows links from page to page and records what it finds so that pages can be indexed.",
+  "topic": "1-3-4-web-technologies"
+ },
+ {
+  "term": "PageRank",
+  "definition": "An algorithm that ranks web pages by the number and importance of the pages that link to them.",
+  "topic": "1-3-4-web-technologies"
+ },
+ {
+  "term": "Client-side processing",
+  "definition": "Processing that is carried out in the user's browser, such as checking a form.",
+  "topic": "1-3-4-web-technologies"
+ },
+ {
+  "term": "Caching",
+  "definition": "Keeping data that is likely to be needed again in a faster place so it can be retrieved quickly.",
+  "topic": "2-1-2-thinking-ahead"
+ },
+ {
+  "term": "Precondition",
+  "definition": "A condition that must hold before an algorithm or subroutine can work correctly.",
+  "topic": "2-1-2-thinking-ahead"
+ },
+ {
+  "term": "Concurrent processing",
+  "definition": "Carrying out more than one task at the same time, or in overlapping time periods.",
+  "topic": "2-1-5-thinking-concurrently"
+ },
+ {
+  "term": "Backtracking",
+  "definition": "Returning to an earlier choice and trying another option after reaching a dead end.",
+  "topic": "2-2-2-computational-methods"
+ },
+ {
+  "term": "Heuristic",
+  "definition": "A rule of thumb that finds a good solution quickly, though not always the best one.",
+  "topic": "2-2-2-computational-methods"
+ },
+ {
+  "term": "Divide and conquer",
+  "definition": "Splitting a problem into smaller sub-problems, solving each and combining the results.",
+  "topic": "2-2-2-computational-methods"
+ },
+ {
+  "term": "Data mining",
+  "definition": "Searching large sets of data for patterns, trends and relationships.",
+  "topic": "2-2-2-computational-methods"
+ },
+ {
+  "term": "Deadlock",
+  "definition": "A situation in which tasks are stuck because each is waiting for something another one holds.",
+  "topic": "2-1-5-thinking-concurrently"
  }
 ]
