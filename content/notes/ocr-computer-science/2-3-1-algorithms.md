@@ -41,4 +41,4 @@ Algorithms also have **best, average and worst cases** (for example, a bubble so
 - **Dijkstra's algorithm:** finds the shortest path from a start node to all others in a weighted graph. Keep a table of the shortest known distance to each node. Repeatedly **choose the unvisited node with the smallest distance**, update the distances of its neighbours, and mark it visited. Cannot use negative weights.
 - **A\* algorithm:** like Dijkstra but chooses the node with the lowest **f = g + h**, where **g** is the cost so far and **h** is a **heuristic** estimate of the cost to the goal. It reaches the goal faster by heading towards it, and is used in games and route finding. The heuristic must never overestimate for the answer to be optimal.
 
-**Exam tip:** in a "perform the algorithm" question, show **every step** (each pass of a sort, each node processed in Dijkstra) so method marks can be given even if you slip.
+> **Exam tip:** in a "perform the algorithm" question, show **every step** (each pass of a sort, each node processed in Dijkstra) so method marks can be given even if you slip.

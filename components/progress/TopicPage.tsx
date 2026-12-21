@@ -35,7 +35,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
   if (!s) return null;
 
   const note = notes?.[topicId];
-  const steps = content ? stepsFor(s, content[topicId]) : [];
+  const steps = content ? stepsFor(s, content[topicId]).filter((st) => st.kind !== "notes") : [];
   const topicTerms = terms.filter((t) => t.topic === topicId);
   const rule = "border-[color:var(--m-border)]";
 
@@ -45,9 +45,35 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
     refresh();
   };
 
+  // Wide layout: the notes on the left and a column that stays in view on the right. Inside the Notes page (which already has the
+  // topic tree beside it) there is only room for that from 1700px; below that a one-line status strip sits above the notes instead.
+  const wideGrid = embedded ? "min-[1700px]:grid-cols-[minmax(0,1fr)_20rem] min-[1700px]:gap-x-10" : "xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12";
+  const span2 = embedded ? "min-[1700px]:col-span-2" : "xl:col-span-2";
+  const onlyNarrow = embedded ? "min-[1700px]:hidden" : "xl:hidden";
+  const onlyWide = embedded ? "max-[1699px]:hidden" : "max-xl:hidden";
+  const mainCol = embedded ? "min-[1700px]:col-start-1 min-[1700px]:row-start-2" : "xl:col-start-1 xl:row-start-2";
+  const sideCol = embedded
+    ? "min-[1700px]:col-start-2 min-[1700px]:row-start-2 min-[1700px]:sticky min-[1700px]:top-2 min-[1700px]:max-h-[calc((100dvh-1.5rem)/var(--zoom))] min-[1700px]:self-start min-[1700px]:overflow-y-auto min-[1700px]:pr-1"
+    : "xl:col-start-2 xl:row-start-2 xl:sticky xl:top-2 xl:max-h-[calc((100dvh-1.5rem)/var(--zoom))] xl:self-start xl:overflow-y-auto xl:pr-1";
+
+  const chips = (
+    <div role="group" aria-label="How do you feel about this topic?" className="flex flex-wrap gap-2">
+      {RATINGS.map((r) => (
+        <button
+          key={r.id}
+          onClick={() => rate(r.id)}
+          aria-pressed={s.rating === r.id}
+          className={`min-h-11 rounded-full px-4 text-sm font-medium ${s.rating === r.id ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}
+        >
+          {r.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <div className={embedded ? "grid gap-y-8" : "m-page grid gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12"}>
-      <div className={embedded ? "" : "xl:col-span-2"}>
+    <div className={`grid gap-y-6 ${embedded ? "" : "m-page"} ${wideGrid}`}>
+      <div className={span2}>
         {!embedded && <button onClick={onBack} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
           &larr; Back to {from === "notes" ? "Notes" : "Progress"}
         </button>}
@@ -55,78 +81,22 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         <p className="mt-1 text-sm text-[color:var(--m-muted)]">{topic.unit} · {topic.year === 12 ? "Year 12 and Year 13" : "Year 13"}</p>
       </div>
 
-      <div className={`space-y-8 print:hidden ${embedded ? "" : "xl:col-start-2 xl:row-start-2 xl:self-start"}`}>
-      <section aria-labelledby="tp-where" className="max-w-3xl rounded-3xl bg-[color:var(--m-surface)] px-5 py-5">
-        <h2 id="tp-where" className="text-sm font-semibold text-[color:var(--m-muted)]">
-          Where you are
-        </h2>
-        <p className="mt-1 text-xl">
+      <section aria-label="Your progress on this topic" className={`flex flex-wrap items-center gap-x-5 gap-y-2 border-y py-3 print:hidden ${rule} ${onlyNarrow}`}>
+        <p className="text-base">
           <StateText s={s} />
           {s.pct !== null && <span className="ml-2 tabular-nums text-[color:var(--m-muted)]">{s.pct}%</span>}
         </p>
-        <div className="mt-2 max-w-sm">
+        <div className="w-24">
           <StrengthBar s={s} />
         </div>
-        <p className="mt-2 text-[15px] text-[color:var(--m-text)]">{why(s)}</p>
-        {s.mismatch === "under" && <p className="mt-1 text-sm text-[color:var(--m-muted)]">You said this feels shaky, but your results are strong. Nice work.</p>}
-
-        <fieldset className="mt-4">
-          <legend className="text-sm font-semibold text-[color:var(--m-muted)]">How do you feel about this topic?</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {RATINGS.map((r) => (
-              <button
-                key={r.id}
-                onClick={() => rate(r.id)}
-                aria-pressed={s.rating === r.id}
-                className={`min-h-11 rounded-full px-4 text-sm font-medium ${s.rating === r.id ? "bg-primary text-white" : "bg-[color:var(--m-track)] text-[color:var(--m-heading)] hover:brightness-95"}`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-          <p role="status" className="mt-1 min-h-[1.25rem] text-xs text-[color:var(--m-muted)]">
-            {saidSaved}
-          </p>
-        </fieldset>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-sm font-semibold text-[color:var(--m-muted)]">How do you feel?</span>
+          {chips}
+        </div>
+        <p role="status" className="basis-full text-xs text-[color:var(--m-muted)] empty:hidden">{saidSaved}</p>
       </section>
 
-      <section aria-labelledby="tp-steps">
-        <h2 id="tp-steps" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
-          Next steps
-        </h2>
-        {!content ? (
-          <p role="status" className="text-[15px] text-[color:var(--m-muted)]">
-            Loading...
-          </p>
-        ) : (
-          <ol className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
-            {steps.map((st, i) => (
-              <li key={st.kind} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3.5">
-                <span className="w-5 shrink-0 text-sm font-semibold tabular-nums text-[color:var(--m-muted)]" aria-hidden>
-                  {i + 1}
-                </span>
-                <div className="min-w-0 flex-1 basis-56">
-                  <p className="font-semibold leading-snug text-[color:var(--m-heading)]">{st.label}</p>
-                  <p className="text-sm text-[color:var(--m-muted)]">{st.detail}</p>
-                </div>
-                {st.kind === "notes" ? (
-                  <a href="#tp-notes" className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
-                    Jump to notes
-                  </a>
-                ) : (
-                  <button onClick={() => actions.onStep(st.kind, topicId)} className="btn-chunk shrink-0 !px-4 !py-2 !text-sm" aria-label={`${st.label}: start`}>
-                    Start
-                  </button>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      </div>
-
-      <div className={`space-y-8 ${embedded ? "" : "xl:col-start-1 xl:row-start-2"}`}>
+      <div className={`space-y-8 ${mainCol}`}>
       <section id="tp-notes" aria-labelledby="tp-notes-h" className="scroll-mt-4">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="tp-notes-h" className="text-xl font-bold text-[color:var(--m-heading)]">
@@ -151,17 +121,17 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
             </button>
           </div>
         ) : (
-          <div className={`border-y py-5 text-[16px] ${rule}`}>
-            {(note.writtenBy || note.reviewedBy || note.updated) && (
-              <p className="mb-3 text-sm text-[color:var(--m-muted)]">
+          <div className={`border-y py-5 ${rule}`}>
+            {(note.writtenBy || note.reviewedBy || note.updated || note.status === "draft") && (
+              <p className="mb-4 text-sm text-[color:var(--m-muted)]">
                 {note.writtenBy && <>Written by <strong className="font-semibold text-[color:var(--m-text)]">{note.writtenBy}</strong>. </>}
                 {note.reviewedBy && <>Reviewed by <strong className="font-semibold text-[color:var(--m-text)]">{note.reviewedBy}</strong>. </>}
-                {note.updated && <>Updated {note.updated}.</>}
+                {note.updated && <>Updated {note.updated}. </>}
+                {note.status === "draft" && <>Not yet checked by a teacher.</>}
               </p>
             )}
-            {note.status === "draft" && <p className="mb-3 text-sm font-semibold text-[color:var(--m-muted)]">Draft: not yet checked by a teacher.</p>}
             <div ref={noteRef}>
-              <Md>{note.body}</Md>
+              <Md className="notes-md">{note.body}</Md>
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
               <button
@@ -214,6 +184,67 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         </section>
       )}
       </div>
+
+      <div className={`space-y-8 print:hidden ${sideCol}`}>
+      <section aria-labelledby="tp-where" className={`max-w-3xl rounded-3xl bg-[color:var(--m-surface)] px-5 py-5 ${onlyWide}`}>
+        <h2 id="tp-where" className="text-sm font-semibold text-[color:var(--m-muted)]">
+          Where you are
+        </h2>
+        <p className="mt-1 text-xl">
+          <StateText s={s} />
+          {s.pct !== null && <span className="ml-2 tabular-nums text-[color:var(--m-muted)]">{s.pct}%</span>}
+        </p>
+        <div className="mt-2 max-w-sm">
+          <StrengthBar s={s} />
+        </div>
+        <p className="mt-2 text-[15px] text-[color:var(--m-text)]">{why(s)}</p>
+        {s.mismatch === "under" && <p className="mt-1 text-sm text-[color:var(--m-muted)]">You said this feels shaky, but your results are strong. Nice work.</p>}
+
+        <fieldset className="mt-4">
+          <legend className="text-sm font-semibold text-[color:var(--m-muted)]">How do you feel about this topic?</legend>
+          <div className="mt-2">{chips}</div>
+          <p role="status" className="mt-1 min-h-[1.25rem] text-xs text-[color:var(--m-muted)]">
+            {saidSaved}
+          </p>
+        </fieldset>
+      </section>
+
+      <section aria-labelledby="tp-steps">
+        <h2 id="tp-steps" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+          Next steps
+        </h2>
+        {!content ? (
+          <p role="status" className="text-[15px] text-[color:var(--m-muted)]">
+            Loading...
+          </p>
+        ) : (
+          <ol className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
+            {steps.map((st, i) => (
+              <li key={st.kind} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3.5">
+                <span className="w-5 shrink-0 text-sm font-semibold tabular-nums text-[color:var(--m-muted)]" aria-hidden>
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="font-semibold leading-snug text-[color:var(--m-heading)]">{st.label}</p>
+                  <p className="text-sm text-[color:var(--m-muted)]">{st.detail}</p>
+                </div>
+                {st.kind === "notes" ? (
+                  <a href="#tp-notes" className="inline-flex min-h-11 items-center rounded-full bg-[color:var(--m-track)] px-4 text-sm font-semibold hover:brightness-95">
+                    Jump to notes
+                  </a>
+                ) : (
+                  <button onClick={() => actions.onStep(st.kind, topicId)} className="btn-chunk shrink-0 !px-4 !py-2 !text-sm" aria-label={`${st.label}: start`}>
+                    Start
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      </div>
+
     </div>
   );
 }

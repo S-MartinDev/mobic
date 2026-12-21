@@ -1,5 +1,6 @@
 "use client";
 
+import { unitLabel } from "@/lib/unitNames";
 import { useEffect, useState } from "react";
 import { clearEvidence } from "@/lib/evidence";
 import { advice, STATE_LABEL, targetGap, why, type State, type TopicStrength } from "@/lib/strengths";
@@ -45,7 +46,7 @@ function TopicRow({ s, actions, showUnit = false }: { s: TopicStrength; actions:
       <li>
         <button onClick={() => onOpen(s.topic.id)} className="w-full py-3 text-left font-medium leading-snug text-[color:var(--m-heading)] hover:bg-[color:var(--m-surface)]">
           {s.topic.name}
-          {showUnit && <span className="block text-xs font-normal text-[color:var(--m-muted)]">{s.unit}</span>}
+          {showUnit && <span title={s.unit} className="block text-xs font-normal text-[color:var(--m-muted)]">{unitLabel(s.unit)}</span>}
         </button>
       </li>
     );
@@ -54,7 +55,7 @@ function TopicRow({ s, actions, showUnit = false }: { s: TopicStrength; actions:
       <button onClick={() => onOpen(s.topic.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left hover:bg-[color:var(--m-surface)]">
         <span className="font-medium leading-snug text-[color:var(--m-heading)]">
           {s.topic.name}
-          {showUnit && <span className="block text-xs font-normal text-[color:var(--m-muted)]">{s.unit}</span>}
+          {showUnit && <span title={s.unit} className="block text-xs font-normal text-[color:var(--m-muted)]">{unitLabel(s.unit)}</span>}
         </span>
         <span className="text-sm">
           <StateText s={s} />
@@ -283,7 +284,7 @@ export default function ProgressView({
             {units.filter((u) => u.topics.some(keep)).map((u) => (
               <details key={u.unit} open={u.n > 0 && units.length <= 6} className={`group border-t ${rule}`}>
                 <summary className="flex min-h-12 cursor-pointer flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5">
-                  <span className="flex items-baseline gap-2 font-semibold leading-snug text-[color:var(--m-heading)]"><span aria-hidden className="inline-block text-xs text-[color:var(--m-muted)] transition-transform group-open:rotate-90">▶</span>{u.unit}</span>
+                  <span title={u.unit} className="flex items-baseline gap-2 font-semibold leading-snug text-[color:var(--m-heading)]"><span aria-hidden className="inline-block text-xs text-[color:var(--m-muted)] transition-transform group-open:rotate-90">▶</span>{unitLabel(u.unit)}</span>
                   <span className="text-sm text-[color:var(--m-muted)]">
                     <span className={u.state === "needs" ? "font-semibold text-[color:var(--m-bad)]" : u.state === "strong" ? "font-semibold text-[color:var(--m-good)]" : "font-semibold text-[color:var(--m-text)]"}>{STATE_LABEL[u.state]}</span>
                     {u.pct !== null ? ` ${u.pct}%` : ""} · {u.started} of {u.topics.length} topics started

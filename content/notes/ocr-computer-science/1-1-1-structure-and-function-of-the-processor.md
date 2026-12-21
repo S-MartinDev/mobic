@@ -41,4 +41,4 @@ While one instruction is executed, the next is decoded and the one after is fetc
 - **Harvard**: separate memories and buses for instructions and data, so both can be fetched at the same time. More complex and costly. Common in embedded systems.
 - Modern CPUs mix the two: for example, separate instruction and data caches with one main memory.
 
-**Exam tip:** say *what each register holds* and *what changes* at each step of the cycle. "It stores things" earns nothing.
+> **Exam tip:** say *what each register holds* and *what changes* at each step of the cycle. "It stores things" earns nothing.

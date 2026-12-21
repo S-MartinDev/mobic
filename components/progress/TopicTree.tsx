@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { TopicStrength, UnitStrength, State } from "@/lib/strengths";
 import { STATE_LABEL } from "@/lib/strengths";
+import { unitLabel } from "@/lib/unitNames";
 
 export interface TreeCounts {
   questions: number;
@@ -78,7 +79,7 @@ export default function TopicTree({
               <button onClick={() => setOpenMap((m) => ({ ...m, [u.unit]: !open }))} aria-expanded={open} className="flex min-h-12 flex-1 items-center gap-2.5 py-2 text-left">
                 <Ring s={u} size={26} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold leading-snug text-[color:var(--m-heading)]">{u.unit}</span>
+                  <span title={u.unit} className="block font-semibold leading-snug text-[color:var(--m-heading)]">{unitLabel(u.unit)}</span>
                   <span className="block text-xs text-[color:var(--m-muted)]">
                     {u.topics.length} {u.topics.length === 1 ? "topic" : "topics"}
                     {counts ? ` · ${total} ${countLabel === "notes" ? "notes written" : "questions"}` : ""}

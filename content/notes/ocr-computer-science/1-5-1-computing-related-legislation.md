@@ -27,4 +27,4 @@ Protects the creators of original work (software, music, text, images, video). I
 ## Regulation of Investigatory Powers Act 2000
 Allows certain public bodies (for example police and security services), with **proper authorisation**, to **intercept and monitor** communications such as email and phone calls, to require disclosure of **encryption keys** and to obtain communications data. Organisations can monitor their own network use for lawful purposes (for example to detect crime or enforce policy) if staff are told. It affects organisations that must keep communication records and help investigations, and it raises privacy questions.
 
-**Exam tip:** name the Act, state the **principle or offence**, and link it to the scenario (for example a hospital storing patient records).
+> **Exam tip:** name the Act, state the **principle or offence**, and link it to the scenario (for example a hospital storing patient records).

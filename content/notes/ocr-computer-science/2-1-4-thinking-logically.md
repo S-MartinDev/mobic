@@ -13,4 +13,4 @@ Work out the **conditions** that determine the outcome of each decision. These a
 ## How decisions affect flow
 There can be **many different routes** through a program. Each decision sends control down one path. The path taken changes the **outputs**, which loops run and how many times, and which subroutines are called. A **flowchart** (diamonds for decisions) or a **trace table** helps show the routes. In testing, you try inputs that cause **every route** to run (normal, boundary and erroneous data).
 
-**Exam tip:** when asked what a decision does, state the condition, the outcome if true, the outcome if false and the impact on the rest of the program.
+> **Exam tip:** when asked what a decision does, state the condition, the outcome if true, the outcome if false and the impact on the rest of the program.

@@ -27,4 +27,4 @@ They are poor at tasks that need complex decisions in sequence, which a CPU hand
 **Benefits:** faster on suitable tasks, and several programs can run at the same time smoothly.
 **Limits:** not every task can be split, the parts may depend on each other, the cores must be coordinated, and extra cores do not give a proportional speed-up. Programs need to be written to use them.
 
-**Exam tip:** a scenario question wants *a type chosen and justified* (for example, a phone uses RISC for battery life and low heat).
+> **Exam tip:** a scenario question wants *a type chosen and justified* (for example, a phone uses RISC for battery life and low heat).

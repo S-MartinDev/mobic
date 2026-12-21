@@ -20,4 +20,4 @@ Look for parts of a problem that are **independent**, with no need for the resul
 - Shared data can be corrupted without locks.
 - It does not help if the task is mostly sequential, and extra processors bring costs.
 
-**Exam tip:** in a scenario, say *which* parts can be run at once, *why* (they are independent), the benefit, and *one* problem that might arise.
+> **Exam tip:** in a scenario, say *which* parts can be run at once, *why* (they are independent), the benefit, and *one* problem that might arise.
