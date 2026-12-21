@@ -118,7 +118,7 @@ export default function OrderGame({ subject, courseName, onClose, onAskAI, topic
             <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
               Process {i + 1} of {rounds.length}. Use the arrows to move each step to where it belongs.
             </p>
-            <h2 className="mt-4 text-xl font-bold text-[color:var(--m-heading)]">{current.title}</h2>
+            <h2 className="mt-4 m-section-title">{current.title}</h2>
             <ol ref={listRef} className="mt-2 divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
               {rows.map((r, k) => {
                 const ok = checked && r.id === k;

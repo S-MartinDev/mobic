@@ -45,13 +45,13 @@ export default function GamesHub({
   return (
     <div className="m-page space-y-8">
       <header>
-        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Games</h1>
+        <h1 className="m-title">Games</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Revise by playing. Every game uses questions from {info.name}.</p>
       </header>
 
       {GAME_GROUPS.map((group, gi) => (
         <section key={group} aria-labelledby={`games-h-${gi}`}>
-          <h2 id={`games-h-${gi}`} className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+          <h2 id={`games-h-${gi}`} className="mb-1 m-section-title">
             {group}
           </h2>
           <ul className={`${group === GAME_GROUPS[0] ? "" : "border-t"} ${columns(GAMES.filter((g) => g.group === group).length)} ${rule}`}>
@@ -74,7 +74,7 @@ export default function GamesHub({
                     </p>
                   </div>
                   {playable ? (
-                    <button onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-full bg-[color:var(--m-track)] px-5 text-[15px] font-semibold text-[color:var(--m-heading)] transition hover:brightness-95"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
+                    <button onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-xl bg-[color:var(--m-track)] px-5 text-[15px] font-semibold text-[color:var(--m-heading)] transition-colors hover:bg-primary/10"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
                       {g.id === "daily" && getDaily(subject) ? "View" : "Play"}
                     </button>
                   ) : (

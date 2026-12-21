@@ -51,7 +51,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         {!embedded && <button onClick={onBack} className="-ml-2 min-h-11 px-2 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
           &larr; Back to {from === "notes" ? "Notes" : "Progress"}
         </button>}
-        <h1 className="mt-1 text-3xl font-bold leading-tight text-[color:var(--m-heading)]">{topic.name}</h1>
+        <h1 className="mt-1 m-title">{topic.name}</h1>
         <p className="mt-1 text-sm text-[color:var(--m-muted)]">{topic.unit} · {topic.year === 12 ? "Year 12 and Year 13" : "Year 13"}</p>
       </div>
 
@@ -91,7 +91,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
       </section>
 
       <section aria-labelledby="tp-steps">
-        <h2 id="tp-steps" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+        <h2 id="tp-steps" className="mb-1 m-section-title">
           Next steps
         </h2>
         {!content ? (
@@ -129,7 +129,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
       <div className={`space-y-8 ${embedded ? "" : "xl:col-start-1 xl:row-start-2"}`}>
       <section id="tp-notes" aria-labelledby="tp-notes-h" className="scroll-mt-4">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="tp-notes-h" className="text-xl font-bold text-[color:var(--m-heading)]">
+          <h2 id="tp-notes-h" className="m-section-title">
             Revision notes
           </h2>
           {note && note.status !== "blank" && (
@@ -200,7 +200,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
 
       {topicTerms.length > 0 && (
         <section aria-labelledby="tp-terms" className="print:hidden">
-          <h2 id="tp-terms" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+          <h2 id="tp-terms" className="mb-1 m-section-title">
             Key terms
           </h2>
           <dl className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>

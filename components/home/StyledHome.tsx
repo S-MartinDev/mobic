@@ -53,7 +53,7 @@ function Greeting({ greeting, name }: { greeting: string; name: string }) {
     if (!name || !box.current) return;
     if (level < 2 && (probe.current?.offsetWidth ?? 0) > box.current.clientWidth) setLevel(level + 1);
   }, [level, width, name, full]);
-  const cls = `${H1[level]} font-bold leading-tight text-[color:var(--m-heading)]`;
+  const cls = `${H1[level]} font-semibold leading-tight text-[color:var(--m-heading)]`;
   return (
     <div ref={box} className="relative min-w-0 flex-1 overflow-hidden">
       <h1 className={`${cls} min-w-0 md:overflow-hidden md:text-ellipsis md:whitespace-nowrap`} aria-label={full}>
@@ -69,7 +69,7 @@ export function Streak({ n, size = 28 }: { n: number; size?: number }) {
   const on = n > 0;
   return (
     <p className="flex shrink-0 items-center gap-1.5" aria-label={on ? `${n} day streak` : "No streak yet"} title={on ? `${n} day streak` : "Practise today to start a streak"}>
-      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className={on ? "m-flame" : ""} style={{ color: on ? "#F97316" : "var(--m-faint)" }}>
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden style={{ color: on ? "#F97316" : "var(--m-faint)" }}>
         <path fill="currentColor" d="M12.5 2.5c.4 3-1.2 4.5-2.7 6.2C8.4 10.3 7.5 11.8 7.5 13.8c0 2.7 2.1 5 4.8 5s4.9-2.1 4.9-5c0-2.2-1.1-3.6-2.1-4.9-.3 1-.9 1.6-1.7 1.9.6-2.6.1-5.7-.9-8.3z" />
         {on && <path fill="#FDE68A" d="M12.2 18.8c-1.6 0-2.8-1.2-2.8-2.8 0-1.4.9-2.2 1.7-3 .4 1 1 1.5 1.7 1.7 0-.6.2-1.2.5-1.7.8.8 1.7 1.7 1.7 3 0 1.6-1.2 2.8-2.8 2.8z" />}
       </svg>
@@ -153,7 +153,7 @@ export default function StyledHome({
           {focus && (
             <button
               onClick={() => lead && onPractise(lead.id)}
-              className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
+              className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
               style={{ background: tint(lead?.colour ?? "#6366F1", 26) }}
             >
               Practise this subject
@@ -164,10 +164,10 @@ export default function StyledHome({
 
       <section aria-labelledby="subj-h">
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h2 id="subj-h" className="text-xl font-bold text-[color:var(--m-heading)]">Your subjects</h2>
+          <h2 id="subj-h" className="m-section-title">Your subjects</h2>
           <button onClick={onManageCourses} className="min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">Add or change</button>
         </div>
-        <ul className="divide-y divide-[color:var(--m-border)] border-y border-[color:var(--m-border)]">
+        <ul className="divide-y divide-[color:var(--m-divider)]">
           {courses.map((c) => {
             const s = summaries.find((x) => x.subject === c.id);
             const coverage = Math.round((s?.coverage ?? 0) * 100);
@@ -178,7 +178,7 @@ export default function StyledHome({
                 <button onClick={go} className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl px-2 py-4 text-left hover:bg-[color:var(--m-surface)] sm:grid-cols-[auto_minmax(0,1fr)_7rem_minmax(0,1.2fr)_auto] sm:gap-x-6">
                   <Ring pct={coverage} colour={c.colour} size={56} stroke={7} />
                   <span className="min-w-0">
-                    <span className="block text-lg font-bold leading-tight text-[color:var(--m-heading)]">{c.name}</span>
+                    <span className="block text-lg font-semibold leading-tight text-[color:var(--m-heading)]">{c.name}</span>
                     <span className="block text-xs text-[color:var(--m-muted)]">{c.code} · {c.yearLabel}</span>
                   </span>
                   <span className="text-right sm:text-left">

@@ -128,7 +128,7 @@ export default function ProgressView({
     <div className="m-page grid gap-y-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-12">
       <div className="space-y-8 xl:col-span-2">
       <header>
-        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Progress</h1>
+        <h1 className="m-title">Progress</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]"><span className="sm:hidden">Where you are strong and what to work on next.</span><span className="max-sm:hidden">Where you are strong, where to work next, and what to do about it. It updates every time you practise.</span></p>
         {actions.onHistory && (
           <button onClick={actions.onHistory} className="mt-2 min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">
@@ -187,7 +187,7 @@ export default function ProgressView({
 
       {focus.length > 0 && total > 0 && (
         <section aria-labelledby="pg-next">
-          <h2 id="pg-next" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+          <h2 id="pg-next" className="mb-1 m-section-title">
             Do this next
           </h2>
           <ul className={`divide-y border-y ${rule} divide-[color:var(--m-border)]`}>
@@ -221,7 +221,7 @@ export default function ProgressView({
 
       <section aria-labelledby="pg-topics" className="xl:col-start-1 xl:row-start-2">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="pg-topics" className="text-xl font-bold text-[color:var(--m-heading)]">
+          <h2 id="pg-topics" className="m-section-title">
             All topics
           </h2>
           <div role="group" aria-label="Sort topics" className="flex gap-1 text-sm">

@@ -163,7 +163,7 @@ export default function PracticeView({
 
   const setup = (
     <section aria-labelledby="pr-setup" className="space-y-5 max-sm:hidden">
-      <h2 id="pr-setup" className="text-xl font-bold text-[color:var(--m-heading)]">
+      <h2 id="pr-setup" className="m-section-title">
         Build a test
       </h2>
       <p className="text-[15px] text-[color:var(--m-muted)]">
@@ -188,7 +188,7 @@ export default function PracticeView({
 
   const list = (
     <section aria-labelledby="pr-tests">
-      <h2 id="pr-tests" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
+      <h2 id="pr-tests" className="mb-1 m-section-title">
         Your tests
       </h2>
       {tests.length === 0 ? (
@@ -283,7 +283,7 @@ function PracticeShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="m-page space-y-6">
       <header>
-        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Practice</h1>
+        <h1 className="m-title">Practice</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Answer exam questions one at a time and get each one marked. Your results go straight into Progress.</p>
       </header>
       {children}

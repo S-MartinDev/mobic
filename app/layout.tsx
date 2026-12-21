@@ -91,10 +91,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F4F6FB" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B1226" },
-  ],
+  themeColor: "#0B1226",
   width: "device-width",
   initialScale: 1,
   // Not "cover": with it iOS Safari 26 draws its own fade and blur over the status-bar area. Without it the page sits between the bars and stays crisp.

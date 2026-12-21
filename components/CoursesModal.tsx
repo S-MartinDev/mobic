@@ -87,7 +87,7 @@ export default function CoursesModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="courses-title"
-        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] m-dialog-shadow"
       >
         <div className="shrink-0 border-b border-[color:var(--m-divider)] px-5 py-4">
           {firstRun && <p className="mb-1 text-xs font-semibold text-[color:var(--m-accent-text)]">Step 2 of 2</p>}
