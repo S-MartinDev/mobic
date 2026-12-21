@@ -75,7 +75,7 @@ function Video({ practical }: { practical: RequiredPractical }) {
   const frame: React.CSSProperties = { width: "100%", aspectRatio: "16 / 9", borderRadius: 14, border: `1px solid ${C.line}`, background: "#000", display: "block" };
 
   return (
-    <div>
+    <div className="mrp-video">
       {id ? (
         <iframe
           key={id}
@@ -132,7 +132,7 @@ function LabSheet({ practical, onClose }: { practical: RequiredPractical; onClos
   const area = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    area.current?.focus();
+    area.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -142,7 +142,7 @@ function LabSheet({ practical, onClose }: { practical: RequiredPractical; onClos
     const el = area.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.max(560, el.scrollHeight)}px`;
+    el.style.height = `${Math.max(140, el.scrollHeight)}px`;
   }, [notes]);
 
   const update = (value: string) => {
@@ -156,10 +156,10 @@ function LabSheet({ practical, onClose }: { practical: RequiredPractical; onClos
   };
 
   const css = `
-    .mrp-overlay{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:rgba(3,5,9,.82);padding:24px 12px;animation:mrp-fade .2s ease}
+    .mrp-overlay{position:fixed;inset:0;z-index:2147483000;overflow:auto;overscroll-behavior:contain;background:rgba(3,5,9,.82);padding:24px 12px;animation:mrp-fade .2s ease}
     .mrp-sheet{max-width:794px;margin:0 auto;background:#fff;color:#0E1630;border-radius:6px;padding:24px 24px 40px 72px;font-family:ui-sans-serif,system-ui,sans-serif;
       background-image:linear-gradient(90deg,transparent 55px,#EF4444 55px,#EF4444 56px,transparent 56px);animation:mrp-rise .25s ease}
-    .mrp-lines{width:100%;box-sizing:border-box;border:0;outline:0;resize:none;overflow:hidden;padding:0;margin:0;color:#0E1630;font:15px/28px ui-sans-serif,system-ui,sans-serif;
+    .mrp-lines{width:100%;box-sizing:border-box;border:0;outline:0;resize:none;overflow:hidden;padding:0;display:block;min-height:clamp(140px,100dvh - 18rem,560px);margin:0;color:#0E1630;font:15px/28px ui-sans-serif,system-ui,sans-serif;
       background:repeating-linear-gradient(#fff 0,#fff 27px,#CBD5E1 27px,#CBD5E1 28px)}
     .mrp-print-text{display:none;white-space:pre-wrap;overflow-wrap:anywhere}
     @keyframes mrp-fade{from{opacity:0}}
@@ -339,21 +339,21 @@ function AskAI({ practical }: { practical: RequiredPractical }) {
 
 function PracticalView({ practical }: { practical: RequiredPractical }) {
   const accent = ACCENT[practical.subject];
-  const [open, setOpen] = useState(false);
-  const close = React.useCallback(() => setOpen(false), []);
   const { variables: v } = practical;
 
   return (
-    <div style={{ maxWidth: 1000, margin: 0, padding: "24px 0 112px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
-      <header>
-        <div style={{ color: accent, fontSize: 12, fontWeight: 600, letterSpacing: "0.08em" }}>{practical.code} · {practical.specRef}</div>
-        <h1 style={{ margin: "6px 0 0", fontSize: 24, lineHeight: 1.3, fontWeight: 600 }}>{practical.title}</h1>
-      </header>
-      <Video practical={practical} />
-      <section style={card}>
-        <h2 style={{ ...heading, color: accent }}>Summary</h2>
-        <p style={{ margin: 0 }}><Rich text={practical.summary} /></p>
-      </section>
+    <div className="mrp-body">
+      <div className="mrp-intro">
+        <header>
+          <h1 className="m-title">{practical.title}</h1>
+          <p style={{ color: accent, fontSize: 13, marginTop: 6 }}>{practical.code} · {practical.specRef}</p>
+        </header>
+        <Video practical={practical} />
+        <section className="mrp-summary">
+          <h2 style={{ ...heading, color: accent }}>Summary</h2>
+          <p style={{ margin: 0 }}><Rich text={practical.summary} /></p>
+        </section>
+      </div>
       <section style={card} aria-labelledby="mrp-vars">
         <h2 id="mrp-vars" style={{ ...heading, color: accent }}>Variables</h2>
         <dl style={{ margin: 0 }}>
@@ -383,15 +383,6 @@ function PracticalView({ practical }: { practical: RequiredPractical }) {
       <Section title="Safety and sources of error" accent={accent} items={practical.safetyAndErrors} />
       <ExamCheck practical={practical} />
       <AskAI practical={practical} />
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mrp-fab" style={{ ...button, position: "fixed", right: 20, bottom: 20, zIndex: 30, display: "flex", alignItems: "center", gap: 10, background: C.panel, borderColor: accent, borderRadius: 14, padding: "10px 16px", boxShadow: "0 8px 24px rgba(0,0,0,.45)" }}
-      >
-        <NotebookIcon accent={accent} />
-        Lab Notebook
-      </button>
-      {open && <LabSheet practical={practical} onClose={close} />}
     </div>
   );
 }
@@ -407,25 +398,30 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
   const items = PRACTICALS_BANK.filter((p) => p.subject === subject);
   const practical = items.find((p) => p.number === number) ?? items[0];
 
-  // Phone: the practical list is a collapsible picker, closed again once one is chosen.
-  const [listOpen, setListOpen] = useState(false);
-  const first = useRef(true);
-  useEffect(() => {
-    root.current?.scrollTo({ top: 0 });
-    // choosing a practical brings it to the top of the screen (on a phone the page scrolls, not this box)
-    if (first.current) first.current = false;
-    else root.current?.scrollIntoView({ block: "start" });
-  }, [practical.id]);
+  const [open, setOpen] = useState(false);
+  const notebook = useRef<HTMLButtonElement>(null);
+  const close = React.useCallback(() => {
+    setOpen(false);
+    notebook.current?.focus({ preventScroll: true });
+  }, []);
+
+  useLayoutEffect(() => {
+    const scroller = embedded ? root.current?.closest(".m-scroll") : root.current;
+    scroller?.scrollTo({ top: 0 });
+  }, [embedded, practical.id]);
 
   if (unsupported)
     return (
-      <p role="status" style={{ color: C.mute, fontSize: 15, lineHeight: 1.6, maxWidth: 560 }}>
-        There are no required practicals to show for {course}. They are available for Biology and Chemistry. Pick one of those courses at the top to see them.
-      </p>
+      <>
+        <h1 className="m-title mb-3">Required practicals</h1>
+        <p role="status" style={{ color: C.mute, fontSize: 15, lineHeight: 1.6, maxWidth: 560 }}>
+          There are no required practicals to show for {course}. They are available for Biology and Chemistry. Pick one of those courses at the top to see them.
+        </p>
+      </>
     );
 
   return (
-    <div ref={root} className="mrp-root" style={{ height: embedded ? "auto" : "100%", overflowY: embedded ? "visible" : "auto", background: embedded ? "transparent" : C.bg, color: C.text, fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif", fontSize: 14, lineHeight: 1.65 }}>
+    <div ref={root} className="mrp-root" style={{ height: embedded ? "auto" : "100%", overflowY: embedded ? "visible" : "auto", background: embedded ? "transparent" : C.bg, color: C.text, fontFamily: "inherit", fontSize: 14, lineHeight: 1.65 }}>
       <style>{`
         .mrp-root *{box-sizing:border-box}
         .mrp-root button:focus-visible,.mrp-root a:focus-visible,.mrp-root textarea:focus-visible{outline:2px solid ${ACCENT[subject]};outline-offset:2px}
@@ -435,15 +431,45 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
         .mrp-root li{min-width:0}
         /* an equation that cannot break scrolls inside its own list item, never the whole page */
         .mrp-root li:has(.katex), .mrp-root p:has(.katex){overflow-x:auto;overflow-y:hidden}
-        @media (max-width: 767px){ .mrp-fab{ bottom: 72px !important } .mrp-nav{ position: static !important } }
-        .mrp-pick-phone{ display: none }
-        @media (max-width: 639px){ .mrp-pick-grid{ display: none !important } .mrp-pick-phone{ display: block } }
-        @media (max-width: 640px){ .mrp-var{ grid-template-columns: minmax(0, 1fr) !important } }
+        .mrp-root{container:practical / inline-size;max-width:72rem;margin-inline:auto;overflow-wrap:anywhere}
+        .mrp-body,.mrp-intro{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+        .mrp-intro{align-items:start}
+        .mrp-intro h1{font-size:clamp(1.125rem,2.4cqw,1.5rem)}
+        .mrp-video{width:100%;max-width:max(min(100%, 16rem),calc((100cqh - 7rem) * 16 / 9));margin-inline:auto}
+        .mrp-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+        .mrp-choose,.mrp-book{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:6px 12px;border-radius:10px;font-weight:500}
+        .mrp-choose{position:relative;max-width:100%;background:var(--m-surface);border:1px solid var(--m-border-strong)}
+        .mrp-choose:focus-within{outline:2px solid var(--m-focus-field,#385B9E)}
+        .mrp-choose select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+        .mrp-book:hover,.mrp-choose:hover{background:var(--m-track)}
+        .mrp-book svg{width:22px;height:22px}
+        @container practical (min-width:44rem){
+          .mrp-intro{grid-template-columns:minmax(0,1.7fr) minmax(16rem,1fr);column-gap:clamp(1rem,3cqw,2rem)}
+          .mrp-intro header{grid-column:1/-1}
+        }
+        @container workspace (max-height: 32rem){
+          .mrp-nav{margin-bottom:8px}
+          .mrp-intro .mrp-video{grid-row:1;grid-column:1/-1;max-width:max(13rem,calc((100cqh - 5rem) * 16 / 9))}
+        }
+        /* Landscape with large text: put the controls beside the video. */
+        .mrp-short{display:none}
+        @container workspace (height < 13rem) and (width >= 23rem) {
+          .mrp-root{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:.75rem}
+          .mrp-body,.mrp-intro{display:contents}
+          .mrp-body>section,.mrp-intro>header,.mrp-summary{grid-column:1/-1}
+          .mrp-nav{grid-column:1;grid-row:1;flex-direction:column;justify-content:flex-start;margin:0}
+          .mrp-choose{padding-inline:6px}
+          .mrp-long,.mrp-book span{display:none}
+          .mrp-short{display:inline}
+          .mrp-intro .mrp-video{grid-column:2;max-width:calc((100cqh - 1.25rem) * 16 / 9)}
+        }
+        @container practical (max-width:40rem){.mrp-var{grid-template-columns:minmax(0,1fr)!important}}
+        @container practical (max-width:26rem){.mrp-book span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
       `}</style>
-      <nav className="mrp-nav" style={{ position: "sticky", top: embedded ? -32 : 0, zIndex: 20, background: embedded ? "var(--m-canvas)" : C.bg, borderBottom: "none", padding: "8px 0 4px" }}>
+      {!followsHeader && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           {embedded ? <span /> : <button type="button" style={button} onClick={() => onClose?.()}>← Back to Chat</button>}
-          <div style={{ display: followsHeader ? "none" : "flex", gap: 6 }}>
+          <div style={{ display: "flex", gap: 6 }}>
             {(["Biology", "Chemistry"] as Subject[]).map((s) => (
               <button key={s} type="button" aria-pressed={s === subject} onClick={() => { setSubject(s); setNumber(1); }} style={{ ...button, borderColor: s === subject ? ACCENT[s] : C.line, color: s === subject ? ACCENT[s] : C.mute }}>
                 {s} (12)
@@ -451,51 +477,23 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
             ))}
           </div>
         </div>
-        <div className="mrp-pick-phone" style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            aria-expanded={listOpen}
-            aria-controls="mrp-list"
-            onClick={() => setListOpen((v) => !v)}
-            style={{ ...button, width: "100%", minWidth: 0, display: "flex", alignItems: "center", gap: 10, textAlign: "left", borderRadius: 20, padding: "8px 16px", background: "rgb(var(--m-primary-rgb))", color: "#FFFFFF", borderColor: "transparent" }}
-          >
-            <span style={{ minWidth: 0, flex: 1 }}>
-              <span style={{ display: "block", fontSize: 11, fontWeight: 700 }}>RP{practical.number} · {practical.code} · tap to change</span>
-              <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{practical.title}</span>
-            </span>
-            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, transform: listOpen ? "rotate(180deg)" : "none" }}>
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-          {listOpen && (
-            <ul id="mrp-list" style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "grid", gap: 6 }}>
-              {items.map((p) => {
-                const active = p.id === practical.id;
-                return (
-                  <li key={p.id}>
-                    <button type="button" aria-current={active ? "page" : undefined} onClick={() => { setNumber(p.number); setListOpen(false); }} style={{ ...button, width: "100%", minWidth: 0, textAlign: "left", borderRadius: 16, padding: "8px 14px", background: active ? "var(--m-box)" : "var(--m-track)", color: "var(--m-heading)", borderColor: active ? "rgb(var(--m-primary-rgb))" : "transparent" }}>
-                      <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: ACCENT[subject] }}>RP{p.number} · {p.code}</span>
-                      <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.title}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-        <div className="mrp-pick-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(190px, 100%), 1fr))", gap: 8, marginTop: 12 }}>
-          {items.map((p) => {
-            const active = p.id === practical.id;
-            return (
-              <button key={p.id} type="button" title={p.title} aria-current={active ? "page" : undefined} onClick={() => setNumber(p.number)} style={{ ...button, minWidth: 0, textAlign: "left", borderRadius: 20, padding: "8px 16px", background: active ? "rgb(var(--m-primary-rgb))" : "var(--m-track)", color: active ? "#FFFFFF" : "var(--m-heading)" }}>
-                <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: active ? "#FFFFFF" : ACCENT[subject] }}>RP{p.number} · {p.code}</span>
-                <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.title}</span>
-              </button>
-            );
-          })}
-        </div>
+      )}
+      <nav className="mrp-nav" aria-label="Required practicals">
+        <label className="mrp-choose">
+          <span className="mrp-long" aria-hidden>Required practical {practical.number} of {items.length}</span>
+          <span className="mrp-short" aria-hidden>RP {practical.number}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+          <select aria-label="Choose a required practical" value={practical.number} onChange={(event) => setNumber(Number(event.target.value))}>
+            {items.map((p) => <option key={p.id} value={p.number}>RP{p.number} · {p.title}</option>)}
+          </select>
+        </label>
+        <button type="button" ref={notebook} onClick={() => setOpen(true)} className="mrp-book" aria-label="Lab Notebook" title="Lab Notebook">
+          <NotebookIcon accent={ACCENT[subject]} />
+          <span>Lab Notebook</span>
+        </button>
       </nav>
       <PracticalView key={practical.id} practical={practical} />
+      {open && <LabSheet practical={practical} onClose={close} />}
     </div>
   );
 }

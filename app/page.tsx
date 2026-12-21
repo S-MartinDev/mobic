@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -655,6 +656,42 @@ function Dashboard({
 }
 
 /* ---------- Shared UI ---------- */
+
+/** The composer, keyboard and chat history can all change the space left for
+ * prompts without a window resize. Fit whole prompts, including wrapped text. */
+function ChatWelcome({ name, prompts, children }: { name: string; prompts: string[]; children: ReactNode }) {
+  const area = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const slot = area.current!;
+    const content = slot.firstElementChild as HTMLElement;
+    const suggestions = content.querySelector("section")!;
+    const fit = () => {
+      const rows = Array.from(suggestions.querySelectorAll("li"));
+      suggestions.hidden = false;
+      for (const row of rows) row.hidden = false;
+      // Read the layout once per resize, even with large fonts or long questions.
+      const top = content.getBoundingClientRect().top;
+      const available = slot.getBoundingClientRect().height;
+      const visible = rows.filter(row => row.getBoundingClientRect().bottom - top <= available - 1);
+      for (const row of rows) row.hidden = !visible.includes(row);
+      suggestions.hidden = !visible.length;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(slot);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [name, prompts]);
+
+  return (
+    <div ref={area} className="m-welcome mx-auto flex h-full w-full max-w-2xl flex-col">
+      <div className="my-auto flex shrink-0 flex-col">
+        <h1 className="m-title text-center">What are we studying today{name ? `, ${name}` : ""}?</h1>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /** "Thinking..." that says more if the wait is long, so a slow reply doesn't look like a frozen one. */
 function Waiting() {
@@ -2496,7 +2533,6 @@ export default function Page() {
     setGreeting(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
     setStudentName(localStorage.getItem("mobic_student_name") ?? "");
   }, [showWelcome]);
-  const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<string | null>(null);
   const draftRef = useRef(0); // bumps when the draft is cleared, so late photos are dropped
@@ -2665,7 +2701,8 @@ export default function Page() {
     }
     if (last.role === "user") {
       // just sent: bring the question and loading dots into view
-      endRef.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "end" });
+      const scroller = scrollRef.current;
+      scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reduceMotion ? "instant" : "smooth" });
     } else {
       // reply arrived (or chat opened): stop at the START of the answer
       document.getElementById(`msg-${last.id}`)?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
@@ -3079,7 +3116,7 @@ export default function Page() {
       </div>
 
       {/* Chat history lives on the Chat screen, so this is just the links. On a very short window they scroll here, under the logo and above Settings. */}
-      <div tabIndex={0} role="region" aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div tabIndex={0} role="region" aria-label="Menu" className="m-sidebar-menu min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <nav aria-label="Main" className="space-y-0.5 px-2 pb-4 pt-2">
         <NavItem active={view === "home"} onClick={() => goView("home")} icon={<HomeIcon size={19} />}>
           Home
@@ -3142,7 +3179,7 @@ export default function Page() {
 
       <main id="main" tabIndex={-1} inert={covered || nav} className="flex min-w-0 flex-1 flex-col outline-none" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
         <header className="shrink-0 px-4 md:px-6 print:hidden">
-          <div className="flex h-14 items-center gap-2 sm:gap-3">
+          <div className="m-toolbar flex h-14 items-center gap-2 sm:gap-3">
             <button
               type="button"
               aria-controls="main-sidebar"
@@ -3170,9 +3207,7 @@ export default function Page() {
                   New chat
                 </button>
               )}
-              <span className="sm:hidden">
-                <Streak n={streak} size={22} />
-              </span>
+              {view !== "chat" && <span className="sm:hidden"><Streak n={streak} size={22} /></span>}
             </div>
           </div>
         </header>
@@ -3201,8 +3236,8 @@ export default function Page() {
             </div>
           </div>
         )}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 py-5 sm:py-6 md:px-8 md:py-8 xl:px-10 ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
+        <div className="m-workspace flex min-h-0 min-w-0 flex-1 flex-col">
+        <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 md:px-8 xl:px-10 ${view === "chat" && !msgs.length ? "m-empty-chat" : ""} ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
           <div className={view === "exam" ? "m-fade" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
@@ -3222,15 +3257,18 @@ export default function Page() {
               }}
             />
           </div>
-          {(view === "flashcards" || view === "practicals") && (
-            <div className="m-fade m-page space-y-5">
+          {view === "flashcards" && (
+            <div className="m-fade m-page space-y-3">
               <header>
-                <h1 className="m-title">{view === "flashcards" ? "Flashcards" : "Required practicals"}</h1>
-                <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
-                  {view === "flashcards" ? "Study a deck or create your own cards with text, photos and AI." : "Every required practical: method, results, maths and exam questions."}
-                </p>
+                <h1 className="m-title">Flashcards</h1>
+                <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Study a deck or create your own cards with text, photos and AI.</p>
               </header>
-              {view === "flashcards" ? <FlashcardsGame embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} /> : <RequiredPracticals embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />}
+              <FlashcardsGame embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />
+            </div>
+          )}
+          {view === "practicals" && (
+            <div className="m-fade m-page">
+              <RequiredPracticals embedded course={FLASHCARD_SUBJECT[subject]} onClose={() => goView("home")} />
             </div>
           )}
           {view === "games" && (
@@ -3239,7 +3277,7 @@ export default function Page() {
             </div>
           )}
           {view === "practice" && (
-            <div className="m-fade">
+            <div className="m-fade h-full">
               <PracticeView
                 subject={subject}
                 year={year}
@@ -3297,60 +3335,56 @@ export default function Page() {
             </div>
           )}
 
-          <div className={`m-page ${view === "chat" ? "" : "hidden"}`}><div className={`m-conversation mx-auto w-full max-w-3xl flex-col gap-7 ${view === "chat" ? "m-fade flex" : "hidden"}`}>
-            {msgs.length === 0 && (
-              <div className="mx-auto w-full max-w-2xl space-y-8 pt-[clamp(1rem,10dvh,7rem)]">
-                <h1 className="m-title text-center">What are we studying today{studentName ? `, ${studentName}` : ""}?</h1>
-                {askSection(true)}
-              </div>
-            )}
-
-            {msgs.length > 0 && <h1 className="sr-only">Conversation</h1>}
-
-            {msgs.map((m) => (
-              <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
-                {m.role === "user" ? (
-                  <div className="flex justify-end">
-                    <div className="min-w-0 max-w-[85%] space-y-2 rounded-[1.25rem] bg-[color:var(--m-box)] px-4 py-2.5 text-[color:var(--m-heading)]">
-                      {!!m.images?.length && (
-                        <div className="flex flex-wrap gap-2">
-                          {m.images.map((u, i) => (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-[color:var(--m-border)] object-cover" />
-                          ))}
-                        </div>
-                      )}
-                      <div className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.content}</div>
+          {view === "chat" && !msgs.length && (
+            <ChatWelcome name={studentName} prompts={starters}>{askSection(true)}</ChatWelcome>
+          )}
+          {view === "chat" && msgs.length > 0 && (
+            <div className="m-conversation m-fade mx-auto flex w-full max-w-3xl flex-col gap-7">
+              <h1 className="sr-only">Conversation</h1>
+              {msgs.map((m) => (
+                <div key={m.id} id={`msg-${m.id}`} className="scroll-mt-4">
+                  {m.role === "user" ? (
+                    <div className="flex justify-end">
+                      <div className="min-w-0 max-w-[85%] space-y-2 rounded-[1.25rem] bg-[color:var(--m-box)] px-4 py-2.5 text-[color:var(--m-heading)]">
+                        {!!m.images?.length && (
+                          <div className="flex flex-wrap gap-2">
+                            {m.images.map((u, i) => (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img key={i} src={u} alt="Attachment" className="h-24 rounded-lg border border-[color:var(--m-border)] object-cover" />
+                            ))}
+                          </div>
+                        )}
+                        <div className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.content}</div>
+                      </div>
                     </div>
-                  </div>
-                ) : m.data ? (
-                  <Reply m={m} busy={loading} onStep={send} onRegenerate={m === msgs[msgs.length - 1] ? regenerate : undefined} />
-                ) : null}
-              </div>
-            ))}
+                  ) : m.data ? (
+                    <Reply m={m} busy={loading} onStep={send} onRegenerate={m === msgs[msgs.length - 1] ? regenerate : undefined} />
+                  ) : null}
+                </div>
+              ))}
 
-            {showLoading && (
-              <div role="status" className="flex items-center gap-3 text-[15px] text-[color:var(--m-muted)]">
-                <span className="size-2 animate-pulse rounded-full bg-[color:var(--m-muted)]" aria-hidden />
-                <Waiting />
-              </div>
-            )}
-            {sendFailed && (
-              <div role="alert" className="ml-auto flex max-w-[85%] flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
-                <span className="min-w-0 flex-1">{error}</span>
-                {canRetry && (
-                  <button onClick={retry} className="min-h-9 shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
-                    {msgs[msgs.length - 1].images?.length ? "Re-attach image and try again" : "Try again"}
-                  </button>
-                )}
-              </div>
-            )}
-            <div ref={endRef} />
-          </div></div>
+              {showLoading && (
+                <div role="status" className="flex items-center gap-3 text-[15px] text-[color:var(--m-muted)]">
+                  <span className="size-2 animate-pulse rounded-full bg-[color:var(--m-muted)]" aria-hidden />
+                  <Waiting />
+                </div>
+              )}
+              {sendFailed && (
+                <div role="alert" className="ml-auto flex max-w-[85%] flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
+                  <span className="min-w-0 flex-1">{error}</span>
+                  {canRetry && (
+                    <button onClick={retry} className="min-h-9 shrink-0 font-semibold underline underline-offset-4 hover:no-underline">
+                      {msgs[msgs.length - 1].images?.length ? "Re-attach image and try again" : "Try again"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {view === "chat" && (
-          <div className="shrink-0 px-4 pb-2 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
+          <div className="m-compose-area shrink-0 px-4 pb-2 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
             <div className="m-page"><div className="mx-auto max-w-3xl space-y-2.5">
               {/* Problems with the draft (an unreadable photo) stay by the composer; a failed reply shows under its question. */}
               {error && !sendFailed && (
@@ -3360,11 +3394,11 @@ export default function Page() {
               )}
 
               {(imgs.length > 0 || pending > 0) && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="m-attachments flex items-center gap-2 overflow-x-auto p-1.5">
                   {imgs.map((u, i) => (
-                    <div key={i} className="relative">
+                    <div key={i} className="relative shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={u} alt="Attachment preview" className="h-16 rounded-lg border border-[color:var(--m-border)] object-cover" />
+                      <img src={u} alt="Attachment preview" className="h-16 max-w-24 rounded-lg border border-[color:var(--m-border)] object-cover" />
                       <button
                         onClick={() => setImgs((p) => p.filter((_, j) => j !== i))}
                         className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-[color:var(--m-border)] bg-[color:var(--m-surface)] text-xs text-[color:var(--m-muted)] hover:text-[color:var(--m-text)]"
@@ -3396,10 +3430,10 @@ export default function Page() {
                   id="composer"
                   rows={1}
                   aria-label="Your question or answer"
-                  placeholder={msgs.length ? "Ask a follow-up…" : "Ask a question or paste your answer…"}
+                  placeholder={msgs.length ? "Ask a follow-up…" : narrow ? "Ask a question…" : "Ask a question or paste your answer…"}
                   className="block max-h-[min(10rem,25dvh)] min-h-11 w-full resize-none bg-transparent px-2.5 py-2 text-base leading-relaxed text-[color:var(--m-text)] placeholder:text-[color:var(--m-faint)]"
                 />
-                <div className="flex items-center gap-1">
+                <div className="m-compose-tools flex items-center gap-1">
                   <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
                   <button onClick={() => fileRef.current?.click()} className="m-icon-button rounded-full" aria-label="Attach image" title="Attach image (or paste a screenshot)">
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 12h16M12 4v16"/></svg>
@@ -3422,7 +3456,7 @@ export default function Page() {
         )}
         </div>
         </div>
-      <nav aria-label="Quick navigation" inert={covered} className={`${kbd ? "!hidden" : ""} grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] md:hidden print:hidden`}>
+      <nav aria-label="Quick navigation" inert={covered} className={`${kbd ? "!hidden" : ""} m-quick-nav grid shrink-0 grid-cols-5 border-t border-[color:var(--m-divider)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] md:hidden print:hidden`}>
         {([
           ["home", "Home", <HomeIcon key="h" size={20} />],
           ["chat", "Chat", <ChatIcon key="c" size={20} />],

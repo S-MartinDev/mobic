@@ -7,9 +7,6 @@ import { getSubject } from "@/lib/subjects";
 import { GameArt, GameGlyph, gameStyle } from "./games/GameArt";
 import type { Subject } from "@/types/mobic";
 
-/** One column on a phone, two on a wide screen, three on a very wide one when the games divide evenly. */
-const columns = (n: number) => (n > 1 ? `xl:grid xl:grid-cols-2 xl:gap-x-12 ${n % 3 === 0 ? "min-[1700px]:grid-cols-3" : ""}` : "");
-
 /** One short line of progress for a game, from the scores saved on this device. */
 function statFor(g: GameInfo, subject: Subject, _tick: number): string {
   if (typeof window === "undefined" || _tick === 0) return "";
@@ -44,7 +41,7 @@ export default function GamesHub({
   useEffect(() => setTick((n) => n + 1), [subject]); // read saved scores on the client, after hydration
   const rule = "border-[color:var(--m-border)]";
   return (
-    <div className="m-page game-stage relative space-y-7" style={gameStyle(subject)}>
+    <div className="m-page m-games game-stage relative" style={gameStyle(subject)}>
       <header>
         <h1 className="m-title">Games</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Revise by playing. Every game uses questions from {info.name}.</p>
@@ -55,7 +52,7 @@ export default function GamesHub({
           <h2 id={`games-h-${gi}`} className="mb-2 m-section-title">
             {group}
           </h2>
-          <ul className={`${group === GAME_GROUPS[0] ? "" : "border-t"} ${columns(GAMES.filter((g) => g.group === group).length)} ${rule}`}>
+          <ul className={`${group === GAME_GROUPS[0] ? "" : "border-t"} ${rule}`}>
             {GAMES.filter((g) => g.group === group).map((g) => {
               const supported = gameSupports(g, subject);
               const playable = g.status === "available" && supported;
@@ -63,10 +60,10 @@ export default function GamesHub({
               return (
                 <li
                   key={g.id}
-                  className={g.id === "daily" ? "game-stage relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-5 py-5 sm:px-6" : `flex flex-wrap items-center gap-x-4 gap-y-3 border-b py-5 ${rule}`}
+                  className={g.id === "daily" ? "game-stage relative flex flex-wrap items-center gap-x-4 gap-y-3 overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-4 py-4" : `flex flex-wrap items-center gap-x-4 gap-y-3 border-b py-3 ${rule}`}
                 >
                   {g.id === "daily" && <GameArt subject={subject} />}
-                  <div className="min-w-0 flex-1 basis-52">
+                  <div className="min-w-0 flex-1 basis-44">
                     <div className="flex items-center gap-2.5">
                       <GameGlyph id={g.id} />
                       <h3 className="text-base font-semibold text-[color:var(--m-heading)]">{g.title}</h3>

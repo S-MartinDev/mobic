@@ -2480,7 +2480,7 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
         className="fixed inset-0 z-0 h-full w-full pointer-events-none"
       />
 
-      <div ref={scrollRef} className="relative z-10 flex h-dvh w-full flex-col justify-between overflow-y-auto px-4 py-3">
+      <div ref={scrollRef} className="relative z-10 flex h-full w-full flex-col justify-between overflow-y-auto px-4 py-3">
         <header
           className={`${PANEL} mx-auto flex w-full max-w-4xl shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2`}
         >
