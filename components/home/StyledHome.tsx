@@ -64,7 +64,7 @@ function Greeting({ greeting, name }: { greeting: string; name: string }) {
   );
 }
 
-/** A flame and the day count. It glows while a streak is alive and sits dim at zero. */
+/** A flame and the day count. It turns orange when a streak is active. */
 export function Streak({ n, size = 28 }: { n: number; size?: number }) {
   const on = n > 0;
   return (
@@ -102,8 +102,9 @@ export function WeekStrip({ week }: { week: number[] }) {
 const tint = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, var(--m-canvas))`;
 
 export default function StyledHome({
-  name, greeting, courses, summaries, week, streak, papersDone, focus, lastChat, onAsk, onOpenChat, onOpenTopic, onPractise, onManageCourses, onGo, askSlot,
+  subject, name, greeting, courses, summaries, week, streak, papersDone, focus, lastChat, onAsk, onOpenChat, onOpenTopic, onPractise, onManageCourses, onGo, askSlot,
 }: {
+  subject: Subject;
   name: string;
   greeting: string;
   courses: HomeCourse[];
@@ -122,31 +123,28 @@ export default function StyledHome({
   onGo: (v: "exam" | "games" | "notes" | "practice" | "progress" | "flashcards") => void;
   askSlot?: ReactNode;
 }) {
-  const hasProgress = summaries.some((x) => x.results > 0);
-  const first = focus ? { eyebrow: "Today", title: focus.name, body: focus.why, cta: "See steps", run: () => onOpenTopic(focus.id) } : lastChat ? { eyebrow: "Pick up where you left off", title: lastChat.title, body: "", cta: "Continue", run: onOpenChat } : { eyebrow: "Start here", title: "Ask anything, get it marked", body: "Your tutor knows your course. Ask a question or paste an answer.", cta: "Ask a question", run: onAsk };
-  const lead = courses.find((c) => summaries.find((s) => s.subject === c.id)?.next?.id === focus?.id) ?? courses[0];
+  const weeklyTotal = week.reduce((total, n) => total + n, 0);
+  const first = focus ? { eyebrow: "Today", title: focus.name, body: focus.why, cta: "See steps", run: () => onOpenTopic(focus.id) } : lastChat ? { eyebrow: "Pick up where you left off", title: lastChat.title, body: "", cta: "Continue", run: onOpenChat } : { eyebrow: "Start here", title: "What would you like to learn?", body: "Ask the tutor to explain a topic or mark an answer.", cta: "Ask a question", run: onAsk };
+  const lead = courses.find((course) => course.id === subject);
   const quick: { v: "exam" | "games" | "notes" | "practice" | "progress" | "flashcards"; label: string }[] = [
     { v: "exam", label: "Papers" }, { v: "notes", label: "Notes" }, { v: "flashcards", label: "Flashcards" }, { v: "games", label: "Games" },
   ];
 
   return (
-    <div className="flex flex-col gap-7 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-x-12">
+    <div className="m-dashboard grid min-w-0 grid-cols-1 items-start gap-7">
       {/* The streak sits beside the greeting; on a phone it lives in the top bar instead. */}
-      <header className="flex items-center justify-between gap-4 xl:col-span-2">
+      <header className="flex items-center justify-between gap-4">
         <Greeting greeting={greeting} name={name} />
         <div className="hidden sm:block"><Streak n={streak} /></div>
       </header>
 
-      {/* Below a wide screen it sits above the content for a new student and below it once they have progress; on a wide screen it is a side column. */}
-      <div className={`${hasProgress ? "order-last" : "order-none"} xl:order-none xl:col-start-2 xl:row-start-2 xl:sticky xl:top-0`}>{askSlot}</div>
-
-      <div className="flex min-w-0 flex-col gap-7 xl:col-start-1 xl:row-start-2">
       {/* One thing to do now */}
-      <section aria-labelledby="today-h" className="rounded-3xl px-5 py-5 sm:px-6" style={{ background: tint(lead?.colour ?? "#6366F1", 13) }}>
-        <p id="today-h" className="text-xs font-semibold text-[color:var(--m-muted)]">
-          {first.eyebrow}{focus && lead ? ` · ${lead.name}` : ""}
+      <section aria-labelledby="today-h" className="min-w-0 rounded-2xl border border-[color:var(--m-divider)] p-5 sm:p-6" style={{ background: tint(lead?.colour ?? "#6366F1", 9) }}>
+        <p id="today-h" className="flex items-center gap-2 text-sm font-medium text-[color:var(--m-muted)]">
+          {lead && <span aria-hidden className="size-2.5 rounded-full" style={{ background: lead.colour }} />}
+          {first.eyebrow}{lead && (focus || !lastChat) ? ` · ${lead.name}` : ""}
         </p>
-        <p className="mt-1 max-w-2xl text-xl font-bold leading-snug text-[color:var(--m-heading)] sm:text-2xl">{first.title}</p>
+        <p className="mt-2 max-w-2xl [overflow-wrap:anywhere] text-xl font-semibold leading-snug text-[color:var(--m-heading)] sm:text-2xl">{first.title}</p>
         {first.body && <p className="mt-1 max-w-xl text-sm text-[color:var(--m-text)]">{first.body}</p>}
         <div className="mt-4 flex flex-wrap gap-2.5">
           <button onClick={first.run} className="btn-chunk !px-4 !py-2 !text-sm">{first.cta}</button>
@@ -162,10 +160,23 @@ export default function StyledHome({
         </div>
       </section>
 
-      <section aria-labelledby="subj-h">
+      <div className="m-home-side min-w-0 space-y-6">
+        {weeklyTotal > 0 && (
+          <section className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--m-divider)] pb-5">
+            <div>
+              <h2 className="m-section-title">Last 7 days</h2>
+              <p className="mt-1 text-sm text-[color:var(--m-muted)]">{weeklyTotal} {weeklyTotal === 1 ? "result" : "results"} across your courses</p>
+            </div>
+            <WeekStrip week={week} />
+          </section>
+        )}
+        {askSlot}
+      </div>
+
+      <section aria-labelledby="subj-h" className="m-subjects min-w-0">
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 id="subj-h" className="m-section-title">Your subjects</h2>
-          <button onClick={onManageCourses} className="min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline underline-offset-4 hover:no-underline">Add or change</button>
+          <button onClick={onManageCourses} className="min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline-offset-4 hover:underline">Add or change</button>
         </div>
         <ul className="divide-y divide-[color:var(--m-divider)]">
           {courses.map((c) => {
@@ -175,18 +186,18 @@ export default function StyledHome({
             const go = () => (s?.next ? onOpenTopic(s.next.id, c.id) : onPractise(c.id));
             return (
               <li key={c.id}>
-                <button onClick={go} className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl px-2 py-4 text-left hover:bg-[color:var(--m-surface)] sm:grid-cols-[auto_minmax(0,1fr)_7rem_minmax(0,1.2fr)_auto] sm:gap-x-6">
-                  <Ring pct={coverage} colour={c.colour} size={56} stroke={7} />
+                <button onClick={go} className="m-subject-row group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl px-1 py-4 text-left transition-colors hover:bg-[color:var(--m-surface)] sm:px-2">
+                  <Ring pct={coverage} colour={c.colour} size={50} stroke={5} />
                   <span className="min-w-0">
-                    <span className="block text-lg font-semibold leading-tight text-[color:var(--m-heading)]">{c.name}</span>
-                    <span className="block text-xs text-[color:var(--m-muted)]">{c.code} · {c.yearLabel}</span>
+                    <span className="block text-base font-semibold leading-tight text-[color:var(--m-heading)]">{c.name}</span>
+                    <span className="mt-1 block text-xs text-[color:var(--m-muted)]"><span className="sr-only">{coverage}% covered, </span>{c.code} · {c.yearLabel}</span>
                   </span>
-                  <span className="text-right sm:text-left">
-                    <span className="block text-3xl font-bold leading-none tabular-nums text-[color:var(--m-heading)]">{big ?? "–"}</span>
+                  <span className="text-right">
+                    <span className="block text-xl font-semibold leading-none tabular-nums text-[color:var(--m-heading)]">{big ?? "–"}</span>
                     <span className="mt-1 block text-[11px] text-[color:var(--m-muted)]">{big ? (s?.target ? `target ${s.target}` : s?.grade ? "estimate" : "from papers") : "no estimate"}</span>
                   </span>
-                  <span className="col-span-3 min-w-0 truncate text-sm font-semibold text-[color:var(--m-accent-text)] sm:col-span-1">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
-                  <span aria-hidden className="hidden text-[color:var(--m-muted)] transition group-hover:translate-x-0.5 sm:block">→</span>
+                  <span className="m-subject-next col-span-3 min-w-0 text-sm font-medium text-[color:var(--m-accent-text)]">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
+                  <span aria-hidden className="m-subject-arrow hidden text-[color:var(--m-muted)] transition group-hover:translate-x-0.5">→</span>
                 </button>
               </li>
             );
@@ -203,7 +214,6 @@ export default function StyledHome({
           ))}
         </ul>
       </section>
-      </div>
     </div>
   );
 }

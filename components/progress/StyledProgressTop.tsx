@@ -9,16 +9,16 @@ function Ladder({ order, lo, hi, target, fill, onFill, label }: { order: string[
   const a = hi ? order.indexOf(hi) : -1;
   const b = lo ? order.indexOf(lo) : -1;
   return (
-    <ol className="flex w-full items-end gap-1.5 sm:w-auto" aria-label="Grade ladder">
+    <ol className="flex w-full max-w-sm items-end gap-1.5" aria-label="Grade ladder">
       {grades.map((g, i) => {
         const idx = order.indexOf(g);
         const lit = a >= 0 && idx <= b && idx >= a;
         const h = 28 + i * 14;
         const hPhone = 22 + i * 9;
         return (
-          <li key={g} className="flex flex-1 flex-col items-center gap-1 sm:flex-none">
+          <li key={g} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
             {target === g && <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: label }}>Target</span>}
-            <span className="grid h-[var(--hp)] w-full place-items-end rounded-t-xl pb-1.5 text-sm font-bold sm:h-[var(--hd)] sm:w-14" style={{ ["--hp" as string]: `${hPhone}px`, ["--hd" as string]: `${h}px`, background: lit ? fill : "var(--m-track)", color: lit ? onFill : "var(--m-text)", outline: target === g ? `3px solid ${label}` : undefined, outlineOffset: 2 }}>
+            <span className="grid h-[var(--hp)] w-full place-items-end rounded-t-lg pb-1.5 text-sm font-semibold sm:h-[var(--hd)]" style={{ ["--hp" as string]: `${hPhone}px`, ["--hd" as string]: `${h}px`, background: lit ? fill : "var(--m-track)", color: lit ? onFill : "var(--m-text)", outline: target === g ? `3px solid ${label}` : undefined, outlineOffset: 2 }}>
               <span className="w-full text-center">{g}</span>
             </span>
           </li>
@@ -40,35 +40,39 @@ export default function StyledProgressTop({
   total: number;
   pct: number | null;
 }) {
-  const ink = inkOn(colour);
   const order = grade.ready ? grade.order : ["A*", "A", "B", "C", "D", "E", "U"];
   return (
     <section
       aria-label="Your grade"
-      className="rounded-3xl px-5 py-5 sm:px-9 sm:py-7"
-      style={{ background: tint(colour, 12) }}
+      className="rounded-2xl border border-[color:var(--m-divider)] p-4 sm:p-6"
+      style={{ background: tint(colour, 8) }}
     >
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 sm:gap-y-6">
-        <div>
-          <p className="text-sm font-bold text-[color:var(--m-muted)]">{courseName} · {grade.ready ? "grade estimate" : "grade estimate (not enough yet)"}</p>
-          <p className="mt-1 text-6xl font-bold leading-none tracking-tight text-[color:var(--m-heading)] sm:text-7xl">
-            {grade.ready ? grade.range.replace(" to ", "–") : "–"}
-          </p>
-          <p className="mt-3 max-w-sm text-sm text-[color:var(--m-text)]">
-            {"need" in grade ? `About ${grade.need} marked exam questions across a few topics unlock this. You have ${grade.have}.` : `From ${grade.n} exam-style results. A rough guide, not a prediction.`}
-          </p>
+        <div className="min-w-0 flex-1 basis-56">
+          <h2 className="text-sm font-semibold text-[color:var(--m-muted)]">{courseName} · Grade estimate</h2>
+          {grade.ready === true ? (
+            <>
+              <p className="mt-2 text-5xl font-semibold leading-none tracking-tight text-[color:var(--m-heading)] sm:text-6xl">{grade.range.replace(" to ", "–")}</p>
+              <p className="mt-3 text-sm text-[color:var(--m-muted)]">Based on {grade.n} exam-style results. Your estimate can change.</p>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-2xl font-semibold text-[color:var(--m-heading)]">{grade.have >= grade.need ? "Practise more topics" : `${grade.have} of ${grade.need} questions`}</p>
+              <p className="mt-2 max-w-sm text-sm text-[color:var(--m-muted)]">Complete at least {grade.need} marked exam questions across {Math.min(3, total)} topics for a grade estimate.</p>
+            </>
+          )}
         </div>
         <Ladder order={order} lo={grade.ready ? grade.lo : null} hi={grade.ready ? grade.hi : null} target={target} fill={colour} onFill={inkOn(colour)} label="var(--m-heading)" />
       </div>
-      <dl className={`mt-6 sm:mt-8 grid grid-cols-3 gap-3 sm:gap-6 border-t pt-5 border-[color:var(--m-border)]`}>
+      <dl className={`mt-5 grid grid-cols-3 gap-2 sm:gap-5 border-t pt-4 border-[color:var(--m-border)]`}>
         {[
           ["Topics", `${touched}/${total}`],
           ["Results", String(results)],
           ["Average", pct === null ? "–" : `${pct}%`],
         ].map(([k, v]) => (
           <div key={k}>
-            <dt className="text-xs font-bold text-[color:var(--m-muted)]">{k}</dt>
-            <dd className={`mt-1 font-bold tabular-nums leading-none text-[color:var(--m-heading)] text-2xl sm:text-3xl`}>{v}</dd>
+            <dt className="text-xs font-medium text-[color:var(--m-muted)]">{k}</dt>
+            <dd className={`mt-1 font-semibold tabular-nums leading-tight text-[color:var(--m-heading)] text-xl sm:text-2xl`}>{v}</dd>
           </div>
         ))}
       </dl>

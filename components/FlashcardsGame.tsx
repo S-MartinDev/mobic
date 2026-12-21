@@ -839,11 +839,10 @@ function Icon({ name, size = 15 }: { name: IconName; size?: number }) {
 ──────────────────────────────────────────────────────────────────────────── */
 
 function btn(variant: "primary" | "ghost" | "danger" | "green" | "red" = "ghost", extra?: React.CSSProperties): React.CSSProperties {
-  // Soft pills with a tinted fill, like the rest of the app: no outlines unless a state needs one.
   const base: React.CSSProperties = {
     border: "1px solid transparent",
-    borderRadius: 999,
-    padding: "9px 18px",
+    borderRadius: 11,
+    padding: "9px 14px",
     fontSize: 14,
     fontWeight: 600,
     cursor: "pointer",
@@ -895,8 +894,8 @@ const labelStyle: React.CSSProperties = {
 const panelStyle: React.CSSProperties = {
   background: C.panel,
   border: "none",
-  borderRadius: 24,
-  padding: 22,
+  borderRadius: 16,
+  padding: "clamp(14px, 2vw, 20px)",
 };
 
 function faceShape(shape: ShapeId, t: CardTheme): React.CSSProperties {
@@ -1744,13 +1743,19 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
 
   const decksView = (
     <div style={{ maxWidth: embedded ? "none" : 1080, margin: embedded ? 0 : "0 auto", padding: embedded ? "8px 0 60px" : "28px 20px 60px" }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
         {!embedded && <h2 style={{ margin: 0, fontSize: 21, fontWeight: 600, letterSpacing: "-.015em", color: C.text }}>{subject}</h2>}
         <span style={{ color: C.dim, fontSize: 13.5 }}>
           {counts[subject].decks} deck{counts[subject].decks === 1 ? "" : "s"} · {counts[subject].cards} card{counts[subject].cards === 1 ? "" : "s"}
         </span>
+        {embedded && course && subjectDecks.length > 0 && (
+          <button type="button" className="mfc-btn" style={btn("primary")} onClick={openNewDeck}>
+            <Icon name="plus" size={15} /> New Deck
+          </button>
+        )}
       </div>
 
+      {!hydrated && <p role="status" className="m-loading">Loading decks…</p>}
       {storageWarning && (
         <div style={{ ...panelStyle, borderColor: "var(--m-bad-border)", color: C.redInk, marginBottom: 16, padding: 12, fontSize: 13.5 }}>
           {storageWarning}
@@ -1768,22 +1773,23 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(340px, 100%), 1fr))", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(360px, 100%), 1fr))", gap: 18 }}>
         {subjectDecks.map((deck) => (
-          <div key={deck.id} style={{ ...panelStyle, display: "flex", flexDirection: "column", gap: 14 }}>
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.3, letterSpacing: "-.01em" }}>{deck.title}</div>
-              <div style={{ color: C.dim, fontSize: 13, marginTop: 4 }}>
-                {deck.cards.length} card{deck.cards.length === 1 ? "" : "s"}
+          <article key={deck.id} style={{ ...panelStyle, border: "1px solid " + C.line }} className="flex min-w-0 flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: SUBJECT_COLOR[subject] }} />
+              <div className="min-w-0 flex-1">
+                <h2 className="m-section-title [overflow-wrap:anywhere]">{deck.title}</h2>
+                <p className="mt-1 text-sm text-[color:var(--m-muted)]">{deck.cards.length} {deck.cards.length === 1 ? "card" : "cards"}</p>
               </div>
             </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {deck.cards.slice(0, 6).map((c) => {
-                const t = getTheme(c.themeId);
-                return <div key={c.id} aria-hidden="true" style={{ width: 26, height: 17, borderRadius: 5, background: t.bg, border: "1px solid " + t.border, boxSizing: "border-box" }} />;
-              })}
-            </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: "auto" }}>
+            {deck.cards[0] && (
+              <div className="min-w-0 rounded-xl bg-[color:var(--m-canvas)] px-4 py-3">
+                <p className="mb-1 text-xs font-medium text-[color:var(--m-muted)]">First card</p>
+                <Rich text={deck.cards[0].front || "Image question"} style={{ fontSize: 15, lineHeight: 1.5, overflowWrap: "anywhere", maxHeight: "6em", overflow: "hidden" }} />
+              </div>
+            )}
+            <div className="mt-auto flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 className="mfc-btn"
@@ -1809,7 +1815,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
                 <Icon name="trash" size={15} />
               </button>
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </div>
@@ -2403,7 +2409,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
         minHeight: embedded ? 0 : "100vh",
         background: embedded ? "transparent" : C.bg,
         color: C.text,
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        fontFamily: embedded ? "inherit" : "system-ui, sans-serif",
         WebkitFontSmoothing: "antialiased",
       }}
     >
@@ -2434,7 +2440,7 @@ export function FlashcardsGame({ onClose, embedded = false, course }: Flashcards
         }
       `}</style>
 
-      {header}
+      {(!embedded || !course) && header}
       {view === "decks" && decksView}
       {view === "editor" && editorView}
       {view === "study" && studyView}
