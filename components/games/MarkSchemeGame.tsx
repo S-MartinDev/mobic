@@ -25,13 +25,13 @@ const clean = (s: string) =>
 
 function buildRounds(bank: PaperQuestion[], year: number, decoyBank: PaperQuestion[] = bank): Round[] {
   const usable = bank.filter(
-    (q) => q.year <= year && !q.svg && q.question.length < 520 && q.markScheme.length >= 2 && q.markScheme.length <= 6 && q.markScheme.every((m) => clean(m).length > 3 && clean(m).length < 230),
+    (q) => q.year <= year && !q.diagram && q.question.length < 520 && q.markScheme.length >= 2 && q.markScheme.length <= 6 && q.markScheme.every((m) => clean(m).length > 3 && clean(m).length < 230),
   );
   const picks = shuffled(usable).slice(0, ROUNDS);
   return picks.map((q) => {
     const correct = q.markScheme.map(clean);
     const need = Math.min(4, Math.max(2, correct.length));
-    const decoyPool = decoyBank === bank ? usable : decoyBank.filter((o) => o.year <= year && !o.svg && o.markScheme.length >= 2 && o.markScheme.length <= 6);
+    const decoyPool = decoyBank === bank ? usable : decoyBank.filter((o) => o.year <= year && !o.diagram && o.markScheme.length >= 2 && o.markScheme.length <= 6);
     const same = shuffled(decoyPool.filter((o) => o.id !== q.id && o.topic === q.topic)).flatMap((o) => o.markScheme.map(clean));
     const any = shuffled(decoyPool.filter((o) => o.id !== q.id)).flatMap((o) => o.markScheme.map(clean));
     const decoys: string[] = [];

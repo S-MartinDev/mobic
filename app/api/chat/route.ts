@@ -1,3 +1,5 @@
+import { needsSupport, supportMessage } from "@/lib/studentSupport";
+import { originAllowed } from "@/lib/serverGuard";
 import { topicsFor } from "@/lib/topics";
 import { GoogleGenAI, Type } from "@google/genai";
 import { NextResponse } from "next/server";
@@ -573,9 +575,6 @@ function shapeReply(intent: Intent, data: ExaminerResponse, fallbackMax: number)
 
 /* ---------- Anti-abuse guard ---------- */
 
-/** Origins must contain one of these fragments (checked only when an Origin header is present). */
-const ALLOWED_ORIGIN_FRAGMENTS = ["mobicai", "vercel.app", "localhost"] as const;
-
 const RATE_PER_MINUTE = 12;
 const RATE_PER_DAY = 80;
 const MINUTE_MS = 60_000;
@@ -632,7 +631,6 @@ function checkRateLimit(ip: string, now: number): number {
 
 export async function POST(req: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return fail("SERVER_ERROR", "Server is missing GEMINI_API_KEY.", 500);
 
   let body: Body;
   try {
@@ -654,8 +652,7 @@ export async function POST(req: Request) {
     return fail("BAD_REQUEST", "Invalid subject or messages.", 400);
 
   // ---- Layer 1: origin allow-list (only enforced when an Origin header is present) ----
-  const origin = req.headers.get("origin");
-  if (origin && !ALLOWED_ORIGIN_FRAGMENTS.some((f) => origin.toLowerCase().includes(f)))
+  if (!originAllowed(req))
     return fail("BAD_REQUEST", "Unauthorized origin.", 403);
 
   // ---- Layer 2: per-IP rate limiter (12 per 60 seconds, 80 per 24 hours) ----
@@ -692,6 +689,13 @@ export async function POST(req: Request) {
 
   // Only older clients send a separate studentAnswer; when present it is always marked.
   const studentAnswer = String(body.studentAnswer ?? "").slice(0, 8000);
+  if (needsSupport(last.content) || needsSupport(studentAnswer)) {
+    return NextResponse.json({ ok: true, reply: supportMessage, data: {
+      specTag: "General", explanation: supportMessage, score: null, maxMarks: null, summary: null,
+      working: "", markScheme: [], examinerTraps: [], nextSteps: [],
+    } }, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (!apiKey) return fail("SERVER_ERROR", "Server is missing GEMINI_API_KEY.", 500);
   const forceMarking = !!studentAnswer.trim();
   const imgs = cleanImages(body.images);
   if (imgs === null) return fail("BAD_REQUEST", "Your photos are too large to send. Remove one and try again.", 413);
@@ -746,7 +750,7 @@ export async function POST(req: Request) {
     // FAST uses MINIMAL thinking with an explicit temperature.
     const configFor = (m: ModelId) => {
       const base = {
-        systemInstruction: persona(subject, marks, forceMarking, studentName, offSpecFlagged, year, topics),
+        systemInstruction: persona(subject, marks, forceMarking, studentName, offSpecFlagged, year, topics) + "\nIf a student discloses risk of self-harm or suicide in text or an image, prioritise safety over tutoring. Respond compassionately, encourage immediate human help and emergency care if in danger. Never give methods or grade a disclosure.",
         responseMimeType: "application/json",
         responseSchema: {
           ...schema,
@@ -777,7 +781,7 @@ export async function POST(req: Request) {
       res = await callModel(model);
     } catch (err) {
       if (model === FAST) throw err;
-      console.error(`[mobic] ${model} failed, falling back to ${FAST}:`, err);
+      console.error(`[mobic] ${model} failed, falling back to ${FAST}`);
       usedModel = FAST;
       res = await callModel(FAST);
     }
@@ -805,7 +809,7 @@ export async function POST(req: Request) {
         s,
       );
     }
-    console.error("[mobic] Gemini error:", e);
+    console.error("[mobic] Gemini request failed");
     return fail("SERVER_ERROR", "Something went wrong reaching the examiner. Please try again shortly.", 500);
   }
 }

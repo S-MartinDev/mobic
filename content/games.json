@@ -13,7 +13,7 @@
  {
   "id": "blitz",
   "title": "Speed Blitz",
-  "blurb": "Race the clock through quick-fire questions. Build streaks, beat your best score.",
+  "blurb": "Race the clock through quick-fire questions. Build streaks and climb the all-time leaderboard.",
   "minutes": "3 to 5 min",
   "mode": "Solo or head to head",
   "group": "Quick play",
@@ -79,7 +79,7 @@
  {
   "id": "chess",
   "title": "Revision Chess",
-  "blurb": "Play chess against the computer or a friend. Answer a question from your course to earn each move.",
+  "blurb": "Play classic chess with a friend online or on one device, or unlock moves with revision questions.",
   "minutes": "10 to 20 min",
   "mode": "Solo or with a friend",
   "group": "Longer games",

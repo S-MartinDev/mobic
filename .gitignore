@@ -4,3 +4,7 @@ next-env.d.ts
 *.tsbuildinfo
 package-lock.json
 docs/screenshots/
+
+# Local game data
+mobic-games.db*
+.env*.local

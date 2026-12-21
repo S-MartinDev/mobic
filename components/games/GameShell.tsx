@@ -1,5 +1,7 @@
 "use client";
 
+import { PixelSubjectBackdrop } from "./PixelSubjectBackdrop";
+import { getSubject } from "@/lib/subjects";
 import type { Subject } from "@/types/mobic";
 import type { ContentGameId } from "@/lib/games";
 import { GameArt, GameGlyph, gameStyle } from "./GameArt";
@@ -75,13 +77,15 @@ export default function GameShell({
   }, [onClose]);
   return (
     <div role="region" aria-label={title} style={gameStyle(subject)} className="game-stage fixed inset-0 z-50 overflow-y-auto bg-[color:var(--m-canvas)] text-[color:var(--m-text)]">
-      <GameArt subject={subject} />
-      <div className="m-game mx-auto max-w-3xl px-4 pb-[max(2.5rem,var(--sab))] pt-[max(1.25rem,var(--sat))]">
+      {game === "match" ? (
+        <PixelSubjectBackdrop subject={getSubject(subject).game.scene} isMenu={false} intensity={1} className="match-art" />
+      ) : <GameArt subject={subject} />}
+      <div data-game={game} className="m-game mx-auto max-w-3xl px-4 pb-[max(2.5rem,var(--sab))] pt-[max(1.25rem,var(--sat))]">
         <div className="flex items-center justify-between gap-3">
-          <button onClick={onClose} className="-ml-2 min-h-11 px-2 text-sm font-medium text-[color:var(--m-muted)] hover:text-[color:var(--m-heading)]">
+          <button onClick={onClose} className="-ml-2 min-h-11 shrink-0 px-2 text-sm font-medium text-[color:var(--m-muted)] hover:text-[color:var(--m-heading)]">
             &larr; {backLabel}
           </button>
-          <span className="truncate text-sm text-[color:var(--m-muted)]">{course}</span>
+          <span className="truncate text-sm text-[color:var(--m-muted)]">{game === "match" ? getSubject(subject).name : course}</span>
         </div>
         <h1 ref={heading} tabIndex={-1} className="mt-3 flex items-center gap-3 m-title outline-none">
           <GameGlyph id={game} />

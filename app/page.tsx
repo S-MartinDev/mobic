@@ -14,6 +14,8 @@ import {
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
+import { needsSupport, supportMessage } from "@/lib/studentSupport";
+import ExamDiagram from "@/components/ExamDiagram";
 import LegalLinks from "@/components/LegalLinks";
 import ChatHistory from "@/components/ChatHistory";
 import InstallApp, { OfflineNotice } from "@/components/InstallApp";
@@ -292,7 +294,7 @@ type NQ = {
   parts: NPart[];
   model: string;
   ms: string[];
-  svg: string;
+  diagram: string;
   /** AQA 7405 papers this question can appear on (Chemistry only). */
   papers?: ChemPaper[];
 };
@@ -336,7 +338,7 @@ const toNQ = (q: ExamQuestion, i: number): NQ => {
     parts,
     model: asText(r.modelAnswer),
     ms: asLines(r.markScheme),
-    svg: asText(r.svg).trim(),
+    diagram: asText(r.diagram).trim(),
     papers: asPapers(r.papers),
   };
 };
@@ -2159,7 +2161,7 @@ function ExamView({
       )}
 
       {paper && meta && (
-        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-6 font-sans text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
+        <article className="paper m-paper mx-auto max-w-3xl rounded-sm border border-neutral-300 bg-white p-3 font-sans text-neutral-950 shadow-sm [color-scheme:light] sm:p-10">
           <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-black pb-3 font-sans">
             <div className="min-w-0">
               <h2 className="text-[17px] font-bold uppercase leading-snug text-neutral-950">{examTitle(meta.subject, meta.year)}</h2>
@@ -2220,24 +2222,19 @@ function ExamView({
                       <p className="pl-6 font-sans text-[15px] italic text-neutral-600">Question text unavailable.</p>
                     ) : null}
 
-                    {q.svg && (
-                      // Diagrams are shown 15% smaller (CSS zoom shrinks the layout box too, so no dead space is left below).
-                      <div className="my-2 flex justify-center overflow-x-auto">
-                        <div className="[zoom:0.85]" dangerouslySetInnerHTML={{ __html: q.svg }} />
-                      </div>
-                    )}
+                    {q.diagram && <ExamDiagram id={q.diagram} />}
 
                     <Options options={options} className="pl-6" />
 
                     {parts.map((p, j) => (
-                      <div key={j} className="mt-2.5 flex items-start justify-between gap-4 pl-6 leading-relaxed">
+                      <div key={j} className="mt-2.5 flex flex-wrap items-start justify-between gap-2 leading-relaxed sm:gap-4 sm:pl-6">
                         <span className="w-7 shrink-0 font-sans text-[15.25px] leading-relaxed text-neutral-950">{p.label}</span>
                         <div className="min-w-0 flex-1">
                           <PaperMd leading="!leading-relaxed">{p.text}</PaperMd>
                           <Options options={p.options} />
                         </div>
                         {p.marks > 0 && (
-                          <span className="shrink-0 self-end whitespace-nowrap font-sans text-[15.25px] font-bold leading-relaxed text-neutral-950">
+                          <span className="w-full shrink-0 self-end whitespace-nowrap text-right font-sans text-[15.25px] font-bold leading-relaxed text-neutral-950 sm:w-auto">
                             {markLabel(p.marks)}
                           </span>
                         )}
@@ -2307,7 +2304,7 @@ function ExamView({
                           Model answer
                         </div>
                         {q.model ? (
-                          <ModelAnswer text={q.model} />
+                          <>{q.diagram === "sketch" && <ExamDiagram id="modulus" />}<ModelAnswer text={q.model} /></>
                         ) : (
                           <p className="font-sans text-[15px] italic text-neutral-600">No model answer available.</p>
                         )}
@@ -2911,6 +2908,12 @@ export default function Page() {
     const im = original?.images ?? (chip ? [] : imgs);
     const q = (override ?? input).trim();
     if (loading || (!chip && pending > 0) || (!q && !im.length)) return;
+    if (needsSupport(q)) {
+      setError(supportMessage);
+      setRetryable(false);
+      if (!chip) { setInput(""); setImgs([]); }
+      return;
+    }
     const text = q || IMAGE_ONLY_PROMPT;
     const user: UIMsg = original ?? { id: uid(), role: "user", content: text, images: im, marks, createdAt: Date.now() };
     const next = [...(base ?? msgs), user];
@@ -2979,7 +2982,7 @@ export default function Page() {
       };
       if (!original && typeof d.score === "number" && typeof d.maxMarks === "number" && d.maxMarks > 0)
         recordEvidence({ subject: subj, topic: d.specTag, text: `${text} ${d.explanation ?? ""}`, src: "tutor", got: d.score, max: d.maxMarks, ref: `tutor:${reply.id}` });
-      const final = [...next, reply];
+      const final = [...stripImages(next), reply];
       saveChat(chatId, final, subj, true);
       if (activeRef.current === chatId) setMsgs(final);
     } catch (e) {
@@ -3017,7 +3020,7 @@ export default function Page() {
     send(last.content, base);
   };
   /** The last question got no reply: its error is shown under that question, not by the composer. */
-  const sendFailed = !!error && !loading && msgs.length > 0 && msgs[msgs.length - 1].role === "user";
+  const sendFailed = error !== supportMessage && !!error && !loading && msgs.length > 0 && msgs[msgs.length - 1].role === "user";
   const canRetry = sendFailed && retryable;
   /** Something modal is on top: everything behind it must leave the tab order and the accessibility tree. */
   const gameOpen = view === "blitz" || view === "chess" || isContentGame(view);
@@ -3348,6 +3351,7 @@ export default function Page() {
                   {m.role === "user" ? (
                     <div className="flex justify-end">
                       <div className="min-w-0 max-w-[85%] space-y-2 rounded-[1.25rem] bg-[color:var(--m-box)] px-4 py-2.5 text-[color:var(--m-heading)]">
+                        {m.hadImage && !m.images?.length && <p className="text-xs text-[color:var(--m-muted)]">Photo removed after sending</p>}
                         {!!m.images?.length && (
                           <div className="flex flex-wrap gap-2">
                             {m.images.map((u, i) => (
@@ -3389,12 +3393,23 @@ export default function Page() {
           <div className="m-compose-area shrink-0 px-4 pb-2 pt-2 md:px-8 md:pb-4 xl:px-10 print:hidden">
             <div className="m-page"><div className="mx-auto max-w-3xl space-y-2.5">
               {/* Problems with the draft (an unreadable photo) stay by the composer; a failed reply shows under its question. */}
-              {error && !sendFailed && (
+              {error === supportMessage && (
+                <section role="alert" className="max-h-[38dvh] overflow-y-auto rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-4">
+                  <h2 className="font-semibold">You deserve support</h2>
+                  <p className="mt-1 text-sm leading-relaxed">{supportMessage}</p>
+                </section>
+              )}
+              {error && error !== supportMessage && !sendFailed && (
                 <div role="alert" className="rounded-lg border border-[color:var(--m-error-border)] bg-[color:var(--m-error-bg)] px-3 py-2 text-sm text-[color:var(--m-error-text)]">
                   {error}
                 </div>
               )}
 
+              {(imgs.length > 0 || pending > 0) ? (
+                <p className="text-xs text-[color:var(--m-muted)]">Cover names and candidate numbers. Google Gemini receives these photos when you send. Mobic removes them from the chat after a reply.</p>
+              ) : !msgs.length && (
+                <p className="text-xs text-[color:var(--m-muted)]">Google Gemini receives your question and recent chat. Chat text stays in this browser until you delete it.</p>
+              )}
               {(imgs.length > 0 || pending > 0) && (
                 <div className="m-attachments flex items-center gap-2 overflow-x-auto p-1.5">
                   {imgs.map((u, i) => (
@@ -3448,7 +3463,7 @@ export default function Page() {
                     </select>
                   </label>
                   <button onClick={() => send()} aria-label="Send" title="Send" disabled={loading || pending > 0 || !hasContent}
-                    className="ml-auto grid size-10 shrink-0 place-items-center rounded-full bg-primary text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]">
+                    className="ml-auto grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:bg-[color:var(--m-track)] disabled:text-[color:var(--m-faint)]">
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
                   </button>
                 </div>

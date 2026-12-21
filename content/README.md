@@ -44,3 +44,7 @@ Not yet data-driven (still in code): the Blitz question bank (`data/blitzbank.ts
 1. Add a record to `games.json`.
 2. Build the component and give it an `initialSubject` prop.
 3. Add its id to the views in `app/page.tsx` and render it like Blitz and Chess.
+
+## Diagrams and maths
+
+Use the optional `diagram` field on a question to reference a drawing in `components/ExamDiagram.tsx`. Keep SVG out of Markdown. Define the geometry and accessible title in the component so the paper and practice player use the same figure. The component supplies the scale notice. Write inline expressions between dollar signs and escape each TeX backslash once in JSON. Run `npm test` to check the rendered expressions and diagram references.
