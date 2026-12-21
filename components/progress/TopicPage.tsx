@@ -288,7 +288,7 @@ export default function TopicPage({ subject, year, topicId, from, onBack, action
         </fieldset>
       </section>
 
-      <section aria-labelledby="tp-steps">
+      <section aria-labelledby="tp-steps" className={`border-t pt-5 ${rule}`}>
         <h2 id="tp-steps" className="mb-1 text-xl font-bold text-[color:var(--m-heading)]">
           Next steps
         </h2>
