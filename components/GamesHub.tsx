@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { GAMES, GAME_GROUPS, gameSupports, type GameInfo } from "@/lib/games";
 import { dailyStreak, getBest, getDaily } from "@/lib/gameStats";
 import { getSubject } from "@/lib/subjects";
+import { GameArt, GameGlyph, gameStyle } from "./games/GameArt";
 import type { Subject } from "@/types/mobic";
 
 /** One column on a phone, two on a wide screen, three on a very wide one when the games divide evenly. */
@@ -43,7 +44,7 @@ export default function GamesHub({
   useEffect(() => setTick((n) => n + 1), [subject]); // read saved scores on the client, after hydration
   const rule = "border-[color:var(--m-border)]";
   return (
-    <div className="m-page space-y-8">
+    <div className="m-page game-stage relative space-y-7" style={gameStyle(subject)}>
       <header>
         <h1 className="m-title">Games</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">Revise by playing. Every game uses questions from {info.name}.</p>
@@ -51,7 +52,7 @@ export default function GamesHub({
 
       {GAME_GROUPS.map((group, gi) => (
         <section key={group} aria-labelledby={`games-h-${gi}`}>
-          <h2 id={`games-h-${gi}`} className="mb-1 m-section-title">
+          <h2 id={`games-h-${gi}`} className="mb-2 m-section-title">
             {group}
           </h2>
           <ul className={`${group === GAME_GROUPS[0] ? "" : "border-t"} ${columns(GAMES.filter((g) => g.group === group).length)} ${rule}`}>
@@ -62,19 +63,22 @@ export default function GamesHub({
               return (
                 <li
                   key={g.id}
-                  className={g.id === "daily" ? "flex flex-wrap items-center gap-x-6 gap-y-3 rounded-3xl px-5 py-5 sm:px-6" : `flex flex-wrap items-center gap-x-6 gap-y-3 border-b py-5 ${rule}`}
-                  style={g.id === "daily" ? { background: `color-mix(in srgb, ${info.colour} 13%, var(--m-canvas))` } : undefined}
+                  className={g.id === "daily" ? "game-stage relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-5 py-5 sm:px-6" : `flex flex-wrap items-center gap-x-4 gap-y-3 border-b py-5 ${rule}`}
                 >
-                  <div className="min-w-0 flex-1 basis-64">
-                    <h3 className="text-lg font-semibold text-[color:var(--m-heading)]">{g.title}</h3>
-                    <p className="mt-0.5 text-[15px] leading-relaxed text-[color:var(--m-text)]">{g.blurb}</p>
+                  {g.id === "daily" && <GameArt subject={subject} />}
+                  <div className="min-w-0 flex-1 basis-52">
+                    <div className="flex items-center gap-2.5">
+                      <GameGlyph id={g.id} />
+                      <h3 className="text-base font-semibold text-[color:var(--m-heading)]">{g.title}</h3>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--m-muted)]">{g.blurb}</p>
                     <p className="mt-1 text-xs text-[color:var(--m-muted)]">
                       {g.minutes} · {g.mode}
                       {stat ? <> · <span className="font-semibold text-[color:var(--m-text)]">{stat}</span></> : null}
                     </p>
                   </div>
                   {playable ? (
-                    <button onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-xl bg-[color:var(--m-track)] px-5 text-[15px] font-semibold text-[color:var(--m-heading)] transition-colors hover:bg-primary/10"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
+                    <button onClick={() => onPlay(g.id, subject)} className={g.id === "daily" ? "btn-chunk shrink-0" : "inline-flex min-h-11 shrink-0 items-center rounded-lg bg-[color:var(--m-track)] px-4 text-sm font-medium text-[color:var(--m-heading)] transition-colors hover:bg-primary/10"} aria-label={`${g.id === "daily" && getDaily(subject) ? "View" : "Play"} ${g.title} with ${info.name}`}>
                       {g.id === "daily" && getDaily(subject) ? "View" : "Play"}
                     </button>
                   ) : (

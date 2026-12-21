@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
+import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import { loadGlossary, seededRng, shuffled, type Term } from "@/lib/gameContent";
 import { dailyStreak, getDaily, saveDaily, todayKey } from "@/lib/gameStats";
 import { recordEvidence } from "@/lib/evidence";
@@ -78,7 +78,7 @@ export default function DailyGame({ subject, courseName, subjectName, onClose }:
 
   const q = qs[i];
   return (
-    <GameShell title="Daily Challenge" course={courseName} onClose={onClose}>
+    <GameShell subject={subject} game="daily" title="Daily Challenge" course={courseName} onClose={onClose}>
       {!terms ? (
         <Loading failed={failed} what="today's questions" />
       ) : finished ? (
@@ -111,6 +111,7 @@ export default function DailyGame({ subject, courseName, subjectName, onClose }:
               Question {i + 1} of {N} · {dayLabel(day)}
               {streak > 0 ? ` · ${streak} day streak` : ""}
             </p>
+            <RoundMeter count={N} filled={i + 1} results={chosen === null ? marks : [...marks, chosen === q.answer]} />
             <h2 id="dq" className="mt-4 text-xs font-semibold uppercase tracking-wide text-[color:var(--m-muted)]">
               {q.kind === "term" ? "Which term is described?" : "Which definition is right?"}
             </h2>
@@ -125,10 +126,11 @@ export default function DailyGame({ subject, courseName, subjectName, onClose }:
                     <button
                       onClick={() => choose(k)}
                       aria-disabled={done}
-                      className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left text-[15px] leading-snug transition ${
+                      data-result={done && mine ? (right ? "good" : "bad") : undefined}
+                      className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left text-[15px] leading-snug transition ${
                         done
                           ? right
-                            ? "border-[color:var(--m-good)] bg-[color:var(--m-surface)]"
+                            ? "border-[color:var(--m-good)] bg-[color:var(--m-good-bg)]"
                             : mine
                               ? "border-[color:var(--m-bad)] bg-[color:var(--m-error-bg)]"
                               : "border-[color:var(--m-border)] opacity-70"

@@ -20,11 +20,13 @@ const PLAY = "M7 4l13 8-13 8V4z";
 export default function ListenButton({
   getText,
   label = "Listen",
+  compact = false,
   className = "",
   subject,
 }: {
   getText: () => string;
   label?: string;
+  compact?: boolean;
   className?: string;
   /** What is being read, for the accessible name, e.g. "question 3". */
   subject?: string;
@@ -39,28 +41,28 @@ export default function ListenButton({
 
   if (state === "idle") {
     return (
-      <button type="button" className={base} aria-label={`${label}${what} aloud`} onClick={() => speak(toSpeakable(getText()))}>
+      <button type="button" className={base} title={label} aria-label={`${label}${what} aloud`} onClick={() => speak(toSpeakable(getText()))}>
         <Icon d={SPEAKER} />
-        {label}
+        {!compact && label}
       </button>
     );
   }
   return (
     <span role="group" aria-label={`Reading${what} aloud`} className="inline-flex items-center gap-1.5 print:hidden">
       {state === "playing" ? (
-        <button type="button" className={base} aria-label={`Pause reading${what}`} onClick={pause}>
+        <button type="button" className={base} title="Pause" aria-label={`Pause reading${what}`} onClick={pause}>
           <Icon d={PAUSE} />
-          Pause
+          {!compact && "Pause"}
         </button>
       ) : (
-        <button type="button" className={base} aria-label={`Resume reading${what}`} onClick={resume}>
+        <button type="button" className={base} title="Resume" aria-label={`Resume reading${what}`} onClick={resume}>
           <Icon d={PLAY} />
-          Resume
+          {!compact && "Resume"}
         </button>
       )}
-      <button type="button" className={base} aria-label={`Stop reading${what}`} onClick={stop}>
+      <button type="button" className={base} title="Stop" aria-label={`Stop reading${what}`} onClick={stop}>
         <Icon d={STOP} />
-        Stop
+        {!compact && "Stop"}
       </button>
     </span>
   );

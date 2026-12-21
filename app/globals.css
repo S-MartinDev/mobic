@@ -4,19 +4,21 @@
 @tailwind utilities;
 
 /* html gets the theme colour from the boot script. The body must not paint its own colour on top: Safari tints its top and bottom bars from it, and a fixed dark body made them black on a light theme. */
-html { background: #0B1226; color-scheme: dark; }
+html { background: #101522; color-scheme: dark; }
 body { background: transparent; }
 /* Keep the server-rendered dark shell off saved light, warm and contrast backgrounds. */
 html[data-theme]:not([data-theme="dark"]) [data-mobic][data-loading] { visibility: hidden; }
 html, body { color: #F4F4F5; font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; }
-/* Use the active theme's field colour, including in high contrast. */
+html { --font-display: var(--font-body); }
+[data-mobic] { --m-scroll-thumb: color-mix(in srgb, var(--m-muted) 28%, transparent); }
+[data-mobic][data-theme="contrast"] { --m-scroll-thumb: var(--m-field); }
 [data-mobic], [data-mobic] * {
   scrollbar-width: thin;
-  scrollbar-color: var(--m-field) transparent;
+  scrollbar-color: var(--m-scroll-thumb) transparent;
 }
 @supports not (scrollbar-width: thin) {
   *::-webkit-scrollbar { width: 8px; height: 8px; }
-  *::-webkit-scrollbar-thumb { background: var(--m-field, #63708c); border-radius: 8px; }
+  *::-webkit-scrollbar-thumb { background: var(--m-scroll-thumb, #63708c); border-radius: 8px; }
   *::-webkit-scrollbar-track { background: transparent; }
 }
 
@@ -36,19 +38,30 @@ html, body { color: #F4F4F5; font-family: var(--font-body), ui-sans-serif, syste
 .md .katex-display { overflow-x: auto; overflow-y: hidden; padding: .3rem 0; margin: .5em 0; }
 
 h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans-serif; letter-spacing: -0.02em; }
-::selection { background: #FFD84D88; color: #0E1630; }
+::selection { background: #385B9E; color: white; }
 @keyframes tick-draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
 .tick-draw { stroke-dasharray: 40; animation: tick-draw .6s .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .tick-draw { animation: none; } }
-/* Focus ring (WCAG 2.4.7 / 1.4.11): dark-blue on light surfaces (8:1), yellow on dark ones (13:1).
-   !important so it also beats the inline `outline: none` used by a few form fields. */
 :root { --zoom: 1; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
 
-:focus-visible:not([tabindex="-1"]) { outline: 3px solid #1E40AF !important; outline-offset: 2px !important; box-shadow: 0 0 0 2px #fff; }
-[data-theme="dark"] :focus-visible:not([tabindex="-1"]),
-[data-theme="contrast"] :focus-visible:not([tabindex="-1"]),
-[data-focus="dark"] :focus-visible:not([tabindex="-1"]),
-[data-mobic-welcome] :focus-visible { outline-color: #FFD84D !important; box-shadow: none; }
+/* Text controls take focus even on pointer clicks. Keep feedback inside the
+   existing edge, with a separate keyboard outline for navigation controls. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--m-focus-field, #385B9E) !important;
+  outline-offset: 2px !important;
+}
+[data-theme="dark"], [data-focus="dark"], [data-mobic-welcome] { --m-focus-field: #91ACE7; }
+[data-theme="contrast"] { --m-focus-field: white; }
+:is([data-focus="dark"], [data-mobic-welcome]) :focus-visible:not([tabindex="-1"]) {
+  outline-color: #91ACE7 !important;
+}
+:is(textarea, input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=file],[type=color]), [contenteditable=true]):focus {
+  outline: none !important;
+  box-shadow: inset 0 0 0 1px var(--m-focus-field, #385B9E) !important;
+}
+@media (forced-colors: active) {
+  html body :is(input, textarea, [contenteditable=true]):focus-visible:focus { outline: 2px solid Highlight !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
@@ -60,8 +73,8 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.m-title { font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem); }
-.m-section-title { font-size: 1.1875rem; letter-spacing: -.015em; }
+.m-title { font-size: clamp(1.5rem, 1.25rem + .6vw, 1.75rem); }
+.m-section-title { font-size: 1.0625rem; letter-spacing: -.015em; }
 .m-dialog-shadow { box-shadow: 0 12px 36px rgb(0 0 0 / .16); }
 
 .btn-chunk {
@@ -70,7 +83,7 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
   justify-content: center;
   min-height: 44px;
   padding: 10px 20px;
-  border-radius: .75rem;
+  border-radius: .625rem;
   background: rgb(var(--m-primary-rgb));
   color: white;
   font-size: .9375rem;
@@ -146,8 +159,17 @@ body { overscroll-behavior: none; }
 body:has([data-mobic]) { overflow: hidden; }
 .m-scroll { position: relative; overscroll-behavior-y: contain; }
 
-/* The composer's own box shows focus (solid border and ring around the whole field), so the browser-style ring on the text area inside it is dropped. */
-#composer:focus-visible { outline: none !important; box-shadow: none !important; }
+/* The shared edge of the composer shows focus, including attachment and mark controls. */
+.m-composer { border: 1px solid var(--m-border); background: var(--m-surface); transition: border-color .15s; }
+.m-composer:focus-within { border-color: var(--m-field); }
+#composer:focus { box-shadow: none !important; }
+#composer { field-sizing: content; }
+@media (forced-colors: active) { .m-composer:focus-within { border-color: Highlight; } }
+.m-conversation .md { font-size: 1rem; line-height: 1.7; }
+.m-conversation .md p + p { margin-top: .9em; }
+.m-conversation .md li + li { margin-top: .35em; }
+.m-reply-tools .m-icon-button { width: 2.25rem; height: 2.25rem; }
+.m-reply-tools svg { width: 17px; height: 17px; }
 
 /* iOS Safari zooms the page in when a field with text smaller than 16px is focused. Keep every field at 16px on touch screens. */
 @media (pointer: coarse) {
@@ -195,7 +217,7 @@ body:has([data-mobic]) { overflow: hidden; }
   border: 1px solid var(--m-field);
 }
 .m-search::placeholder { color: var(--m-muted); }
-.m-search:focus { border-color: var(--m-accent-text); }
+.m-search:focus { border-color: var(--m-focus-field, #385B9E); }
 .m-loading { display: flex; gap: .75rem; align-items: center; color: var(--m-muted); }
 .m-loading::before {
   content: "";
@@ -212,18 +234,19 @@ body:has([data-mobic]) { overflow: hidden; }
 /* Base the dashboard columns on the space left after the sidebar and text zoom. */
 .m-container { container-type: inline-size; }
 .m-subjects { container-type: inline-size; }
+.m-dashboard { max-width: 72rem; margin: 0 auto; }
 .m-home-side { order: 2; }
 @container (min-width: 55rem) {
   .m-detail { grid-template-columns: minmax(0,1fr) 20rem; column-gap: 2rem; }
   .m-detail > :first-child { grid-column: 1 / -1; }
   .m-detail > .m-detail-side { grid-column: 2; grid-row: 2; align-self: start; }
   .m-detail > .m-detail-content { grid-column: 1; grid-row: 2; }
-  .m-dashboard { grid-template-columns: minmax(0, 1fr) minmax(17rem, 31%); column-gap: 2.5rem; }
+  .m-dashboard { grid-template-columns: minmax(0, 1fr) minmax(17rem, 31%); column-gap: clamp(2rem, 5cqw, 4.5rem); }
   .m-dashboard > header { grid-column: 1 / -1; }
   .m-home-side { grid-column: 2; grid-row: 2 / span 2; order: initial; }
 }
 @container (min-width: 35rem) {
-  .m-subject-row { grid-template-columns: auto minmax(9rem,1fr) 5rem minmax(0,1.15fr) auto; column-gap: 1rem; }
+  .m-subject-row { grid-template-columns: auto minmax(8rem,1fr) auto minmax(0,1.3fr) auto; column-gap: 1rem; }
   .m-subject-next { grid-column: auto; }
   .m-subject-arrow { display: block; }
 }
@@ -267,3 +290,44 @@ body:has([data-mobic]) { overflow: hidden; }
 @media (max-width: 639px) {
   .m-practice-topics { max-height: none; overflow: visible; padding: 0; }
 }
+
+/* Game illustrations stay at the edge of the play area. The subject ink is
+   decorative. Text and answer feedback use the student's theme. */
+.game-stage {
+  isolation: isolate;
+  --game-tone: color-mix(in srgb, var(--game-ink) 73%, var(--m-heading));
+}
+.game-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--game-ink);
+  background: radial-gradient(ellipse at 98% 0%, color-mix(in srgb, currentColor 11%, transparent), transparent 58%);
+}
+.game-art svg {
+  position: absolute;
+  top: -1rem;
+  right: -2rem;
+  width: clamp(16rem, 34vw, 38rem);
+  opacity: .28;
+  mask-image: linear-gradient(240deg, black 15%, transparent 82%);
+}
+.game-glyph { color: var(--game-tone); }
+.game-meter { display: flex; gap: .25rem; margin: 1rem 0; }
+.game-meter span { flex: 1; height: 4px; border-radius: 2px; background: var(--m-track); transition: background-color .2s; }
+.game-meter [data-state="active"] { background: var(--game-tone); }
+.game-meter [data-state="good"] { background: var(--m-good); }
+.game-meter [data-state="bad"] { background: var(--m-bad); }
+.game-stage [data-result="good"] { animation: game-hit .24s ease-out; }
+.game-stage [data-result="bad"] { animation: game-miss .24s ease-out; }
+@keyframes game-hit { 45% { transform: scale(1.015); } }
+@keyframes game-miss { 30% { transform: translateX(-3px); } 65% { transform: translateX(3px); } }
+.game-result { animation: m-fade .25s ease-out; border-left: 3px solid var(--game-tone); }
+.game-fall { background-image: radial-gradient(var(--m-border) 1px, transparent 1px); background-size: 18px 18px; }
+@media (max-width: 800px) {
+  .game-art svg { opacity: .17; right: -4rem; }
+}
+[data-theme="contrast"] .game-art { display: none; }
+[data-theme="contrast"] .game-stage { --game-tone: var(--m-heading); }

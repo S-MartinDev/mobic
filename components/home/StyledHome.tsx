@@ -26,7 +26,7 @@ export function Ring({ pct, colour, size = 76, stroke = 9, label, ink }: { pct: 
   );
 }
 
-const H1 = ["text-2xl sm:text-3xl md:text-4xl", "text-2xl sm:text-3xl md:text-4xl", "text-xl sm:text-2xl md:text-2xl"];
+const H1 = ["text-2xl sm:text-3xl", "text-2xl sm:text-3xl", "text-xl sm:text-2xl md:text-2xl"];
 
 /** "Good afternoon, Sam" on one line. If it would not fit it becomes "Hi, Sam", then smaller, so the name is never cut off. */
 function Greeting({ greeting, name }: { greeting: string; name: string }) {
@@ -73,7 +73,7 @@ export function Streak({ n, size = 28 }: { n: number; size?: number }) {
         <path fill="currentColor" d="M12.5 2.5c.4 3-1.2 4.5-2.7 6.2C8.4 10.3 7.5 11.8 7.5 13.8c0 2.7 2.1 5 4.8 5s4.9-2.1 4.9-5c0-2.2-1.1-3.6-2.1-4.9-.3 1-.9 1.6-1.7 1.9.6-2.6.1-5.7-.9-8.3z" />
         {on && <path fill="#FDE68A" d="M12.2 18.8c-1.6 0-2.8-1.2-2.8-2.8 0-1.4.9-2.2 1.7-3 .4 1 1 1.5 1.7 1.7 0-.6.2-1.2.5-1.7.8.8 1.7 1.7 1.7 3 0 1.6-1.2 2.8-2.8 2.8z" />}
       </svg>
-      <span className={`${size < 26 ? "text-lg" : "text-2xl"} font-bold tabular-nums leading-none text-[color:var(--m-heading)]`}>{n}</span>
+      <span className={`${size < 26 ? "text-base" : "text-lg"} font-medium tabular-nums leading-none text-[color:var(--m-heading)]`}>{n}</span>
     </p>
   );
 }
@@ -124,41 +124,53 @@ export default function StyledHome({
   askSlot?: ReactNode;
 }) {
   const weeklyTotal = week.reduce((total, n) => total + n, 0);
-  const first = focus ? { eyebrow: "Today", title: focus.name, body: focus.why, cta: "See steps", run: () => onOpenTopic(focus.id) } : lastChat ? { eyebrow: "Pick up where you left off", title: lastChat.title, body: "", cta: "Continue", run: onOpenChat } : { eyebrow: "Start here", title: "What would you like to learn?", body: "Ask the tutor to explain a topic or mark an answer.", cta: "Ask a question", run: onAsk };
+  const first = focus ? { eyebrow: "Today", title: focus.name, body: focus.why, cta: "See steps", run: () => onOpenTopic(focus.id) } : lastChat ? { eyebrow: "Pick up where you left off", title: lastChat.title, body: "", cta: "Continue", run: onOpenChat } : null;
   const lead = courses.find((course) => course.id === subject);
   const quick: { v: "exam" | "games" | "notes" | "practice" | "progress" | "flashcards"; label: string }[] = [
     { v: "exam", label: "Papers" }, { v: "notes", label: "Notes" }, { v: "flashcards", label: "Flashcards" }, { v: "games", label: "Games" },
   ];
 
   return (
-    <div className="m-dashboard grid min-w-0 grid-cols-1 items-start gap-7">
+    <div className="m-dashboard grid min-w-0 grid-cols-1 items-start gap-7 lg:pt-4">
       {/* The streak sits beside the greeting; on a phone it lives in the top bar instead. */}
       <header className="flex items-center justify-between gap-4">
         <Greeting greeting={greeting} name={name} />
-        <div className="hidden sm:block"><Streak n={streak} /></div>
+        <div className="hidden sm:block"><Streak n={streak} size={22} /></div>
       </header>
 
       {/* One thing to do now */}
-      <section aria-labelledby="today-h" className="min-w-0 rounded-2xl border border-[color:var(--m-divider)] p-5 sm:p-6" style={{ background: tint(lead?.colour ?? "#6366F1", 9) }}>
-        <p id="today-h" className="flex items-center gap-2 text-sm font-medium text-[color:var(--m-muted)]">
-          {lead && <span aria-hidden className="size-2.5 rounded-full" style={{ background: lead.colour }} />}
-          {first.eyebrow}{lead && (focus || !lastChat) ? ` · ${lead.name}` : ""}
-        </p>
-        <p className="mt-2 max-w-2xl [overflow-wrap:anywhere] text-xl font-semibold leading-snug text-[color:var(--m-heading)] sm:text-2xl">{first.title}</p>
-        {first.body && <p className="mt-1 max-w-xl text-sm text-[color:var(--m-text)]">{first.body}</p>}
-        <div className="mt-4 flex flex-wrap gap-2.5">
-          <button onClick={first.run} className="btn-chunk !px-4 !py-2 !text-sm">{first.cta}</button>
-          {focus && (
-            <button
-              onClick={() => lead && onPractise(lead.id)}
-              className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
-              style={{ background: tint(lead?.colour ?? "#6366F1", 26) }}
-            >
-              Practise this subject
-            </button>
-          )}
-        </div>
-      </section>
+      {first ? (
+        <section aria-labelledby="today-h" className="min-w-0 border-b border-[color:var(--m-divider)] pb-6">
+          <p id="today-h" className="flex items-center gap-2 text-sm font-medium text-[color:var(--m-muted)]">
+            {lead && focus && <span aria-hidden className="size-2.5 rounded-full" style={{ background: lead.colour }} />}
+            {first.eyebrow}{lead && focus ? ` · ${lead.name}` : ""}
+          </p>
+          <p className="mt-2 max-w-2xl [overflow-wrap:anywhere] text-xl font-semibold leading-snug text-[color:var(--m-heading)] sm:text-xl">{first.title}</p>
+          {first.body && <p className="mt-1 max-w-xl text-sm text-[color:var(--m-text)]">{first.body}</p>}
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <button onClick={first.run} className="btn-chunk !px-4 !py-2 !text-sm">{first.cta}</button>
+            {focus && (
+              <button
+                onClick={() => lead && onPractise(lead.id)}
+                className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-[color:var(--m-heading)] hover:brightness-95"
+                style={{ background: tint(lead?.colour ?? "#6366F1", 13) }}
+              >
+                Practise this subject
+              </button>
+            )}
+          </div>
+        </section>
+      ) : (
+        <button onClick={onAsk} aria-label="Ask a question" className="group flex w-full items-center justify-between gap-4 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] px-5 py-5 text-left transition-colors hover:border-[color:var(--m-field)]">
+          <span>
+            <span className="block text-base font-medium text-[color:var(--m-heading)]">Ask a question</span>
+            <span className="mt-1 block text-sm text-[color:var(--m-muted)]">Explore a topic or get feedback on your answer.</span>
+          </span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-white transition group-hover:brightness-110">
+            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-7-7 7 7-7 7" /></svg>
+          </span>
+        </button>
+      )}
 
       <div className="m-home-side min-w-0 space-y-6">
         {weeklyTotal > 0 && (
@@ -176,7 +188,7 @@ export default function StyledHome({
       <section aria-labelledby="subj-h" className="m-subjects min-w-0">
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 id="subj-h" className="m-section-title">Your subjects</h2>
-          <button onClick={onManageCourses} className="min-h-10 text-sm font-semibold text-[color:var(--m-accent-text)] underline-offset-4 hover:underline">Add or change</button>
+          <button onClick={onManageCourses} className="min-h-10 text-sm font-medium text-[color:var(--m-muted)] underline-offset-4 hover:underline">Add or change</button>
         </div>
         <ul className="divide-y divide-[color:var(--m-divider)]">
           {courses.map((c) => {
@@ -187,16 +199,16 @@ export default function StyledHome({
             return (
               <li key={c.id}>
                 <button onClick={go} className="m-subject-row group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl px-1 py-4 text-left transition-colors hover:bg-[color:var(--m-surface)] sm:px-2">
-                  <Ring pct={coverage} colour={c.colour} size={50} stroke={5} />
+                  <span aria-hidden className="size-2 rounded-full" style={{ background: c.colour }} />
                   <span className="min-w-0">
-                    <span className="block text-base font-semibold leading-tight text-[color:var(--m-heading)]">{c.name}</span>
-                    <span className="mt-1 block text-xs text-[color:var(--m-muted)]"><span className="sr-only">{coverage}% covered, </span>{c.code} · {c.yearLabel}</span>
+                    <span className="block text-[15px] font-medium leading-tight text-[color:var(--m-heading)]">{c.name}</span>
+                    <span className="mt-1 block text-xs text-[color:var(--m-muted)]">{c.code} · {c.yearLabel} · {coverage}% covered</span>
                   </span>
-                  <span className="text-right">
-                    <span className="block text-xl font-semibold leading-none tabular-nums text-[color:var(--m-heading)]">{big ?? "–"}</span>
-                    <span className="mt-1 block text-[11px] text-[color:var(--m-muted)]">{big ? (s?.target ? `target ${s.target}` : s?.grade ? "estimate" : "from papers") : "no estimate"}</span>
+                  <span className="text-right">{big && <>
+                    <span className="block text-xl font-semibold leading-none tabular-nums text-[color:var(--m-heading)]">{big}</span>
+                    <span className="mt-1 block text-[11px] text-[color:var(--m-muted)]">{s?.target ? `target ${s.target}` : s?.grade ? "estimate" : "from papers"}</span></>}
                   </span>
-                  <span className="m-subject-next col-span-3 min-w-0 text-sm font-medium text-[color:var(--m-accent-text)]">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
+                  <span className="m-subject-next col-span-3 min-w-0 text-sm font-normal text-[color:var(--m-muted)] group-hover:text-[color:var(--m-accent-text)]">{s?.next ? `Next: ${s.next.name}` : `Practise ${c.name}`}</span>
                   <span aria-hidden className="m-subject-arrow hidden text-[color:var(--m-muted)] transition group-hover:translate-x-0.5">→</span>
                 </button>
               </li>

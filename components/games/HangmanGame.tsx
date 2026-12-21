@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import GameShell, { useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
+import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
 import { forTopic, loadGlossary, shuffled, type Term } from "@/lib/gameContent";
 import { recordEvidence } from "@/lib/evidence";
 import { getBest, submitBest } from "@/lib/gameStats";
@@ -121,7 +121,7 @@ export default function HangmanGame({ subject, courseName, onClose, topicId }: G
     .join("");
 
   return (
-    <GameShell title="Key Term Hangman" course={courseName} onClose={onClose}>
+    <GameShell subject={subject} game="hangman" title="Key Term Hangman" course={courseName} onClose={onClose}>
       {!terms ? (
         <Loading failed={failed} what="terms" />
       ) : over ? (
@@ -153,6 +153,7 @@ export default function HangmanGame({ subject, courseName, onClose, topicId }: G
           <p className="mt-1 text-sm text-[color:var(--m-muted)]">
             Term {i + 1} of {deck.length}. Type letters on your keyboard or tap them below.
           </p>
+          <RoundMeter count={deck.length} filled={i + 1} />
           <div className="mt-4 flex items-start gap-5">
             <Gallows lost={LIVES - lives} />
             <div className="min-w-0 flex-1">
@@ -166,7 +167,7 @@ export default function HangmanGame({ subject, courseName, onClose, topicId }: G
           <p
             aria-label={`Term, ${letters.length} different letters: ${shown.split("").map((c) => (c === "_" ? "blank" : c)).join(" ")}`}
             role="img"
-            className={`mt-5 break-words font-mono text-2xl font-bold tracking-[0.2em] ${dead ? "text-[color:var(--m-bad)]" : solved ? "text-[color:var(--m-good)]" : "text-[color:var(--m-heading)]"}`}
+            className={`mt-5 break-words rounded-xl bg-[color:var(--m-surface)] p-4 text-center font-mono text-xl font-bold tracking-[0.2em] ${dead ? "text-[color:var(--m-bad)]" : solved ? "text-[color:var(--m-good)]" : "text-[color:var(--m-heading)]"}`}
           >
             {shown}
           </p>
@@ -181,13 +182,14 @@ export default function HangmanGame({ subject, courseName, onClose, topicId }: G
                       key={l}
                       onClick={() => guess(l)}
                       disabled={used}
+                      data-result={used ? (hit ? "good" : "bad") : undefined}
                       aria-label={used ? `${l}, ${hit ? "in the term" : "not in the term"}` : l}
-                      className={`h-11 rounded-xl border text-sm font-bold ${
+                      className={`h-11 rounded-lg border text-sm font-semibold ${
                         used
                           ? hit
                             ? "border-[color:var(--m-good)] bg-[color:var(--m-box)] text-[color:var(--m-good)]"
                             : "border-transparent bg-[color:var(--m-box)] text-[color:var(--m-muted)] line-through"
-                          : "border-[color:var(--m-field)] text-[color:var(--m-text)] hover:border-primary"
+                          : "border-[color:var(--m-border-strong)] bg-[color:var(--m-surface)] text-[color:var(--m-text)] hover:border-primary"
                       }`}
                     >
                       {l}
