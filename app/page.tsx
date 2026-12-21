@@ -3053,7 +3053,7 @@ export default function Page() {
         <NavItem active={false} onClick={() => { setSettingsOpen(true); setNav(false); }} icon={<SettingsIcon />}>
           Settings
         </NavItem>
-        <div className={rail ? "[&>div]:flex-col [&>div]:items-center [&>div]:gap-y-0" : "px-2"}><LegalLinks /></div>
+        <div className={rail ? "" : "px-2"}><LegalLinks compact={rail} /></div>
       </div>
     </aside>
     </RailContext.Provider>
