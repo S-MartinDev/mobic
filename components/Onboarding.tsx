@@ -38,18 +38,20 @@ const Chevron = () => (
 /**
  * First-run setup: a full-page, three-step flow that asks for a name, then the courses (and the year for each),
  * then lets the student choose where to start. It follows the app's theme. The name can be skipped; at least one course is needed.
- * Built for a phone first: the actions sit in a bar fixed to the bottom of the screen, within thumb reach, on every step.
  */
 export default function Onboarding({
   options,
+  destination, initialCourses = [],
   onDone,
 }: {
   options: OnboardingOption[];
+  destination?: "chess" | "study";
+  initialCourses?: Course[];
   onDone: (result: { name: string; courses: Course[]; start: StartAt }) => void;
 }) {
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
-  const [picked, setPicked] = useState<Course[]>([]);
+  const [picked, setPicked] = useState<Course[]>(initialCourses);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cleaned = name.trim().replace(/\s+/g, " ");
@@ -68,7 +70,9 @@ export default function Onboarding({
 
   const submitName = (e: FormEvent) => {
     e.preventDefault();
-    if (cleaned) setStep(1);
+    if (!cleaned) return;
+    if (destination === "chess") finish("home");
+    else setStep(1);
   };
   const finish = (start: StartAt) =>
     onDone({ name: cleaned, courses: options.filter((o) => picked.some((c) => c.subject === o.id)).map((o) => picked.find((c) => c.subject === o.id)!), start });
@@ -77,17 +81,16 @@ export default function Onboarding({
   const quiet = "min-h-12 rounded-xl px-4 text-[15px] font-semibold text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-heading)]";
   const h1 = "text-[1.75rem] font-semibold leading-tight text-[color:var(--m-heading)] outline-none sm:text-4xl";
   const lead = "mt-3 max-w-xl text-base leading-relaxed text-[color:var(--m-muted)]";
-  /** Stays at the bottom of the screen on every step, so the action is always in reach. */
-  const bar = "sticky bottom-0 z-10 -mx-5 mt-auto flex items-center gap-2 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-5 pb-[max(0.75rem,var(--sab))] pt-3 sm:-mx-10 sm:mt-6 sm:flex-wrap sm:gap-3 sm:border-0 sm:px-10 sm:pb-4";
+  const bar = (step === 0 ? "sticky bottom-0 z-10 " : "") + "-mx-5 mt-auto flex items-center gap-2 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-5 pb-[max(0.75rem,var(--sab))] pt-3 sm:-mx-10 sm:mt-6 sm:flex-wrap sm:gap-3 sm:border-0 sm:px-10 sm:pb-4";
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[color:var(--m-canvas)] print:hidden" data-onboarding="">
+    <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[color:var(--m-canvas)] print:hidden" data-onboarding={step}>
       <div role="dialog" aria-modal="true" aria-labelledby="ob-title" className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-5 pt-[max(1.25rem,var(--sat))] sm:px-10 sm:py-10">
         {/* Brand and progress */}
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight text-[color:var(--m-heading)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.png" alt="" className="h-7 w-auto" />
+            <img src="/icons/mobic-mark.svg" alt="" width="32" height="28" className="shrink-0" />
             <span>Mobic <span className="text-[color:var(--m-accent-text)]">AI</span></span>
           </span>
           <p className="text-sm font-semibold text-[color:var(--m-muted)]" aria-live="polite">
@@ -100,11 +103,10 @@ export default function Onboarding({
           ))}
         </div>
 
-        {/* Step content. The action bar is the last thing in each step so it can stick to the bottom of the screen. */}
-        <div className="m-fade flex flex-1 flex-col pt-8 sm:justify-center sm:py-10" key={step}>
+        <div className="setup-step m-fade flex flex-1 flex-col pt-8 sm:justify-center sm:py-10" key={step}>
+          <div className="setup-video mb-6 shrink-0 sm:mb-8"><VideoWalkthrough /></div>
           {step === 0 && (
             <form onSubmit={submitName} className="flex flex-1 flex-col sm:block sm:flex-none">
-              <div className="mb-6 sm:mb-8"><VideoWalkthrough /></div>
               <div>
                 <h1 id="ob-title" ref={headingRef} tabIndex={-1} className={h1}>
                   <label htmlFor="ob-name">What should we call you?</label>
@@ -128,9 +130,9 @@ export default function Onboarding({
               </div>
               <div className={bar}>
                 <button type="submit" className={primary} disabled={!cleaned}>
-                  Continue
+                  {destination === "chess" ? "Continue to chess" : "Continue"}
                 </button>
-                <button type="button" className={`${quiet} max-sm:order-first`} onClick={() => setStep(1)}>
+                <button type="button" className={`${quiet} max-sm:order-first`} onClick={() => destination === "chess" ? finish("home") : setStep(1)}>
                   Skip
                 </button>
               </div>
@@ -190,7 +192,7 @@ export default function Onboarding({
                 <p role="status" className="basis-full text-[13px] text-[color:var(--m-muted)] empty:hidden sm:mb-1">
                   {picked.length === 0 ? "Choose at least one course to continue." : ""}
                 </p>
-                <button type="button" className={primary} disabled={picked.length === 0} onClick={() => setStep(2)}>
+                <button type="button" className={primary} disabled={picked.length === 0} onClick={() => destination ? finish("home") : setStep(2)}>
                   {picked.length > 1 ? `Continue with ${picked.length} courses` : "Continue"}
                 </button>
                 <button type="button" className={`${quiet} max-sm:order-first`} onClick={() => setStep(0)}>

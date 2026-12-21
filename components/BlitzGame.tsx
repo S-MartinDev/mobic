@@ -24,6 +24,8 @@ import { SceneKey, Mode, PoolQuestion, SCENES, MODES, SPRINT_SECONDS, SUDDEN_SEC
 import BlitzBoard, { clearLocalBoard, submitRun } from "./games/BlitzBoard";
 import { PixelSubjectBackdrop } from "./games/PixelSubjectBackdrop";
 import { gameStyle } from "./games/GameArt";
+import { currentRoute, navigate } from "@/lib/routes";
+import { readRound, saveRound } from "@/lib/roundStorage";
 import { getSubject, subjectFromScene } from "@/lib/subjects";
 import { recordEvidence } from "@/lib/evidence";
 import type { Subject as CourseSubject } from "@/types/mobic";
@@ -302,7 +304,7 @@ function useBlitzAudio() {
       contextRef.current = new Constructor();
     }
     const context = contextRef.current;
-    if (context.state === "suspended") void context.resume();
+    if (context.state === "suspended") void context.resume().catch(() => {});
     return context;
   }, []);
 
@@ -1052,9 +1054,11 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
   const audio = useBlitzAudio();
   const { unlock, playCorrect, playWrong, playTick, playCountdown, playVictory } = audio;
 
-  const [screen, setScreen] = useState<Screen>("lobby");
+  const [entry] = useState(() => currentRoute());
+  const roundId = useRef(new URLSearchParams(location.search).get("run") || "");
+  const [screen, setScreen] = useState<Screen>(entry.mode === "sprint" || entry.mode === "sudden" ? "countdown" : "lobby");
   const [selectedSubject, setSelectedSubject] = useState<SceneKey>(() => (initialSubject ? (getSubject(initialSubject).game.scene as SceneKey) : "biology"));
-  const [mode, setMode] = useState<Mode>("sprint");
+  const [mode, setMode] = useState<Mode>(entry.mode === "sudden" ? "sudden" : "sprint");
   const [countStep, setCountStep] = useState(0);
   const [view, setView] = useState<ArenaView | null>(null);
   const [popups, setPopups] = useState<Popup[]>([]);
@@ -1365,7 +1369,9 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
     setScreen("playing");
   }, [mode, publish, selectedSubject]);
 
-  const startCountdown = useCallback(() => {
+  const startCountdown = useCallback((next: Mode = mode) => {
+    roundId.current = crypto.randomUUID();
+    navigate("/blitz/" + selectedSubject + "/" + next + "?run=" + roundId.current);
     unlock();
     clearTimers();
     runRef.current = null;
@@ -1374,13 +1380,13 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
     setPopups([]);
     setCountStep(0);
     setScreen("countdown");
-  }, [clearTimers, unlock]);
+  }, [clearTimers, unlock, mode, selectedSubject]);
 
   // Pressing a game mode picks it and starts the countdown straight away.
   const pickMode = useCallback(
     (next: Mode) => {
       setMode(next);
-      startCountdown();
+      startCountdown(next);
     },
     [startCountdown],
   );
@@ -1400,14 +1406,46 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
     playCountdown(countStep >= COUNTDOWN_LABELS.length - 1);
   }, [screen, countStep, playCountdown]);
 
+  useEffect(() => {
+    if (screen !== "countdown") return;
+    if (!roundId.current) {
+      roundId.current = crypto.randomUUID();
+      navigate("/blitz/" + selectedSubject + "/" + mode + "?run=" + roundId.current, true);
+      return;
+    }
+    const saved = readRound<{run: RunState; summary?: Summary}>("blitz." + roundId.current);
+    if (!saved || saved.run.scene !== selectedSubject || saved.run.mode !== mode) return;
+    if (saved.summary) {
+      setSummary(saved.summary);
+      setScreen("results");
+      return;
+    }
+    runRef.current = { ...saved.run, lastFrame:performance.now() };
+    publish();
+    setScreen("playing");
+    if (saved.run.reveal) lockThenAdvance();
+    // Read only when entering a run from a URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (screen !== "playing" && screen !== "results") return;
+    const key = "blitz." + roundId.current;
+    const run = runRef.current;
+    if (!run) return;
+    const save = () => saveRound(key, {run, summary: summary ? {...summary, submission:undefined} : undefined});
+    save();
+    window.addEventListener("pagehide",save);
+    return () => { save(); window.removeEventListener("pagehide",save); };
+  }, [screen,summary]);
   const backToLobby = useCallback(() => {
+    navigate("/blitz/" + selectedSubject);
     clearTimers();
     runRef.current = null;
     setView(null);
     setSummary(null);
     setPopups([]);
     setScreen("lobby");
-  }, [clearTimers]);
+  }, [clearTimers,selectedSubject]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1544,13 +1582,13 @@ export default function BlitzGame({ onAskAI, onClose, initialSubject }: BlitzGam
               selectedSubject={selectedSubject}
               mode={mode}
               records={records}
-              setSelectedSubject={setSelectedSubject}
+              setSelectedSubject={scene => {setSelectedSubject(scene); navigate("/blitz/" + scene);}}
               onMode={pickMode}
             />
           )}
           {screen === "playing" && view && <Arena view={view} popups={popups} barRef={barRef} onAnswer={answer} />}
           {screen === "results" && summary && (
-            <Results summary={summary} onAskAI={onAskAI} onReplay={startCountdown} onMenu={backToLobby} />
+            <Results summary={summary} onAskAI={onAskAI} onReplay={() => startCountdown()} onMenu={backToLobby} />
           )}
         </main>
 

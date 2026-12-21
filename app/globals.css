@@ -241,14 +241,15 @@ body:has([data-mobic]) { overflow: hidden; }
   .m-sidebar > * { min-width: calc(15.5rem - 1px); }
   .m-sidebar[data-collapsed="true"] { width: 0; border: 0; padding: 0; visibility: hidden; }
 }
-.m-sidebar-menu { container: menu / size; }
-@container menu (height < 28rem) {
-  .m-sidebar-menu nav { padding-block: .25rem; }
+.m-sidebar-menu { container: menu / size; scrollbar-width: none; }
+.m-sidebar-menu::-webkit-scrollbar { display: none; }
+@container menu (height < 32rem) {
+  .m-sidebar-menu nav { display: flex; flex-direction: column; height: 100%; padding-block: 0; }
   .m-sidebar-menu nav > div { padding-block: .25rem; }
+  .m-sidebar-menu nav > a { flex: 1 1 0; min-height: 1.5rem; max-height: 2.5rem; padding-block: 0; margin-block: 0; }
 }
 @container menu (height < 25rem) {
   .m-sidebar-menu nav > div { display: none; }
-  .m-sidebar-menu nav > button { margin-block: 0; padding-block: .25rem; min-height: 2.25rem; }
 }
 .m-sidebar-legal > div { column-gap: .625rem; justify-content: space-between; }
 .m-settings {
@@ -416,7 +417,7 @@ body:has([data-mobic]) { overflow: hidden; }
 
 /* Keep the game controls on a stable surface while the scenery moves behind them. */
 [data-theme="contrast"] .blitz-art { display: none; }
-.m-game[data-game="match"] {
+.m-game:is([data-game="match"], [data-game="daily"]) {
   position: relative;
   margin-block: max(1rem, var(--sat)) max(1rem, var(--sab));
   width: calc(100% - 1.5rem);
@@ -489,3 +490,34 @@ html[data-motion="reduce"] :is(.match-deal, .blitz-lobby section > div > div) { 
 .notes-md.notes-md > div:has(> table) { margin: 1.3em 0; }
 .notes-md.notes-md h2 { scroll-margin-top: 1rem; outline: none; }
 .notes-md.notes-md h1 + h2 { margin-top: .6em; }
+
+.m-game[data-game="daily"] { background: color-mix(in srgb,var(--m-canvas) 96%,transparent); max-width: 42rem; }
+
+/* Use the spare width on short laptop screens for the walkthrough. */
+[data-onboarding]:not([data-onboarding="0"]) { container: setup / size; }
+@container setup (height < 990px) {
+  [data-onboarding] > [role="dialog"] { padding-block: max(.5rem, var(--sat)) 0; }
+  .setup-step.m-fade { padding-block: .75rem 0; }
+  .setup-step .setup-video { margin-bottom: .75rem; }
+  .setup-step ul { margin-top: .75rem; padding-bottom: 0; gap: .5rem; }
+  .setup-step h1 + p { margin-top: .25rem; line-height: 1.35; }
+  .setup-step li { padding-block: .25rem; }
+  .setup-step li > button { padding-block: .25rem; }
+  .setup-step .border-t { margin-top: .5rem; padding-block: .25rem max(.25rem, var(--sab)); }
+  .setup-step [role="status"] { margin-bottom: 0; }
+}
+@container setup (min-width: 960px) and (height < 900px) {
+  [data-onboarding] > [role="dialog"] { max-width: 76rem; padding-inline: 1.5rem; }
+  .setup-step.m-fade { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; align-items: center; }
+  .setup-step .setup-video > button { flex-direction: column; text-align: center; }
+  .setup-video button > span:last-child { margin: auto; }
+  .setup-step ul { gap: .375rem; }
+  .setup-step li > button[aria-pressed] { min-height: 2.75rem; }
+  .setup-step li [role="group"] { margin-block: .125rem; }
+  .setup-step li [role="group"] button { min-height: 2rem; }
+  .setup-step [role="status"] { flex-basis: auto; }
+  .setup-step .border-t { margin-inline: 0; padding-inline: 0; }
+  .setup-step li:has([role="group"]) { display: flex; align-items: center; gap: .5rem; }
+  .setup-step li [role="group"] { flex: none; flex-direction: column; gap: .125rem; }
+  .setup-step li [role="group"] button { min-height: 1.75rem; font-size: .75rem; }
+}

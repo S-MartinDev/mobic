@@ -1,5 +1,7 @@
 
 "use client";
+import { updateQuery } from "@/lib/routes";
+import { useSearchParams } from "next/navigation";
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -392,13 +394,15 @@ export default function RequiredPracticals({ onClose, embedded = false, course }
   const followsHeader = embedded && !!course;
   const unsupported = followsHeader && course !== "Biology" && course !== "Chemistry";
   const subject: Subject = followsHeader && !unsupported ? (course as Subject) : picked;
-  const [number, setNumber] = useState(1);
-  useEffect(() => setNumber(1), [course]);
+  const query = useSearchParams();
+  const number = Number(query.get("practical")) || 1;
+  const setNumber = (practical:number) => updateQuery({practical,notebook:null});
   const root = useRef<HTMLDivElement>(null);
   const items = PRACTICALS_BANK.filter((p) => p.subject === subject);
   const practical = items.find((p) => p.number === number) ?? items[0];
 
-  const [open, setOpen] = useState(false);
+  const open = query.has("notebook");
+  const setOpen = React.useCallback((visible:boolean) => updateQuery({notebook:visible ? 1 : null}), []);
   const notebook = useRef<HTMLButtonElement>(null);
   const close = React.useCallback(() => {
     setOpen(false);

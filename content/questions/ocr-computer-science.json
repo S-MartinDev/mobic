@@ -45,7 +45,7 @@
   "id": "cs-04",
   "subject": "computerscience",
   "year": 12,
-  "topic": "1.2.4 Types of programming language",
+  "topic": "1.2.2 Applications generation",
   "marks": 2,
   "question": "Distinguish between a compiler and an interpreter. [2 marks]",
   "modelAnswer": "A compiler translates the whole source program into machine code before it is run. An interpreter translates and executes the program one line at a time.",
@@ -298,7 +298,7 @@
   "id": "cs-22",
   "subject": "computerscience",
   "year": 13,
-  "topic": "2.2.1 Programming techniques",
+  "topic": "1.2.4 Types of programming language",
   "marks": 4,
   "question": "Describe what is meant by (a) encapsulation and (b) inheritance in object-oriented programming. [4 marks]",
   "modelAnswer": "(a) Encapsulation bundles data and the methods that act on it in a class and restricts direct access to the data, for example with private attributes and getters/setters. (b) Inheritance lets a child class acquire the attributes and methods of a parent class so that code is reused and extended.",
@@ -707,6 +707,21 @@
    "Problem is repeatedly broken into smaller sub-problems (1).",
    "The sub-problems are solved and the results combined (1).",
    "Names an algorithm, e.g. binary search/merge sort/quick sort (1)."
+  ]
+ },
+ {
+  "id": "cs-52",
+  "subject": "computerscience",
+  "year": 12,
+  "topic": "1.2.3 Software development",
+  "marks": 9,
+  "question": "A hospital is replacing its booking system. Patient safety checks are fixed by regulation, but reception staff expect the booking interface to change during testing. Discuss the suitability of agile development compared with a waterfall approach for this project. [9 marks]",
+  "modelAnswer": "Agile iterations let reception staff test prototypes against real booking tasks. Early feedback could expose a workflow that creates duplicate bookings. Short cycles let the team correct this before the final release, though frequent changes increase regression testing and require staff time. Waterfall provides signed requirements and test plans that auditors can trace to each safety rule. Its late user testing makes interface changes more expensive. I would fix the safety requirements and acceptance tests up front, develop the interface iteratively against those tests and release only after documented clinical approval.",
+  "markScheme": [
+   "7–9 marks for a sustained comparison applied to the hospital, weighing consequences and reaching a supported conclusion.",
+   "4–6 marks for some developed comparison with application to the system.",
+   "1–3 marks for isolated relevant knowledge. Zero for no creditworthy response.",
+   "Indicative considerations include requirements stability, user feedback, regression testing, traceability and release risk."
   ]
  }
 ]

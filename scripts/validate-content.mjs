@@ -88,9 +88,22 @@ for (const id of ids) {
 }
 
 // ---- questions
+const daily = read("content/daily.json");
 const seen = new Set();
 const counts = {};
 for (const id of ids) {
+  const topics = read(`content/topics/${id}.json`);
+  const course = id.split("-").slice(1).join("");
+  const rows = daily[id] ?? [];
+  if (new Set(rows.map(q => q.prompt)).size !== rows.length) bad(id, "duplicate daily question");
+  if (rows.filter(q => topics.some(t => t.id === q.topic && t.year === 12)).length < 10)
+    bad(id, "need at least ten Year 12 daily questions");
+  for (const q of rows) {
+    const choices = [q.correct, ...q.distractors];
+    if (!topicIds[id].has(q.topic) || !str(q.prompt) || !str(q.explanation) ||
+        choices.length !== 4 || !choices.every(str) || new Set(choices).size !== 4)
+      bad(id, "invalid daily question: " + q.prompt);
+  }
   const file = `content/questions/${id}.json`;
   if (!fs.existsSync(path.join(root, file))) {
     bad(file, "missing (every subject needs a question file, even if empty)");
@@ -107,6 +120,8 @@ for (const id of ids) {
     if (!str(q.id)) bad(w, "id is missing");
     else if (seen.has(q.id)) bad(w, `duplicate id "${q.id}"`);
     else seen.add(q.id);
+    if (q.subject !== course) bad(w, "incorrect subject");
+    if (topics.find(t => t.name === q.topic)?.year > q.year) bad(w, "question predates its topic");
     if (!str(q.topic)) bad(w, "topic is missing");
     else if (topicNames[id] && !topicNames[id].has(q.topic)) bad(w, `topic "${q.topic}" is not in content/topics/${id}.json`);
     if (!str(q.question)) bad(w, "question text is missing");
@@ -121,7 +136,7 @@ for (const id of ids) {
   });
 }
 
-// ---- glossary (Match, Gravity, Hangman, Daily Challenge)
+// ---- glossary (Match, Gravity, Hangman)
 const gcounts = {};
 for (const id of ids) {
   const file = `content/glossary/${id}.json`;

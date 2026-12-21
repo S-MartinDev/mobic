@@ -80,9 +80,9 @@ const BIOLOGY: RequiredPractical[] = [
     examinerNotes: L`Keep enzyme and substrate concentrations constant when investigating temperature or pH.|$\text{rate} = \dfrac{\text{change in concentration}}{\text{time}}$|For time to a fixed endpoint, $\text{rate} \propto \dfrac{1}{t}$.|For a progress curve, draw a tangent at $t = 0$ to find the initial rate.|Plot the independent variable on the x-axis and rate on the y-axis.|High temperatures break bonds holding the tertiary structure, so the active site changes shape and the enzyme is denatured.`,
     safetyAndErrors: L`Wear eye protection; enzymes can be irritants or sensitisers.|Take care with hot water baths.|Handle glassware carefully.|Delays in starting the stopwatch affect the rate.|Judge the same endpoint in every trial.|Temperature fluctuations affect enzyme activity.`,
     quiz: [
-      q("Why can 1/time be used as a measure of rate?", L`Time is proportional to enzyme concentration|For a fixed endpoint, a shorter time means a faster reaction|Enzymes denature over time|Substrate concentration increases with time`, 1, "The same amount of substrate is converted each time, so a shorter time means a greater rate."),
+      q("An enzyme experiment measures the time taken to break down a fixed amount of substrate. Why can 1/time be used to compare reaction rates?", L`Time is proportional to enzyme concentration|For a fixed endpoint, a shorter time means a faster reaction|Enzymes denature over time|Substrate concentration increases with time`, 1, "The same amount of substrate is converted each time, so a shorter time means a greater rate."),
       q("What happens to an enzyme well above its optimum temperature?", L`Its active site changes shape|Its substrate concentration increases|Its tertiary structure becomes more stable|The activation energy of the uncatalysed reaction rises`, 0, "Bonds maintaining the tertiary structure break, changing the shape of the active site."),
-      q("Which must be controlled when investigating the effect of pH?", L`pH|Temperature|The independent variable|Reaction rate`, 1, "Temperature must be constant so that changes in rate can be attributed to pH."),
+      q("Which factor must be kept constant when testing how pH affects enzyme activity?", L`pH|Temperature|The independent variable|Reaction rate`, 1, "Temperature must be constant so that changes in rate can be attributed to pH."),
     ],
   }),
   bio({
@@ -101,7 +101,7 @@ const BIOLOGY: RequiredPractical[] = [
     examinerNotes: L`Use the meristem because its cells divide by mitosis.|Stain increases contrast so chromosomes can be seen.|Squashing gives a single layer of cells so light passes through.|$\text{mitotic index} = \dfrac{\text{number of cells in mitosis}}{\text{total number of cells}}$|Identify prophase, metaphase, anaphase and telophase from chromosome appearance and position.|Do not move the coverslip sideways: this damages chromosomes.`,
     safetyAndErrors: L`Hydrochloric acid is hazardous: wear goggles and gloves.|Stains irritate and mark skin.|Cut away from fingers with the scalpel.|Coverslips break easily.|Avoid counting a cell twice.|Count several fields of view to reduce sampling error.`,
     quiz: [
-      q("Why is the root tip used?", L`It contains mature xylem|It contains actively dividing meristematic cells|Its cells have the largest vacuoles|It contains no cells`, 1, "Meristematic cells divide frequently by mitosis."),
+      q("Why use a root tip to observe mitosis under a microscope?", L`It contains mature xylem|It contains actively dividing meristematic cells|Its cells have the largest vacuoles|It contains no cells`, 1, "Meristematic cells divide frequently by mitosis."),
       q("Which expression gives the mitotic index?", L`Total cells ÷ cells in mitosis|Cells in interphase ÷ total cells|Cells in mitosis ÷ total cells|Cells in mitosis × total cells`, 2, "It is the proportion of observed cells that are in mitosis."),
       q("In which stage do chromosomes line up at the equator?", L`Prophase|Metaphase|Anaphase|Telophase`, 1, "They align at the equator in metaphase, before sister chromatids separate."),
     ],
@@ -122,9 +122,9 @@ const BIOLOGY: RequiredPractical[] = [
     examinerNotes: L`$\%\ \text{change} = \dfrac{\text{final mass} - \text{initial mass}}{\text{initial mass}} \times 100$|Plot concentration on the x-axis and percentage change on the y-axis.|Where the line crosses the x-axis there is no net movement of water.|Use a reference table to convert that concentration to the water potential of the tissue.|Water moves by osmosis from higher to lower water potential across a partially permeable membrane.`,
     safetyAndErrors: L`Take care with scalpels and cork borers.|Use a balance on a level surface.|Inconsistent blotting changes measured mass.|Unequal dimensions change surface area to volume ratio.|Evaporation changes concentration.|Inaccurate dilutions affect the estimate.`,
     quiz: [
-      q("What does the x-intercept of the graph represent?", L`Maximum water uptake|No net movement of water|Maximum water loss|Complete plasmolysis`, 1, "The water potential of the solution equals that of the tissue."),
+      q("A student plots percentage change in potato mass on the y-axis against sucrose concentration on the x-axis. What does the x-intercept represent?", L`Maximum water uptake|No net movement of water|Maximum water loss|Complete plasmolysis`, 1, "The water potential of the solution equals that of the tissue."),
       q("Tissue is placed in a solution of higher water potential. What happens?", L`Water enters cells by osmosis|Water leaves cells by osmosis|Active transport stops permanently|The cell wall becomes partially permeable`, 0, "Water moves down the water potential gradient into the cells."),
-      q("Why is percentage change in mass used?", L`It removes all errors|It allows for different initial masses|It measures water potential directly|It removes the need for repeats`, 1, "Percentage change allows samples of different starting mass to be compared."),
+      q("Why compare percentage changes in mass rather than changes in grams when testing potato cylinders in sucrose solutions?", L`It removes all errors|It allows for different initial masses|It measures water potential directly|It removes the need for repeats`, 1, "Percentage change allows samples of different starting mass to be compared."),
     ],
   }),
   bio({
@@ -144,8 +144,8 @@ const BIOLOGY: RequiredPractical[] = [
     safetyAndErrors: L`Ethanol is highly flammable: no naked flames.|Wear goggles.|Take care with hot water and scalpels.|Unequal pieces change surface area.|Poor rinsing gives falsely high absorbance.|Use the same filter and a suitable blank.`,
     quiz: [
       q("Which pigment is released from beetroot?", L`Chlorophyll|Anthocyanin|Betalain|Haemoglobin`, 2, "Beetroot vacuoles contain red betalain pigment."),
-      q("Why does high temperature increase permeability?", L`More bilayers form|It disrupts membrane structure|Proteins become carbohydrates|Cellulose production increases`, 1, "Phospholipids move more and membrane proteins denature, leaving gaps."),
-      q("What does a higher absorbance indicate?", L`Less pigment in solution|More pigment in solution|Lower permeability|Fewer cells`, 1, "More betalain in the solution absorbs more light."),
+      q("Why does heating beetroot increase the permeability of its cell membranes?", L`More bilayers form|It disrupts membrane structure|Proteins become carbohydrates|Cellulose production increases`, 1, "Phospholipids move more and membrane proteins denature, leaving gaps."),
+      q("A student measures the absorbance of the water surrounding beetroot discs at a fixed wavelength. What does a higher absorbance indicate?", L`Less pigment in solution|More pigment in solution|Lower permeability|Fewer cells`, 1, "More betalain in the solution absorbs more light."),
     ],
   }),
   bio({
@@ -187,7 +187,7 @@ const BIOLOGY: RequiredPractical[] = [
     quiz: [
       q("What is the main purpose of aseptic technique?", L`Increase mutation rate|Prevent contamination|Increase resistance|Reduce agar concentration`, 1, "It stops unwanted microorganisms entering and limits exposure."),
       q("What does a zone of inhibition show?", L`Increased reproduction|An area without visible bacterial growth|Increased agar permeability|Extra nutrients`, 1, "The antimicrobial has prevented growth around the disc."),
-      q("Why incubate at no more than 25 °C?", L`To prevent all growth|To encourage human pathogens|To reduce the risk of growing human pathogens|To denature bacterial enzymes`, 2, "Human pathogens tend to grow best near body temperature."),
+      q("Why are bacterial cultures in a school laboratory incubated at no more than 25 °C?", L`To prevent all growth|To encourage human pathogens|To reduce the risk of growing human pathogens|To denature bacterial enzymes`, 2, "Human pathogens tend to grow best near body temperature."),
     ],
   }),
   bio({
@@ -206,9 +206,9 @@ const BIOLOGY: RequiredPractical[] = [
     examinerNotes: L`Pencil does not dissolve in the solvent.|The origin stays above the solvent so pigments do not dissolve into the reservoir.|Pigments differ in solubility in the mobile phase and affinity for the stationary phase.|$R_f = \dfrac{\text{distance moved by pigment}}{\text{distance moved by solvent front}}$|Compare Rf values only for the same solvent and conditions.`,
     safetyAndErrors: L`Solvents are flammable: no ignition sources.|Ventilate well or use a fume cupboard.|Wear gloves and eye protection.|Overloading causes overlapping spots.|Pigments fade, so mark spots promptly.`,
     quiz: [
-      q("Why is the origin drawn in pencil?", L`It increases solubility|Graphite does not dissolve in the solvent|It prevents evaporation|It extends the solvent front`, 1, "Graphite stays put and does not interfere."),
+      q("Why draw the origin in pencil when separating leaf pigments by paper chromatography?", L`It increases solubility|Graphite does not dissolve in the solvent|It prevents evaporation|It extends the solvent front`, 1, "Graphite stays put and does not interfere."),
       q("Which gives Rf?", L`Solvent distance ÷ pigment distance|Pigment distance × solvent distance|Pigment distance ÷ solvent front distance|Pigment distance + solvent distance`, 2, "Rf is the fraction of the solvent front distance travelled by the pigment."),
-      q("Why do pigments separate?", L`Identical solubilities|Different solubilities and affinities for the stationary phase|Identical structures|Identical speeds`, 1, "These differences give different distances travelled."),
+      q("Why do leaf pigments separate as the solvent travels up chromatography paper?", L`Identical solubilities|Different solubilities and affinities for the stationary phase|Identical structures|Identical speeds`, 1, "These differences give different distances travelled."),
     ],
   }),
   bio({
@@ -228,8 +228,8 @@ const BIOLOGY: RequiredPractical[] = [
     safetyAndErrors: L`Wear gloves and eye protection with DCPIP.|Balance centrifuge tubes.|Keep water away from electrical equipment.|A lamp can heat the sample: use a water screen.|Damaged chloroplasts or uneven suspensions affect results.`,
     quiz: [
       q("What colour change occurs when DCPIP is reduced?", L`Colourless to blue|Blue to colourless|Colourless to red|A precipitate forms`, 1, "Oxidised DCPIP is blue and reduced DCPIP is colourless."),
-      q("What is the role of DCPIP?", L`Enzyme|Artificial electron acceptor|Photosynthetic pigment|Proton pump`, 1, "It accepts electrons in place of NADP."),
-      q("Why include a dark control?", L`To measure the Calvin cycle|To show whether DCPIP is reduced without light|To add chlorophyll|To protect chloroplasts`, 1, "It shows that reduction depends on light."),
+      q("What role does DCPIP play in an experiment on the light-dependent reactions in isolated chloroplasts?", L`Enzyme|Artificial electron acceptor|Photosynthetic pigment|Proton pump`, 1, "It accepts electrons in place of NADP."),
+      q("Why keep one tube of chloroplasts and DCPIP in darkness when testing the effect of light?", L`To measure the Calvin cycle|To show whether DCPIP is reduced without light|To add chlorophyll|To protect chloroplasts`, 1, "It shows that reduction depends on light."),
     ],
   }),
   bio({
@@ -269,7 +269,7 @@ const BIOLOGY: RequiredPractical[] = [
     examinerNotes: L`Taxis is a directional response; kinesis is a change in the rate of movement or turning that is not directional.|A final distribution alone cannot distinguish taxis from kinesis.|The null hypothesis is that animals are distributed equally.|$\chi^2 = \sum \dfrac{(O - E)^2}{E}$ is suitable for counts in categories.|If $\chi^2$ exceeds the critical value at $p = 0.05$, reject the null hypothesis.`,
     safetyAndErrors: L`Handle animals gently and avoid harmful conditions.|Wash hands afterwards.|Drying agents can irritate: keep them separate from animals and skin.|Control positional bias.|Animals may follow one another or become stressed.`,
     quiz: [
-      q("Why swap the positions of the conditions?", L`To add animals|To control for positional bias|To raise humidity|To shorten trials`, 1, "It shows the response is to the variable, not the position."),
+      q("In a choice chamber, why swap the damp and dry sides between trials?", L`To add animals|To control for positional bias|To raise humidity|To shorten trials`, 1, "It shows the response is to the variable, not the position."),
       q("What is positive phototaxis?", L`Movement away from light|Directional movement towards light|Random movement in darkness|Movement towards humidity`, 1, "A positive taxis is movement towards the stimulus."),
       q("In a humidity preference test, which should stay constant between trials?", L`Humidity difference being tested is varied freely|Number of animals|Nothing|The results`, 1, "A constant number makes trials comparable."),
     ],
@@ -290,9 +290,9 @@ const BIOLOGY: RequiredPractical[] = [
     examinerNotes: L`A blank corrects for absorbance not caused by glucose.|With Benedict's, measuring the remaining blue filtrate with a red filter means more glucose gives lower absorbance.|Other reagents may give absorbance that rises with glucose, so read the graph for the method used.|Interpolate; do not extrapolate.|Dilute a sample that falls outside the range, then multiply by the dilution factor.`,
     safetyAndErrors: L`Wear goggles and gloves.|Benedict's reagent can irritate.|Take care with hot water.|Keep cuvettes clean and free of fingerprints.|Use the same timing for all samples.`,
     quiz: [
-      q("What is a calibration curve used for here?", L`Finding an unknown glucose concentration|Measuring enzyme concentration|Finding water potential|Calculating mitotic index`, 0, "The unknown's reading is matched to a concentration."),
-      q("Why use a blank?", L`To add glucose|To correct for background absorbance|To reduce sample volume|To raise temperature`, 1, "It accounts for absorbance from solvent and reagent."),
-      q("The unknown falls beyond the most concentrated standard. What next?", L`Extrapolate freely|Ignore it|Dilute it and measure again|Change filter at random`, 2, "Dilute into range, then apply the dilution factor."),
+      q("A student plots absorbance against known glucose concentrations. What can the student use this calibration curve to find in a simulated urine sample?", L`Finding an unknown glucose concentration|Measuring enzyme concentration|Finding water potential|Calculating mitotic index`, 0, "The unknown's reading is matched to a concentration."),
+      q("Why use a blank to zero the colorimeter before testing glucose samples?", L`To add glucose|To correct for background absorbance|To reduce sample volume|To raise temperature`, 1, "It accounts for absorbance from solvent and reagent."),
+      q("A glucose sample gives a reading beyond the high-concentration end of the calibration curve. What should the student do next?", L`Extrapolate freely|Ignore it|Dilute it and measure again|Change filter at random`, 2, "Dilute into range, then apply the dilution factor."),
     ],
   }),
   bio({
@@ -360,8 +360,8 @@ const CHEMISTRY: RequiredPractical[] = [
     examinerNotes: L`$q = mc\Delta T$, where $m$ is the mass of solution and $c$ is usually 4.18 J g⁻¹ K⁻¹.|Assume a solution density of 1.00 g cm⁻³.|$\Delta H = -\dfrac{mc\Delta T}{1000\,n}$ in kJ mol⁻¹, where $n$ is moles of the limiting reactant (or of water for neutralisation).|Extrapolation corrects for heat transfer during the reaction.|Hess's law: enthalpy change is independent of route, given the same initial and final states.`,
     safetyAndErrors: L`Wear goggles; acids and alkalis are hazardous.|Magnesium with acid releases flammable hydrogen.|Heat loss makes the measured change too small in magnitude.|Assumed density and heat capacity add error.|Incomplete reaction or poor stirring affects results.`,
     quiz: [
-      q("Why use a polystyrene cup?", L`To speed the reaction|To reduce heat transfer|To raise specific heat capacity|To stop reaction`, 1, "Polystyrene is a good thermal insulator."),
-      q("Why extrapolate the cooling curve?", L`To correct for heat loss|To increase ΔH|To find activation energy|To find Kc`, 0, "It estimates the change had mixing been instantaneous."),
+      q("Why use a polystyrene cup to measure the temperature change during neutralisation?", L`To speed the reaction|To reduce heat transfer|To raise specific heat capacity|To stop reaction`, 1, "Polystyrene is a good thermal insulator."),
+      q("In calorimetry, why extrapolate the cooling curve back to the time the reactants were mixed?", L`To correct for heat loss|To increase ΔH|To find activation energy|To find Kc`, 0, "It estimates the change had mixing been instantaneous."),
       q("Which equation gives heat transferred?", L`q = mcΔT|q = nRT|q = pV|q = ΔH ÷ n²`, 0, "Mass, specific heat capacity and temperature change give q."),
     ],
   }),
@@ -383,8 +383,8 @@ const CHEMISTRY: RequiredPractical[] = [
     examinerNotes: L`The same amount of sulfur obscures the cross each time, so $\text{rate} \propto 1/t$.|Plot temperature against $1/t$.|A higher temperature greatly increases the proportion of molecules with $E \geq E_a$.|Successful collisions become more frequent.`,
     safetyAndErrors: L`Sulfur dioxide is toxic: use a well-ventilated room or fume cupboard.|Keep temperatures below about 55 °C.|Pour waste into stop bath or as instructed.|Wear goggles.|The endpoint is subjective and temperature can drift.`,
     quiz: [
-      q("What causes cloudiness?", L`Sodium chloride|Hydrogen|Sulfur|Oxygen`, 2, "Insoluble sulfur forms."),
-      q("Why can 1/t measure rate?", L`The reaction is first order|The same endpoint is used each time|Temperature is in seconds|A fixed gas volume forms`, 1, "A fixed amount of product is timed."),
+      q("Which product makes the mixture cloudy when sodium thiosulfate solution reacts with dilute hydrochloric acid?", L`Sodium chloride|Hydrogen|Sulfur|Oxygen`, 2, "Insoluble sulfur forms."),
+      q("In the sodium thiosulfate reaction, t is the time until a cross beneath the flask disappears from view. Why can 1/t be used to compare rates?", L`The reaction is first order|The same endpoint is used each time|Temperature is in seconds|A fixed gas volume forms`, 1, "A fixed amount of product is timed."),
       q("Why does heating increase rate?", L`Activation energy falls|Particles grow|More molecules have at least the activation energy|Kc must increase`, 2, "A greater proportion of collisions are successful."),
     ],
   }),
@@ -407,7 +407,7 @@ const CHEMISTRY: RequiredPractical[] = [
     safetyAndErrors: L`Silver nitrate stains and damages eyes.|Barium chloride is toxic.|Acids and alkalis are hazardous.|Concentrated ammonia must be used in a fume cupboard.|Use clean pipettes to avoid contamination.`,
     quiz: [
       q("Which precipitate shows chloride with silver nitrate?", L`Cream|Yellow|White|Green`, 2, "Silver chloride is white."),
-      q("Why acidify with nitric acid first?", L`To make ammonia|To remove interfering ions without adding chloride|To dissolve silver chloride|To add halide`, 1, "It removes carbonate and gives no false halide result."),
+      q("Why add dilute nitric acid before silver nitrate solution when testing for halide ions?", L`To make ammonia|To remove interfering ions without adding chloride|To dissolve silver chloride|To add halide`, 1, "It removes carbonate and gives no false halide result."),
       q("Which result identifies ammonia?", L`Damp red litmus turns blue|Damp blue litmus turns red|Limewater turns cloudy|Yellow precipitate`, 0, "Ammonia is alkaline."),
     ],
   }),
@@ -429,7 +429,7 @@ const CHEMISTRY: RequiredPractical[] = [
     examinerNotes: L`The aldehyde has a lower boiling point than the alcohol and acid because it cannot hydrogen bond with itself.|Immediate distillation limits further oxidation.|Dichromate(VI), orange, is reduced to Cr³⁺, green.|Reflux with excess oxidant would give the carboxylic acid.|Anti-bumping granules give smooth boiling.`,
     safetyAndErrors: L`Dichromate(VI) is toxic and carcinogenic.|Sulfuric acid is corrosive.|Ethanol and ethanal are highly flammable.|Use a fume cupboard as required.|Never heat a sealed system.|Poor cooling loses volatile product.`,
     quiz: [
-      q("Why distil the aldehyde as it forms?", L`To prevent further oxidation|To oxidise chromium|To raise its boiling point|To stop the alcohol reacting`, 0, "It is removed from the oxidising agent."),
+      q("When oxidising a primary alcohol to an aldehyde, why distil the aldehyde as it forms?", L`To prevent further oxidation|To oxidise chromium|To raise its boiling point|To stop the alcohol reacting`, 0, "It is removed from the oxidising agent."),
       q("What colour change shows dichromate(VI) reduction?", L`Green to orange|Orange to green|Blue to colourless|Purple to pink`, 1, "Cr₂O₇²⁻ is reduced to Cr³⁺."),
       q("Why add anti-bumping granules?", L`To catalyse|To lower boiling point|To give smooth boiling|To prevent oxidation`, 2, "Small bubbles form evenly."),
     ],
@@ -476,9 +476,9 @@ const CHEMISTRY: RequiredPractical[] = [
     examinerNotes: L`A fixed amount of iodine reacts with thiosulfate before the colour appears, so $\text{initial rate} \propto 1/t$.|The tangent at $t = 0$ gives the initial rate.|A $\log$ rate against $\log$ concentration graph has gradient equal to the order.|$\text{rate} = k[\mathrm{A}]^m[\mathrm{B}]^n$|Keep total volume constant so concentration is proportional to volume used.`,
     safetyAndErrors: L`Hydrogen peroxide and acids irritate or corrode.|Hydrogen is flammable.|Wear goggles.|Check for leaks.|Gas lost before the bung is fitted causes error.|Temperature changes alter the rate.`,
     quiz: [
-      q("Why does the blue-black colour appear suddenly?", L`Peroxide forms|Iodine reacts with starch once thiosulfate is used up|Iodine becomes iodide|Sulfur forms`, 1, "Iodine then accumulates."),
-      q("What is the gradient of a volume–time graph?", L`Activation energy|Equilibrium constant|Rate of gas production|Enthalpy change`, 2, "Change in volume per unit time."),
-      q("Why draw a tangent at time zero?", L`To find initial rate|To find yield|To find equilibrium position|To find activation energy`, 0, "Its gradient is the initial rate."),
+      q("Why does a blue-black colour appear suddenly in an iodine clock reaction containing starch and thiosulfate?", L`Peroxide forms|Iodine reacts with starch once thiosulfate is used up|Iodine becomes iodide|Sulfur forms`, 1, "Iodine then accumulates."),
+      q("A student plots the volume of gas collected against time during a reaction. What does the gradient represent?", L`Activation energy|Equilibrium constant|Rate of gas production|Enthalpy change`, 2, "Change in volume per unit time."),
+      q("Why draw a tangent at time zero on a graph of gas volume against time?", L`To find initial rate|To find yield|To find equilibrium position|To find activation energy`, 0, "Its gradient is the initial rate."),
     ],
   }),
   chem({
@@ -524,7 +524,7 @@ const CHEMISTRY: RequiredPractical[] = [
     quiz: [
       q("Weak acid with strong base: equivalence pH is", L`Always 7|Below 7|Above 7|Always 1`, 2, "The conjugate base reacts with water."),
       q("Why calibrate the pH meter?", L`To raise concentration|To obtain accurate readings|To move equivalence|To stop neutralisation`, 1, "Known buffers correct the response."),
-      q("What is present in the buffer region?", L`Weak acid and conjugate base|Strong acid and strong base only|Water and hydroxide only|Two strong acids`, 0, "Together they resist pH change."),
+      q("A weak acid is titrated with a strong base. Which species form the buffer before the equivalence point?", L`Weak acid and conjugate base|Strong acid and strong base only|Water and hydroxide only|Two strong acids`, 0, "Together they resist pH change."),
     ],
   }),
   chem({
@@ -549,9 +549,9 @@ const CHEMISTRY: RequiredPractical[] = [
     examinerNotes: L`Choose a solvent that dissolves the product well hot and poorly cold.|Minimum hot solvent improves recovery.|Impurities lower and broaden the melting range.|$\%\ \text{yield} = \dfrac{\text{actual moles}}{\text{theoretical moles}} \times 100$|Reduced pressure filtration is fast and leaves a drier solid.`,
     safetyAndErrors: L`Ethanoic anhydride and concentrated acids are corrosive.|Cyclohexene and ethanol are highly flammable.|Use a fume cupboard as required.|Product is lost in transfers and filtrates.|Wet product gives a poor melting point.|Never ingest laboratory aspirin.`,
     quiz: [
-      q("Why use the minimum volume of hot solvent?", L`To maximise recovery on cooling|To raise melting point|To dissolve impurities permanently|To prevent filtration`, 0, "Less product stays dissolved when cold."),
+      q("Why dissolve an impure solid in the minimum volume of hot solvent during recrystallisation?", L`To maximise recovery on cooling|To raise melting point|To dissolve impurities permanently|To prevent filtration`, 0, "Less product stays dissolved when cold."),
       q("How do impurities affect melting?", L`Raise and sharpen it|Lower and broaden it|No effect|Double it`, 1, "They disrupt the lattice."),
-      q("What does an anhydrous salt do?", L`Removes water|Raises boiling point|Speeds reaction|Neutralises the product`, 0, "It acts as a drying agent."),
+      q("Why add anhydrous magnesium sulfate to an organic liquid after separating it from an aqueous layer?", L`Removes water|Raises boiling point|Speeds reaction|Neutralises the product`, 0, "It acts as a drying agent."),
     ],
   }),
   chem({
@@ -596,7 +596,7 @@ const CHEMISTRY: RequiredPractical[] = [
     examinerNotes: L`$R_f = \dfrac{\text{distance moved by spot}}{\text{distance moved by solvent}}$|Separation depends on the balance between solubility in the mobile phase and retention by the stationary phase.|A lid keeps the chamber saturated with vapour.|Handle plates by the edges.|Compare with references run under the same conditions.`,
     safetyAndErrors: L`Solvents are flammable and irritant.|Never look directly at UV light.|Wear goggles and gloves.|Overloading causes streaks.|A late-marked front gives wrong Rf values.`,
     quiz: [
-      q("Why keep the solvent below the baseline?", L`So samples do not dissolve into the reservoir|To raise melting point|To stop evaporation|To make silica non-polar`, 0, "Samples must travel up the plate."),
+      q("In thin-layer chromatography, why must the solvent level start below the baseline on the plate?", L`So samples do not dissolve into the reservoir|To raise melting point|To stop evaporation|To make silica non-polar`, 0, "Samples must travel up the plate."),
       q("A common TLC stationary phase is", L`Sodium chloride|Silica gel|Water|Ethanol`, 1, "Silica is polar."),
       q("A larger Rf under identical conditions means", L`Shorter distance|Greater fraction of the solvent distance travelled|Necessarily more polar|Higher boiling point`, 1, "Rf is a distance ratio."),
     ],

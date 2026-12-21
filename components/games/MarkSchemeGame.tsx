@@ -1,4 +1,5 @@
 "use client";
+import { useRound } from "./useRound";
 
 import { useEffect, useRef, useState } from "react";
 import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
@@ -83,7 +84,15 @@ export default function MarkSchemeGame({ subject, year, courseName, onClose, onA
     setChecked(false);
     setLog([]);
   };
-  useEffect(begin, [bank, topicId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRound("markscheme", subject, topicId, !!bank, () => ({rounds, i, picked, checked, scope, log}), data => {
+    if (!data) return begin();
+    setRounds(data.rounds);
+    setI(data.i);
+    setPicked(data.picked);
+    setChecked(data.checked);
+    setScope(data.scope);
+    setLog(data.log);
+  });
 
   const r = rounds[i];
   const over = rounds.length > 0 && i >= rounds.length;

@@ -1,4 +1,5 @@
 "use client";
+import { useRound } from "./useRound";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
@@ -53,7 +54,17 @@ export default function MatchGame({ subject, courseName, onClose, topicId }: Gam
     setDone(null);
     setSay("");
   }, [terms, topicId, subject]);
-  useEffect(start, [start]);
+  useRound("match", subject, topicId, !!terms, () => ({tiles, sel, matched, mistakes, running, done, start:t0.current,slipped:[...slipped.current]}), data => {
+    if (!data) return start();
+    setTiles(data.tiles);
+    setSel(data.sel);
+    setMatched(data.matched);
+    setMistakes(data.mistakes);
+    setRunning(data.running);
+    setDone(data.done);
+    t0.current = data.start;
+    slipped.current = new Set(data.slipped);
+  });
 
   useEffect(() => {
     if (!running) return;

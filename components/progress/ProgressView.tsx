@@ -1,4 +1,6 @@
 "use client";
+import { updateQuery } from "@/lib/routes";
+import { useSearchParams } from "next/navigation";
 
 import { unitLabel } from "@/lib/unitNames";
 import { useEffect, useState } from "react";
@@ -98,14 +100,17 @@ export default function ProgressView({
   actions: ProgressActions;
 }) {
   const { evidence, strengths, ranked, units, grade, content, refresh } = useProgress(subject, year);
-  const [sort, setSort] = useState<"weakest" | "spec">("weakest");
+  const query = useSearchParams();
+  const sort = query.get("sort") === "spec" ? "spec" : "weakest";
+  const setSort = (sort:string) => updateQuery({sort});
   const [confirmClear, setConfirmClear] = useState(false);
   const rule = "border-[color:var(--m-border)]";
   const total = evidence.length;
   const touched = strengths.filter((s) => s.n > 0).length;
   const selfN = evidence.filter((e) => e.src === "selfmark").length;
   const focus = ranked.filter((s) => s.state !== "strong" || s.due).slice(0, 3);
-  const [filter, setFilter] = useState<"all" | State | "due">("all");
+  const filter = (["due", ...Object.keys(STATE_LABEL)].find(x => x === query.get("filter")) ?? "all") as "all" | State | "due";
+  const setFilter = (filter:string) => updateQuery({filter});
   const [target, setTarget] = useState<string | null>(null);
   useEffect(() => setTarget(readTarget(subject)), [subject]);
   const keep = (t: TopicStrength) => filter === "all" || (filter === "due" ? t.due : t.state === filter);

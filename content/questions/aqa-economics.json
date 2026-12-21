@@ -74,16 +74,15 @@
   "subject": "economics",
   "year": 12,
   "topic": "4.1.8.4 Positive and negative externalities in consumption and production",
-  "marks": 6,
-  "question": "Explain how negative externalities of consumption, such as smoking, can lead to market failure. [6 marks]",
-  "modelAnswer": "Consumers weigh only the private benefit and private cost, so they consume where marginal private benefit equals marginal private cost. Smoking imposes external costs on third parties (health costs, passive smoking, NHS spending), so social cost exceeds private cost. The market quantity is therefore higher than the social optimum, there is overconsumption, and a welfare loss results.",
+  "marks": 9,
+  "question": "A council estimates that passive smoking increases local healthcare costs. With the help of a diagram, explain why a free market in cigarettes may lead to an inefficient allocation of resources. [9 marks]",
+  "modelAnswer": "Put price, costs and benefits on the vertical axis and quantity on the horizontal. Draw marginal private benefit above marginal social benefit. Draw a single upward-sloping marginal cost curve assuming no production externality. Consumers consider their own benefit but ignore harm to bystanders. The market trades at the intersection of MPB and MC, to the right of the efficient intersection of MSB and MC. Each extra unit between these outputs costs society more than its benefit. The triangle between MC and MSB over this interval represents the welfare loss.",
   "markScheme": [
-   "Identifies a negative externality of consumption, e.g. passive smoking or NHS costs (1).",
-   "Consumers ignore the external cost / consider only **private** costs and benefits (1).",
-   "**Marginal social cost is greater than marginal private cost** (1).",
-   "The market produces and consumes at where private costs equal private benefits, which is **above** the social optimum (1).",
-   "**Overconsumption** / over-allocation of resources (1).",
-   "There is a **welfare loss** (deadweight loss), so resources are misallocated: market failure (1)."
+   "7–9 marks for a precise explanation with a sustained causal chain and effective use of the context and required diagram.",
+   "4–6 marks for relevant analysis with some application but gaps in the explanation or diagram.",
+   "1–3 marks for limited relevant knowledge or an undeveloped diagram. Zero for no relevant content.",
+   "Use harm to non-smokers to distinguish private and social benefits.",
+   "Check labelled axes, correctly ordered benefit curves and both equilibria. Reward a clear welfare explanation."
   ]
  },
  {
@@ -163,8 +162,8 @@
  {
   "id": "econ-12",
   "subject": "economics",
-  "year": 12,
-  "topic": "4.2.2.3 The determinants of aggregate demand",
+  "year": 13,
+  "topic": "4.2.6.4 Exchange rate systems",
   "marks": 4,
   "question": "Explain two effects of an appreciation of the exchange rate on a country's trade. [4 marks]",
   "modelAnswer": "Exports become more expensive in foreign currency, so demand for exports falls. Imports become cheaper, so the quantity of imports rises, which may worsen the trade balance depending on price elasticities.",
@@ -397,14 +396,15 @@
   "subject": "economics",
   "year": 12,
   "topic": "4.2.4.3 Central banks and monetary policy",
-  "marks": 4,
-  "question": "Explain one way a rise in the interest rate could reduce inflation. [4 marks]",
-  "modelAnswer": "A higher interest rate makes borrowing dearer and saving more rewarding, so consumption and investment fall. Aggregate demand falls, which reduces demand-pull pressure on prices.",
+  "marks": 15,
+  "question": "The Bank of England raises Bank Rate while many households are on fixed-rate mortgages. Explain how a rise in Bank Rate may reduce the rate of inflation in the UK. [15 marks]",
+  "modelAnswer": "Higher Bank Rate raises the cost of funds for banks and is likely to raise lending and savings rates. A household refinancing a mortgage pays more interest, leaving less disposable income for discretionary purchases. New borrowing becomes less attractive and the reward for postponing consumption rises. Firms may cancel investment projects whose expected returns no longer cover financing costs. Lower consumption and investment reduce aggregate demand. With weaker sales, firms have less scope to pass cost increases on to customers. If spare capacity rises, slower hiring also reduces wage pressure and unit labour cost growth. These channels reduce inflation even if the price level continues to rise. Fixed mortgages delay the cash-flow effect until refinancing. Higher relative UK rates can also attract financial inflows, appreciating sterling and lowering the sterling price of imported inputs.",
   "markScheme": [
-   "Interest rate **rises** (1).",
-   "**Borrowing becomes more expensive** / saving more attractive, so consumption and investment fall (1).",
-   "**Aggregate demand falls** (1).",
-   "Less **demand-pull pressure**, so the rate of inflation falls (1)."
+   "11–15 marks for accurate, well-developed analysis using relevant economic theory with clear links to the question.",
+   "6–10 marks for some sound analysis with incomplete links or limited application.",
+   "1–5 marks for isolated knowledge or assertion. Zero for no relevant content.",
+   "Develop the lending, saving or exchange-rate channel with UK application.",
+   "Link spending to demand pressure and price growth. Accept other developed channels."
   ]
  },
  {
@@ -462,6 +462,126 @@
    "So the **quantity of exports demanded rises** (1).",
    "Effect 2: export revenue **rises if demand is price elastic** (1).",
    "Which **improves the current account** / raises aggregate demand (1)."
+  ]
+ },
+ {
+  "id": "econ-33",
+  "subject": "economics",
+  "year": 12,
+  "topic": "4.2.1.3 Uses of index numbers",
+  "marks": 2,
+  "question": "A household spending index gives housing a weight of 40%, food 25% and other spending 35%. The price indices are 112 for housing, 108 for food and 104 for other spending. Calculate the weighted price index to one decimal place. [2 marks]",
+  "modelAnswer": "Multiply each index by its expenditure share. The weighted sum is 44.8 + 27.0 + 36.4 = 108.2.",
+  "markScheme": [
+   "Applies the expenditure weights correctly. (1)",
+   "108.2 index points. Award full marks for the correct answer alone. (1)"
+  ]
+ },
+ {
+  "id": "econ-34",
+  "subject": "economics",
+  "year": 12,
+  "topic": "4.2.3.2 Employment and unemployment",
+  "marks": 4,
+  "question": "Between 2023 and 2025, the unemployment rate fell from 7.2% to 5.4% in the North and from 5.1% to 4.6% in the South. Over the same period, the economic inactivity rate in the North rose from 18% to 23%. Use the figures for both years to explain how the gap in unemployment rates narrowed. [4 marks]",
+  "modelAnswer": "In 2023 the gap was 7.2 − 5.1 = 2.1 percentage points. By 2025 it was 5.4 − 4.6 = 0.8 percentage points. North still had higher unemployment, but its rate fell faster, reducing the gap by 1.3 percentage points. Rising inactivity means this need not reflect more employment.",
+  "markScheme": [
+   "Correct first comparison with year. (1)",
+   "Correct second comparison with year. (1)",
+   "Uses percentage points, or an equivalent valid comparison. (1)",
+   "Explicitly relates the figures to the narrowing gap. (1)"
+  ]
+ },
+ {
+  "id": "econ-35",
+  "subject": "economics",
+  "year": 12,
+  "topic": "4.1.8.9 Government intervention in markets",
+  "marks": 9,
+  "question": "A city pays operators a subsidy of £1 for each bus journey. Operators can expand services but face rising marginal costs. With the help of a diagram, explain how this subsidy may affect the price paid by passengers and the number of journeys. [9 marks]",
+  "modelAnswer": "Draw downward demand and upward supply with fare on the vertical axis and journeys per week on the horizontal. Shift supply vertically down by £1. At the original fare, extra services are now profitable so supply exceeds demand. Competition cuts fares and quantity demanded extends. Mark a lower passenger fare and higher quantity at the new intersection. Operators receive the fare plus £1. Part of the subsidy raises their receipts per journey, so the passenger fare falls by less than £1. With relatively inelastic supply, the increase in journeys is small.",
+  "markScheme": [
+   "7–9 marks for a precise explanation with a sustained causal chain and effective use of the context and required diagram.",
+   "4–6 marks for relevant analysis with some application but gaps in the explanation or diagram.",
+   "1–3 marks for limited relevant knowledge or an undeveloped diagram. Zero for no relevant content.",
+   "Diagram should show a per-unit subsidy, original and new equilibria and correct axes.",
+   "Apply the cost incentive to bus operators and explain the movement along demand."
+  ]
+ },
+ {
+  "id": "econ-36",
+  "subject": "economics",
+  "year": 13,
+  "topic": "4.1.5.5 Oligopoly",
+  "marks": 15,
+  "question": "Two supermarket chains account for 70% of grocery sales in a town. Explain why firms in an oligopoly may prefer non-price competition to price competition. [15 marks]",
+  "modelAnswer": "Each large chain knows that a change in its prices will affect its rival’s sales. If one cuts prices, the other can quickly match it to defend market share. Both then sell similar volumes at lower margins. When aggregate demand for groceries is price inelastic, extra sales are unlikely to recover lost revenue. A unilateral price rise is risky because a rival can keep its prices unchanged and attract switching households. These asymmetric responses help explain price rigidity. A chain could instead invest in rapid delivery and own-brand products. These differentiate its service, increase repeat custom and reduce the price elasticity of its individual demand. Imitation may take longer because the rival needs warehouses and delivery capacity. Non-price competition can therefore protect margins while expanding the customer base.",
+  "markScheme": [
+   "11–15 marks for accurate, well-developed analysis using relevant economic theory with clear links to the question.",
+   "6–10 marks for some sound analysis with incomplete links or limited application.",
+   "1–5 marks for isolated knowledge or assertion. Zero for no relevant content.",
+   "Use interdependence and a likely rival response to develop the pricing argument.",
+   "Explain how a specific non-price strategy differentiates a firm and affects its demand or costs."
+  ]
+ },
+ {
+  "id": "econ-37",
+  "subject": "economics",
+  "year": 12,
+  "topic": "4.2.2.5 Determinants of short-run aggregate supply",
+  "marks": 9,
+  "question": "Imported gas prices double for domestic manufacturers. With the help of an AD/AS diagram, explain how this shock may cause both inflation and a reduction in real national output. [9 marks]",
+  "modelAnswer": "Label the vertical axis price level and the horizontal axis real GDP. Hold AD fixed and shift short-run aggregate supply left. Gas raises unit costs for energy-intensive manufacturers. At each price level less output is profitable. Firms raise prices and some cut production, causing a movement up the AD curve to a higher price level and lower real output. Mark both equilibria. This is a cost-push rise in prices during the adjustment. A one-off shock need not generate continuing inflation.",
+  "markScheme": [
+   "7–9 marks for a precise explanation with a sustained causal chain and effective use of the context and required diagram.",
+   "4–6 marks for relevant analysis with some application but gaps in the explanation or diagram.",
+   "1–3 marks for limited relevant knowledge or an undeveloped diagram. Zero for no relevant content.",
+   "Check the shift of SRAS, axes, higher price level and lower output.",
+   "Link the gas price to unit costs, supply decisions and the new equilibrium."
+  ]
+ },
+ {
+  "id": "econ-38",
+  "subject": "economics",
+  "year": 12,
+  "topic": "4.2.3.1 Economic growth and the economic cycle",
+  "marks": 2,
+  "question": "In 2025, a country’s real GDP grew by 3.0% and its population grew by 1.2%. Calculate the percentage increase in real GDP per head in 2025. Give your answer to two decimal places. [2 marks]",
+  "modelAnswer": "Divide the GDP growth factor by the population growth factor. (1.030 / 1.012 − 1) × 100 = 1.78%.",
+  "markScheme": [
+   "Uses a ratio of growth factors. (1)",
+   "1.78%. Award full marks for the correct answer alone. (1)"
+  ]
+ },
+ {
+  "id": "econ-39",
+  "subject": "economics",
+  "year": 12,
+  "topic": "4.2.6.3 The balance of payments",
+  "marks": 4,
+  "question": "In 2024, a country exported £320 billion of goods and imported £410 billion of goods. It exported £180 billion of services and imported £120 billion of services. Its current account deficit was £42 billion. Use these figures to explain how trade in services helped offset the deficit in trade in goods. [4 marks]",
+  "modelAnswer": "The goods balance was £320bn − £410bn = −£90bn. The services balance was £180bn − £120bn = +£60bn. Services financed two thirds of the goods deficit, leaving a combined trade deficit of £30bn. The current account also includes primary and secondary income.",
+  "markScheme": [
+   "Goods deficit £90bn. (1)",
+   "Services surplus £60bn. (1)",
+   "Net trade deficit £30bn or two thirds offset. (1)",
+   "Explicitly links the surplus to the smaller combined deficit. (1)"
+  ]
+ },
+ {
+  "id": "econ-40",
+  "subject": "economics",
+  "year": 13,
+  "topic": "4.1.6.6 The National Minimum Wage",
+  "marks": 9,
+  "question": "Hourly pay in a competitive cleaning market is £11. A minimum wage of £13 is introduced. With the help of a labour market diagram, explain how this may create excess supply of labour. [9 marks]",
+  "modelAnswer": "Put the hourly wage on the vertical axis and hours of labour on the horizontal. Draw downward labour demand and upward supply intersecting at £11. At £13 more people offer hours as work becomes more rewarding. Firms cut hours where the marginal revenue product of labour is below £13, perhaps replacing workers with equipment. Employment is determined by the smaller quantity demanded. Label the horizontal distance between hours supplied and hours demanded at £13 as excess supply.",
+  "markScheme": [
+   "7–9 marks for a precise explanation with a sustained causal chain and effective use of the context and required diagram.",
+   "4–6 marks for relevant analysis with some application but gaps in the explanation or diagram.",
+   "1–3 marks for limited relevant knowledge or an undeveloped diagram. Zero for no relevant content.",
+   "Show a binding floor, the original equilibrium and the horizontal gap.",
+   "Connect willingness to work and firms’ derived demand to the cleaning market."
   ]
  }
 ]

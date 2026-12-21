@@ -1,4 +1,5 @@
 "use client";
+import { updateQuery } from "@/lib/routes";
 
 import { useEffect, useRef, useState } from "react";
 import { needsSupport, supportMessage } from "@/lib/studentSupport";
@@ -40,8 +41,15 @@ export default function PracticePlayer({
   onOpenTopic: (topicId: string) => void;
 }) {
   const qs = test.qids.map((id) => bank.find((q) => q.id === id)).filter((q): q is PaperQuestion => !!q);
-  const [i, setI] = useState(() => Math.max(0, qs.findIndex((q) => test.attempts[q.id]?.got === undefined)));
-  const [finished, setFinished] = useState(false);
+  const [i, setI] = useState(() => {
+    const item = Number(new URLSearchParams(location.search).get("item"));
+    return Number.isInteger(item) && item > 0 && item <= qs.length ? item - 1 :
+      Math.max(0, qs.findIndex(q => test.attempts[q.id]?.got === undefined));
+  });
+  const [finished, setFinished] = useState(() => new URLSearchParams(location.search).has("review"));
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("test") === test.id) updateQuery({item:i+1,review:finished ? 1 : null}, true);
+  }, [test.id,i,finished]);
   const [showAnswer, setShowAnswer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

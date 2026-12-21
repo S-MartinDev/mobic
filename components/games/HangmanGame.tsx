@@ -1,4 +1,5 @@
 "use client";
+import { useRound } from "./useRound";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import GameShell, { RoundMeter, useBackLabel, btn2, Loading, Result, useContent } from "./GameShell";
@@ -50,7 +51,15 @@ export default function HangmanGame({ subject, courseName, onClose, topicId }: G
     setSay("");
     settled.current = false;
   }, [terms, topicId]);
-  useEffect(begin, [begin]);
+  useRound("hangman", subject, topicId, !!terms, () => ({deck, i, guessed, lives, results}), data => {
+    if (!data) return begin();
+    setDeck(data.deck);
+    setI(data.i);
+    setGuessed(data.guessed);
+    setLives(data.lives);
+    setResults(data.results);
+    settled.current = data.results.length > data.i;
+  });
 
   const word = deck[i]?.term ?? "";
   const letters = Array.from(new Set(word.toUpperCase().split("").filter(isLetter)));

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { navigate, roomPattern } from "@/lib/routes";
+import { readRound, saveRound } from "@/lib/roundStorage";
 import type { Color } from "chess.js";
 import { newGame, playTurn, type FriendGame } from "@/lib/friendChess";
 
@@ -31,13 +33,41 @@ async function request(action: string, room?: string, version?: number, move?: s
 }
 
 export function useFriendGame(invite: string) {
-  const [session, setSession] = useState<Session>();
-  const [busy, setBusy] = useState(false);
+  const [params] = useState(() => new URLSearchParams(location.search));
+  const localId = useRef(params.get("game"));
+  const [session, setSession] = useState<Session | undefined>(() => {
+    if (invite || params.get("mode") !== "local") return;
+    const previous = readRound<FriendGame>("local." + localId.current);
+    return {state: previous ?? newGame(true)};
+  });
+  const live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const [busy, setBusy] = useState(Boolean(invite));
   const [error, setError] = useState("");
   const [resume, setResume] = useState("");
   const [offline, setOffline] = useState(false);
   const writing = useRef(false);
   const room = session?.room;
+  useEffect(() => {
+    if (!invite) return;
+    if (!roomPattern.test(invite)) { setBusy(false); setError("This invitation is invalid."); return; }
+    let active = true;
+    // Reading never claims a seat. New players must explicitly accept the invite.
+    if (location.pathname !== "/chess/" + invite) navigate("/chess/" + invite, true);
+    void request("inspect",invite).then(data => {
+      if (active && data.state) setSession(data);
+    }).catch(e => {
+      if (active) setError(e.message);
+    }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [invite]);
+  useEffect(() => {
+    if (session && !room && !localId.current) {
+      localId.current = crypto.randomUUID();
+      navigate("/chess?mode=local&game=" + localId.current,true);
+    }
+    if (session && !room && localId.current) saveRound("local." + localId.current,session.state);
+  }, [session,room]);
   useEffect(() => {
     try { setResume(localStorage.getItem(lastRoom) || ""); } catch {}
   }, []);
@@ -67,6 +97,8 @@ export function useFriendGame(invite: string) {
     if (writing.current) return;
     setError("");
     if (action === "local") {
+      localId.current = crypto.randomUUID();
+      navigate("/chess?mode=local&game=" + localId.current);
       setSession({ state: newGame(true) });
       return;
     }
@@ -80,7 +112,11 @@ export function useFriendGame(invite: string) {
     setBusy(true);
     try {
       const next = await request(action, room || invite || resume, session?.state.version, move);
-      localStorage.setItem(lastRoom, next.room!);
+      if (!live.current) return;
+      if (next.room && !room) {
+        navigate("/chess/" + next.room);
+        try { localStorage.setItem(lastRoom, next.room); } catch {}
+      }
       setSession(next);
       setOffline(false);
     } catch (e) {
