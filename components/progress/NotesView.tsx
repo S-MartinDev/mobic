@@ -36,7 +36,7 @@ export default function NotesView({ subject, year, onOpenTopic, actions }: { sub
   return (
     <div className="m-page space-y-6">
       <header>
-        <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Notes</h1>
+        <h1 className="m-title">Notes</h1>
         <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
           One page for every topic: the notes, your results, what to do next and the key terms.
           {notes ? (written === 0 ? " The notes are being written, topic by topic." : ` ${written} of ${strengths.length} topics have notes.`) : ""}

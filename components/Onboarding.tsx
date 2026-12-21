@@ -73,8 +73,8 @@ export default function Onboarding({
     onDone({ name: cleaned, courses: options.filter((o) => picked.some((c) => c.subject === o.id)).map((o) => picked.find((c) => c.subject === o.id)!), start });
 
   const primary = "btn-chunk !min-h-12 !px-6 !text-base disabled:cursor-not-allowed disabled:opacity-50 flex-1 sm:flex-none";
-  const quiet = "min-h-12 rounded-full px-4 text-[15px] font-semibold text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-heading)]";
-  const h1 = "text-[1.75rem] font-bold leading-tight text-[color:var(--m-heading)] outline-none sm:text-5xl";
+  const quiet = "min-h-12 rounded-xl px-4 text-[15px] font-semibold text-[color:var(--m-muted)] transition hover:bg-[color:var(--m-track)] hover:text-[color:var(--m-heading)]";
+  const h1 = "text-[1.75rem] font-semibold leading-tight text-[color:var(--m-heading)] outline-none sm:text-4xl";
   const lead = "mt-3 max-w-xl text-base text-[color:var(--m-text)] sm:text-lg";
   /** Stays at the bottom of the screen on every step, so the action is always in reach. */
   const bar = "sticky bottom-0 z-10 -mx-5 mt-auto flex items-center gap-2 border-t border-[color:var(--m-divider)] bg-[color:var(--m-canvas)] px-5 pb-[max(0.75rem,var(--sab))] pt-3 sm:-mx-10 sm:mt-6 sm:flex-wrap sm:gap-3 sm:border-0 sm:px-10 sm:pb-4";
@@ -93,7 +93,7 @@ export default function Onboarding({
         </div>
         <div className="mt-3 flex gap-2" aria-hidden>
           {STEPS.map((s, i) => (
-            <span key={s} className="h-1.5 flex-1 rounded-full transition-colors duration-300" style={{ background: i <= step ? "rgb(var(--m-primary-rgb))" : "var(--m-track)" }} />
+            <span key={s} className="h-1 flex-1 rounded-full transition-colors duration-300" style={{ background: i <= step ? "rgb(var(--m-primary-rgb))" : "var(--m-track)" }} />
           ))}
         </div>
 
@@ -118,7 +118,7 @@ export default function Onboarding({
                   spellCheck={false}
                   enterKeyHint="next"
                   placeholder="Your first name"
-                  className="mt-6 block h-14 w-full max-w-lg rounded-2xl border-2 border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-4 text-lg text-[color:var(--m-heading)] outline-none transition placeholder:text-[color:var(--m-faint)] focus:border-primary sm:mt-8 sm:h-16 sm:px-5 sm:text-xl"
+                  className="mt-6 block h-12 w-full max-w-lg rounded-xl border border-[color:var(--m-field)] bg-[color:var(--m-surface)] px-4 text-lg text-[color:var(--m-heading)] outline-none transition placeholder:text-[color:var(--m-faint)] focus:border-primary sm:mt-8 sm:h-14 sm:px-4 sm:text-lg"
                 />
                 <div className="mt-3"><LegalLinks /></div>
               </div>

@@ -4,13 +4,21 @@
 @tailwind utilities;
 
 /* html gets the theme colour from the boot script. The body must not paint its own colour on top: Safari tints its top and bottom bars from it, and a fixed dark body made them black on a light theme. */
-html { background: #0E1630; }
+html { background: #0B1226; color-scheme: dark; }
 body { background: transparent; }
+/* Keep the server-rendered dark shell off saved light, warm and contrast backgrounds. */
+html[data-theme]:not([data-theme="dark"]) [data-mobic][data-loading] { visibility: hidden; }
 html, body { color: #F4F4F5; font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; }
-::selection { background: #0284C755; }
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-thumb { background: #3a3d5c; border-radius: 8px; }
-*::-webkit-scrollbar-track { background: transparent; }
+/* Use the active theme's field colour, including in high contrast. */
+[data-mobic], [data-mobic] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--m-field) transparent;
+}
+@supports not (scrollbar-width: thin) {
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb { background: var(--m-field, #63708c); border-radius: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+}
 
 .md { font-size: .875rem; line-height: 1.65; color: #B4B7C0; overflow-wrap: anywhere; }
 .md p { margin: .4em 0; }
@@ -45,13 +53,38 @@ h1, h2, .font-display { font-family: var(--font-display), var(--font-body), sans
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-/* primary button: flat, one solid colour */
-.btn-chunk {
-  background: rgb(var(--m-primary-rgb)); color: #fff; font-weight: 700; font-size: 15px;
-  padding: 11px 22px; border-radius: 9999px; transition: background-color .15s, filter .15s;
+/* Shared screen headings, separate from printed papers and lesson content. */
+.m-title, .m-section-title {
+  color: var(--m-heading);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
-.btn-chunk:hover { filter: brightness(1.1); }
-.btn-chunk:active { filter: brightness(0.95); transform: translateY(1px); }
+.m-title { font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem); }
+.m-section-title { font-size: 1.1875rem; letter-spacing: -.015em; }
+.m-dialog-shadow { box-shadow: 0 12px 36px rgb(0 0 0 / .16); }
+
+.btn-chunk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: .75rem;
+  background: rgb(var(--m-primary-rgb));
+  color: white;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: filter .15s ease;
+}
+@media (hover: hover) {
+  .btn-chunk:enabled:hover { filter: brightness(.94); }
+  [data-mobic] select:enabled:hover { border-color: var(--m-accent-text); }
+}
+.btn-chunk:enabled:active { filter: brightness(.88); }
+[data-mobic] select { cursor: pointer; transition: border-color .15s ease; }
+[data-mobic] option { background: var(--m-surface); color: var(--m-heading); }
 
 /* view change: a short fade so the swap reads as one continuous surface (switched off by the motion settings above) */
 @keyframes m-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -90,12 +123,6 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 
 /* Mimics the "below 380px" breakpoint when text zoom makes the layout that narrow */
 [data-narrow="true"] .hide-narrow { display: none; }
-
-/* streak flame: a warm glow while a streak is alive; still when motion is reduced */
-.m-flame { filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.75)); animation: m-glow 2.4s ease-in-out infinite; }
-@keyframes m-glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(249, 115, 22, 0.6)); } 50% { filter: drop-shadow(0 0 9px rgba(249, 115, 22, 0.95)); } }
-html[data-motion=reduce] .m-flame { animation: none; }
-@media (prefers-reduced-motion: reduce) { .m-flame { animation: none; } }
 
 /* Page width: grows with the screen in three steps, so a big monitor is not left with wide empty margins. */
 .m-page { margin-inline: auto; width: 100%; max-width: 64rem; }

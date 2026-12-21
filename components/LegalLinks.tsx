@@ -7,7 +7,7 @@ const notices = [
     label: "Privacy",
     title: "Privacy Policy",
     sections: [
-      ["Who runs Mobic AI?", "Omar Hawamda runs Mobic AI and is responsible for how the app uses personal information. You can skip the name question or use a nickname."],
+      ["Who runs Mobic AI?", "Omar Hawamda founded Mobic AI and manages it with Samuel Martin. You can skip the name question or use a nickname."],
       ["On your device", "Your browser remembers your name, courses, preferences, chat text, flashcards and revision results so you can pick up where you left off. Anyone using the same browser profile may see them. Chat history excludes the attached photos, but replies may repeat details from them."],
       ["When you use AI", "Mobic sends your request through its server to Google Gemini to generate feedback. This may include the last ten chat messages, attached images, subject, year, questions, your answers, marking criteria and a model answer. Cover names, school details and candidate numbers before uploading. Keep private information about yourself and others out of prompts."],
       ["Hosting and security", "Vercel hosts the app and receives technical information such as your IP address and request details. Mobic uses temporary IP-based counters to limit abuse, with limits measured over a minute and a day. Hosting logs and AI requests may be processed outside the UK. Provider retention and use for service improvement depend on the service plan and settings."],
@@ -59,7 +59,7 @@ function Notice({ notice }: { notice: typeof notices[number] }) {
       </button>
       <dialog ref={dialog} aria-labelledby={id} onKeyDown={e => e.stopPropagation()}
         onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
-        className="m-auto w-[min(36rem,92vw)] overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] p-0 text-left text-[color:var(--m-text)] shadow-2xl backdrop:bg-black/60">
+        className="m-auto w-[min(36rem,92vw)] overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] p-0 text-left text-[color:var(--m-text)] m-dialog-shadow backdrop:bg-black/60">
         <div className="flex max-h-[80dvh] flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-[color:var(--m-divider)] px-5 py-3">
             <h2 id={id} className="text-lg font-bold">{notice.title}</h2>

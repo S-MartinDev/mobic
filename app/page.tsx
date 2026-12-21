@@ -51,6 +51,7 @@ import { AppearanceContext, useAppearance } from "@/lib/appearanceContext";
 import {
   TEXT_ZOOM,
   DEFAULT_APPEARANCE,
+  SETTINGS_KEY,
   applyToDocument,
   buildVars,
   loadAppearance,
@@ -114,7 +115,6 @@ const samplePrompts = (bank: string[], avoid: string[]): string[] => {
 };
 const IMAGE_ONLY_PROMPT = "Here is my image. Answer the question in it, or mark my work if it shows my own attempt.";
 const CHATS_KEY = "mobic.chats.v1";
-const SETTINGS_KEY = "mobic.settings.v1";
 const PAPERS_KEY = "mobic_paper_history_v1";
 
 /**
@@ -1032,9 +1032,9 @@ const NavItem = ({
   <button
     onClick={onClick}
     aria-current={active ? "page" : undefined}
-    className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-[14px] transition ${
+    className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
       active
-        ? "bg-primary/15 font-semibold text-[color:var(--m-accent-text)] ring-1 ring-primary/30"
+        ? "bg-primary/15 font-semibold text-[color:var(--m-accent-text)]"
         : "font-medium text-[color:var(--m-muted)] hover:bg-primary/10 hover:text-[color:var(--m-text)]"
     }`}
   >
@@ -1150,7 +1150,7 @@ function CourseSwitcher({
         <>
         {/* Catches the tap that closes the menu, so it never also presses whatever is underneath. */}
         <div aria-hidden className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-        <div id="course-menu" className="absolute left-0 top-full z-30 mt-1 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-2rem)] flex-col rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] p-1 shadow-xl">
+        <div id="course-menu" className="absolute left-0 top-full z-30 mt-1 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw/var(--zoom)-2rem)] flex-col rounded-xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] p-1.5 shadow-lg">
           <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {courses.map((c) => {
               const k = SUBJECT_CARDS.find((x) => x.id === c.subject);
@@ -1163,7 +1163,7 @@ function CourseSwitcher({
                       onPick(c.subject);
                     }}
                     aria-current={on ? "true" : undefined}
-                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm transition hover:bg-[color:var(--m-surface)] ${on ? "bg-primary/10" : ""}`}
+                    className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[color:var(--m-surface)] ${on ? "bg-primary/10" : ""}`}
                   >
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SUBJECT_THEME[c.subject].ring }} />
                     <span className="min-w-0 flex-1">
@@ -1299,7 +1299,7 @@ function SettingsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] m-dialog-shadow"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3.5">
           <h2 id="settings-title" className="text-base font-semibold text-[color:var(--m-heading)]">
@@ -1450,7 +1450,7 @@ function HistoryModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="history-title"
-        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] shadow-2xl"
+        className="flex max-h-[calc((100dvh-var(--sat)-var(--sab)-32px)/var(--zoom))] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-canvas)] m-dialog-shadow"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--m-divider)] px-5 py-3.5">
           <h2 id="history-title" className="text-base font-semibold text-[color:var(--m-heading)]">
@@ -1980,7 +1980,7 @@ function ExamView({
     <div className="m-page space-y-8">
       <div className="space-y-5 print:hidden">
         <div>
-          <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Papers</h1>
+          <h1 className="m-title">Papers</h1>
           <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
             {SUBJECT_LABEL[subject]} · {yearLabel(year)}
           </p>
@@ -2567,8 +2567,8 @@ export default function Page() {
     if (ready) saveAppearance(appearance);
   }, [appearance, ready]);
   useEffect(() => {
-    applyToDocument(appearance, resolved, reduceMotion);
-  }, [appearance, resolved, reduceMotion]);
+    if (ready) applyToDocument(appearance, resolved, reduceMotion);
+  }, [ready, appearance, resolved, reduceMotion]);
   // "Auto" follows the device, live.
   useEffect(() => {
     const queries = ["(prefers-color-scheme: dark)", "(prefers-contrast: more)", "(prefers-reduced-motion: reduce)"].map((q) => window.matchMedia(q));
@@ -3041,6 +3041,7 @@ export default function Page() {
     <AppearanceContext.Provider value={appearance}>
     <div
       data-mobic
+      data-loading={ready ? undefined : "true"}
       data-theme={resolved}
       data-cb={appearance.colourSafe ? "on" : "off"}
       data-narrow={narrow ? "true" : "false"}
@@ -3101,7 +3102,7 @@ export default function Page() {
           </div>
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 py-8 max-md:pb-6 md:px-8 xl:px-10 ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
+        <div ref={scrollRef} className={`m-scroll min-h-0 flex-1 px-4 py-5 sm:py-6 md:px-8 md:py-8 xl:px-10 ${covered || nav ? "overflow-hidden" : "overflow-y-auto"}`}>
           <div className={view === "exam" ? "m-fade" : "hidden"}>
             <ExamView
               key={`${subject}-${year}`}
@@ -3124,7 +3125,7 @@ export default function Page() {
           {(view === "flashcards" || view === "practicals") && (
             <div className="m-fade m-page space-y-5">
               <header>
-                <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">{view === "flashcards" ? "Flashcards" : "Required practicals"}</h1>
+                <h1 className="m-title">{view === "flashcards" ? "Flashcards" : "Required practicals"}</h1>
                 <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
                   {view === "flashcards" ? "Revise with decks of cards, and make your own." : "Every required practical: method, results, maths and exam questions."}
                 </p>
@@ -3199,14 +3200,14 @@ export default function Page() {
             {msgs.length === 0 && (
               <div className="space-y-8">
                 <header>
-                  <h1 className="text-3xl font-bold leading-tight text-[color:var(--m-heading)]">Chat</h1>
+                  <h1 className="m-title">Chat</h1>
                   <p className="mt-1 text-[15px] text-[color:var(--m-muted)]">
                     Ask a question, paste an exam question, or type your answer to get it marked. You can also attach a photo of your working.
                   </p>
                 </header>
                 <section aria-labelledby="ask-h-chat">
                   <div className="mb-3 flex items-center justify-between">
-                    <h2 id="ask-h-chat" className="text-xl font-bold text-[color:var(--m-heading)]">Try asking</h2>
+                    <h2 id="ask-h-chat" className="m-section-title">Try asking</h2>
                     <button onClick={() => setShuffle((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-[color:var(--m-accent-text)] transition hover:bg-primary/10">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                         <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />
@@ -3290,7 +3291,7 @@ export default function Page() {
                 <select
                   value={marks}
                   onChange={(e) => setMarks(Number(e.target.value))}
-                  className="min-h-9 rounded-full border-0 bg-[color:var(--m-track)] px-3 text-xs font-medium text-[color:var(--m-heading)]"
+                  className="min-h-10 rounded-lg border-0 bg-[color:var(--m-track)] px-3 text-xs font-medium text-[color:var(--m-heading)]"
                 >
                   {markOptions.map((n) => (
                     <option key={n} value={n}>
@@ -3338,7 +3339,7 @@ export default function Page() {
                 </div>
               )}
 
-              <div className="flex items-end gap-1.5 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-1.5 shadow-lg shadow-black/10 sm:gap-2 sm:p-2 transition-all duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/25">
+              <div className="flex items-end gap-1.5 rounded-2xl border border-[color:var(--m-border)] bg-[color:var(--m-surface)] p-1.5 shadow-sm sm:gap-2 sm:p-2 transition-colors duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/25">
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
                 <button onClick={() => fileRef.current?.click()} className="rounded-lg p-2 text-[color:var(--m-muted)] transition hover:text-[color:var(--m-text)]" aria-label="Attach image" title="Attach image (or Ctrl+V a screenshot)">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -3499,7 +3500,7 @@ export default function Page() {
       {histSheet && (
         <div className="fixed inset-0 z-50 lg:hidden print:hidden">
           <div className="absolute inset-0 bg-black/55" onClick={() => setHistSheet(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="hist-sheet" className="absolute inset-x-0 bottom-0 top-[max(4rem,calc(var(--sat)+1rem))] flex flex-col rounded-t-2xl border-t border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="hist-sheet" className="absolute inset-x-0 bottom-0 top-[max(4rem,calc(var(--sat)+1rem))] flex flex-col rounded-t-2xl border-t border-[color:var(--m-border)] bg-[color:var(--m-sidebar)] pb-[var(--sab)] m-dialog-shadow">
             <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[color:var(--m-border)]" />
             <ChatHistory chats={chats} activeId={activeId} headingId="hist-sheet" sheet onClose={() => setHistSheet(false)} onOpen={openById} onDelete={deleteChat} onNew={() => { newChat(); setHistSheet(false); }} />
           </div>

@@ -75,7 +75,7 @@ export default function GameShell({
           </button>
           <span className="truncate text-sm text-[color:var(--m-muted)]">{course}</span>
         </div>
-        <h1 ref={heading} tabIndex={-1} className="mt-3 text-3xl font-bold leading-tight text-[color:var(--m-heading)] outline-none">
+        <h1 ref={heading} tabIndex={-1} className="mt-3 m-title outline-none">
           {title}
         </h1>
         {children}
